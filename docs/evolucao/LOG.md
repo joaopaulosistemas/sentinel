@@ -2412,3 +2412,11 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (6 consultas `search/repositories`, Spring, Node, Angular, React, Java, TypeScript):** todos os candidatos já constam em `descobertos.txt`, `conjuntos.json` ou neste LOG. Nenhum novo.
 - **Decisão pendente do João (repetida):** ampliar o escopo, conjunto fixo de alvos nunca lidos (só números) ou parar o recall. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa agendada até a decisão.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-11-29 (madrugada UTC, sem volta 60): candidato novo achado, mas sem acesso de leitura nesta execução
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento; nenhuma branch de ciclo criada.
+- **Busca (5 consultas `search/repositories`, 52 resultados, filtrados contra `descobertos.txt`, `conjuntos.json` e LOG):** único app de treino novo na stack: `DataDog/vulnerable-java-application` (Java). O resto é ferramenta, biblioteca ou fora do escopo (DVWA/PHP, AspGoat/.NET, DVGA/Python).
+- **Bloqueio:** a sessão agendada só tem acesso GitHub a `joaopaulosistemas/sentinel`; a leitura de metadados (tamanho, linguagens, branch) de `DataDog/vulnerable-java-application` retornou 403. Sem isso não dá para conferir os critérios nem clonar o código para o gabarito. Não foi disparada auditoria às cegas.
+- **Decisão pendente do João:** adicionar `DataDog/vulnerable-java-application` aos repositórios da tarefa agendada (e criar a tarefa de novo), além da decisão de estratégia já pendente (ALERTA "ciclo não generaliza" segue valendo).
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
