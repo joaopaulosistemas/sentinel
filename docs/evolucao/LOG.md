@@ -2427,3 +2427,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (4 consultas, 32 resultados):** só ferramentas, listas "awesome", mobile, .NET e Python. `DataDog/vulnerable-java-application` segue com 403 (a tarefa não tem acesso a esse repositório).
 - **Decisão pendente do João:** dar acesso a `DataDog/vulnerable-java-application` e recriar a tarefa, ampliar o escopo ou pausar. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-11-29 (16h UTC, sem volta 60): nenhum repositório novo adequado, 13ª execução seguida
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento (última, 2026-11-27); nenhuma branch de ciclo criada.
+- **Busca (6 consultas `search/repositories`, só Java/JS/TS/HTML/Vue/SCSS/CSS):** os únicos resultados na stack (`christophetd/log4shell-vulnerable-app`, `softrams/bulwark`, `veracode-research/actuator-testbed`) já constam em `descobertos.txt`, `conjuntos.json` ou neste LOG. Nenhum novo.
+- **Decisão pendente do João:** dar acesso a `DataDog/vulnerable-java-application` e recriar a tarefa, ampliar o escopo ou pausar. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
