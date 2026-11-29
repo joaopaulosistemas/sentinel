@@ -2420,3 +2420,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Bloqueio:** a sessão agendada só tem acesso GitHub a `joaopaulosistemas/sentinel`; a leitura de metadados (tamanho, linguagens, branch) de `DataDog/vulnerable-java-application` retornou 403. Sem isso não dá para conferir os critérios nem clonar o código para o gabarito. Não foi disparada auditoria às cegas.
 - **Decisão pendente do João:** adicionar `DataDog/vulnerable-java-application` aos repositórios da tarefa agendada (e criar a tarefa de novo), além da decisão de estratégia já pendente (ALERTA "ciclo não generaliza" segue valendo).
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-11-29 (noite, sem volta 60): nenhum repositório novo adequado, 12ª execução seguida
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento (última, 2026-11-27); nenhuma branch nova.
+- **Busca (4 consultas, 32 resultados):** só ferramentas, listas "awesome", mobile, .NET e Python. `DataDog/vulnerable-java-application` segue com 403 (a tarefa não tem acesso a esse repositório).
+- **Decisão pendente do João:** dar acesso a `DataDog/vulnerable-java-application` e recriar a tarefa, ampliar o escopo ou pausar. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
