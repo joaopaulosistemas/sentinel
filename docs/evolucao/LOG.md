@@ -2405,3 +2405,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (`search/repositories`, Java, Spring, Node, React, Angular, Vue, TypeScript, CTF):** os candidatos que apareceram (`CSPF-Founder/JavaVulnerableLab`, `SasanLabs/VulnerableApp`, `appsecco/dvja`, `find-sec-bugs/juliet-test-suite`) já estão em `descobertos.txt`/`conjuntos.json`; o resto é ferramenta ou fora do escopo. Nenhum adequado.
 - **Decisão pendente do João (repetida):** ampliar o escopo, conjunto fixo de alvos nunca lidos (só números) ou parar o recall. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa agendada até a decisão.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-11-29 (tarde, sem volta 60): nenhum repositório novo adequado, décima execução seguida
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento (última, 2026-11-27, sucesso); `ciclo/estabilizacao-17` mesclada; nenhuma branch nova criada.
+- **Busca (6 consultas `search/repositories`, Spring, Node, Angular, React, Java, TypeScript):** todos os candidatos já constam em `descobertos.txt`, `conjuntos.json` ou neste LOG. Nenhum novo.
+- **Decisão pendente do João (repetida):** ampliar o escopo, conjunto fixo de alvos nunca lidos (só números) ou parar o recall. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa agendada até a decisão.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
