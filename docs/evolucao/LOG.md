@@ -2398,3 +2398,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (7 consultas `search/repositories`, 3 páginas cada, filtradas contra `descobertos.txt`, `conjuntos.json` e LOG, só Java/JS/TS/HTML/Vue):** sobraram só ferramentas, bibliotecas e apps fora do escopo (Python, PHP, Ruby, Go, Kubernetes). Nenhum adequado.
 - **Decisão pendente do João (repetida):** ampliar o escopo, conjunto fixo de alvos nunca lidos (só números) ou parar o recall. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa agendada até a decisão.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-11-29 (madrugada, sem volta 60): nenhum repositório novo adequado, nona execução seguida
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento (última, 2026-11-27, sucesso, branch 18 descartada); `ciclo/estabilizacao-17` mesclada; nenhuma branch nova criada.
+- **Busca (`search/repositories`, Java, Spring, Node, React, Angular, Vue, TypeScript, CTF):** os candidatos que apareceram (`CSPF-Founder/JavaVulnerableLab`, `SasanLabs/VulnerableApp`, `appsecco/dvja`, `find-sec-bugs/juliet-test-suite`) já estão em `descobertos.txt`/`conjuntos.json`; o resto é ferramenta ou fora do escopo. Nenhum adequado.
+- **Decisão pendente do João (repetida):** ampliar o escopo, conjunto fixo de alvos nunca lidos (só números) ou parar o recall. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa agendada até a decisão.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
