@@ -304,10 +304,11 @@ rules:
           metavariable: $V
           regex: (?i)^.*(password|senha|secret|apikey|api_key|token).*$
       # o nome da variável só indica credencial; o valor não pode ser o nome de um campo, cabeçalho, prefixo ou
-      # chave de cache ("password", "X-PASSWORD", "Bearer ", "login_tokens:", "a.b.Credentials", "${...}")
+      # chave de cache ("password", "X-PASSWORD", "Bearer ", "login_tokens:", "a.b.Credentials", "${...}") ou nome de
+      # constante em MAIÚSCULAS_COM_SUBLINHADO (`String SENSITIVE_TOKEN = "SENSITIVE_TOKEN"`: chave de atributo/sessão)
       - metavariable-regex:
           metavariable: $VAL
-          regex: (?i)^(?!(bearer|authorization|jwt|token|password|senha|secret|apikey|api_key|passwd|pwd|username)$)(?!x-)(?!.*[:\s]$)(?!\$\{)(?!\w+(\.\w+)+$).+$
+          regex: (?i)^(?!(bearer|authorization|jwt|token|password|senha|secret|apikey|api_key|passwd|pwd|username)$)(?!x-)(?!.*[:\s]$)(?!\$\{)(?!\w+(\.\w+)+$)(?-i:(?![A-Z][A-Z0-9]*(_[A-Z0-9]+)+$)).+$
       # frase de mensagem ao usuário (maiúscula inicial, 4+ palavras, pontuação final) não é credencial
       - metavariable-regex:
           metavariable: $VAL

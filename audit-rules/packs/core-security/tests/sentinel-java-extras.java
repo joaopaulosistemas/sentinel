@@ -109,6 +109,10 @@ class Extras {
         // ruleid: sentinel-senha-fixa-no-codigo
         String dbPassword = "admin123";
         // ok: sentinel-senha-fixa-no-codigo
+        String SENSITIVE_ACTIONS_TOKEN = "SENSITIVE_ACTIONS_TOKEN";
+        // ruleid: sentinel-senha-fixa-no-codigo
+        String adminPassword = "ADMIN_s3cret";
+        // ok: sentinel-senha-fixa-no-codigo
         String dbPassword2 = System.getenv("DB_PASSWORD");
         // ok: sentinel-senha-fixa-no-codigo
         String nome = "Joao";

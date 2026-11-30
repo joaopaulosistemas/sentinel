@@ -38,5 +38,13 @@
     <input value="<%=employee.getFirstName()%>">
     <!-- ok: sentinel-xss-jsp-unescaped-output -->
     <input value="<%=GoatHillsFinancial.VIEWPROFILE_ACTION%>">
-  </body>
+      <!-- ok: sentinel-xss-jsp-unescaped-output -->
+    <tr class="<%=trClass%>">
+    <!-- ok: sentinel-xss-jsp-unescaped-output -->
+    <input type="hidden" name="state" value="<%=base64%>"/>
+    <!-- ruleid: sentinel-xss-jsp-unescaped-output -->
+    <tr class="<%=classe + request.getParameter("c")%>">
+    <!-- ruleid: sentinel-xss-jsp-unescaped-output -->
+    <p><%=userName%></p>
+</body>
 </html>
