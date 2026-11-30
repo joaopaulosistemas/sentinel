@@ -12,7 +12,7 @@
   "gabaritosValidacao": [
     "bnematzadeh/vulnerable-rest-api"
   ],
-  "conjuntosSha256": "6ebeb6e1211b25c49b082100c46b7ae72ab143e17740f669ad5f3ff5d3f1f6be",
+  "conjuntosSha256": "bcd9aa559f538d44c7e66813bcd78f389a2e08ce5d12694b074092814b9de106",
   "pendencias": [
     "Volta dedicada a avaliar o Joern para JS/TS (decisão pendente desde a 12.65.0)",
     "Aplicar no GitHub a proteção de .github/agente/protecao-main.json (exige o João)",
@@ -79,13 +79,6 @@
         "stack": "JAVA",
         "estrelas": 52,
         "nota": "app Spring com Spring4Shell; pode ter poucas falhas de código, conferir o critério de 15 falhas"
-      },
-      {
-        "repo": "cschneider4711/Marathon",
-        "branch": "master",
-        "stack": "JAVA",
-        "estrelas": 66,
-        "nota": "app Java web de treino; linguagem principal listada como CSS, conferir antes"
       },
       {
         "repo": "nccgroup/GOATCasino",

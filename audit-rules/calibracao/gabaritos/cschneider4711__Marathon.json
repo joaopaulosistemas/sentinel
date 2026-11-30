@@ -1,0 +1,168 @@
+{
+ "_comentario": "Falhas de cschneider4711/Marathon (Java, Struts + JSP, branch master) lidas no codigo (treino), volta 60. Escrito pelo mesmo agente que corrige, ANTES de ver os achados; regras aceitas fixadas antes e conferidas contra o catalogo. Falhas logicas e de configuracao (web.xml, CSRF, controle de acesso, sessao) ficam fora.",
+ "repo": "cschneider4711/Marathon",
+ "falhas": [
+  {
+   "arquivo": "src/main/java/demo/dao/RunnerDAO.java",
+   "linha": 68,
+   "cwe": "CWE-89",
+   "regras": [
+    "sentinel-sql-injection",
+    "sentinel-taint-sql-parametro-http",
+    "sentinel-sql-concatenado-executado",
+    "sentinel-sql-literal-concatenado"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/dao/RunnerDAO.java",
+   "linha": 108,
+   "cwe": "CWE-89",
+   "regras": [
+    "sentinel-sql-injection",
+    "sentinel-taint-sql-parametro-http",
+    "sentinel-sql-concatenado-executado",
+    "sentinel-sql-literal-concatenado"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateRunnerPhotoAction.java",
+   "linha": 196,
+   "cwe": "CWE-78",
+   "regras": [
+    "sentinel-command-injection",
+    "sentinel-command-injection-requisicao",
+    "sentinel-command-injection-shell",
+    "sentinel-command-injection-variable"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateRunnerPhotoAction.java",
+   "linha": 201,
+   "cwe": "CWE-78",
+   "regras": [
+    "sentinel-command-injection",
+    "sentinel-command-injection-requisicao",
+    "sentinel-command-injection-shell",
+    "sentinel-command-injection-variable"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateRunnerPhotoAction.java",
+   "linha": 135,
+   "cwe": "CWE-22",
+   "regras": [
+    "sentinel-servlet-path-traversal",
+    "sentinel-api-path-traversal",
+    "sentinel-resource-path-concatenado"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateRunnerAttendancesAction.java",
+   "linha": 84,
+   "cwe": "CWE-502",
+   "regras": [
+    "sentinel-desserializacao-insegura"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateRunnerProfileAction.java",
+   "linha": 77,
+   "cwe": "CWE-502",
+   "regras": [
+    "sentinel-xstream-qualquer-tipo",
+    "sentinel-xstream-sem-lista-de-tipos",
+    "sentinel-desserializacao-insegura"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateResultsViaImportAction.java",
+   "linha": 52,
+   "cwe": "CWE-611",
+   "regras": [
+    "sentinel-xxe-parser-xml",
+    "sentinel-xxe-outros-parsers"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/UpdateRunnerPhotoViaImportAction.java",
+   "linha": 76,
+   "cwe": "CWE-918",
+   "regras": [
+    "sentinel-ssrf-url-do-parametro",
+    "sentinel-api-ssrf"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/util/PermalinkServlet.java",
+   "linha": 32,
+   "cwe": "CWE-601",
+   "regras": [
+    "sentinel-open-redirect",
+    "sentinel-open-redirect-requisicao",
+    "sentinel-servlet-trust-boundary"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/util/PhotoLoader.java",
+   "linha": 50,
+   "cwe": "CWE-22",
+   "regras": [
+    "sentinel-servlet-path-traversal",
+    "sentinel-api-path-traversal",
+    "sentinel-resource-path-concatenado"
+   ]
+  },
+  {
+   "arquivo": "src/main/webapp/help.jsp",
+   "linha": 4,
+   "cwe": "CWE-22",
+   "regras": [
+    "sentinel-forward-nao-validado",
+    "sentinel-servlet-path-traversal",
+    "sentinel-api-path-traversal"
+   ]
+  },
+  {
+   "arquivo": "src/main/webapp/WEB-INF/pages/showRunners.jsp",
+   "linha": 21,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-jsp-unescaped-output",
+    "sentinel-jsp-saida-com-variavel",
+    "sentinel-xss-response-write",
+    "sentinel-taint-html-parametro-url"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/filter/SecurityFilter.java",
+   "linha": 60,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-jsp-unescaped-output",
+    "sentinel-jsp-saida-com-variavel",
+    "sentinel-xss-response-write",
+    "sentinel-taint-html-parametro-url"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/action/ShowRunnerProfileAction.java",
+   "linha": 69,
+   "cwe": "CWE-1004",
+   "regras": [
+    "sentinel-cookie-sem-httponly",
+    "sentinel-jsp-cookie-sem-httponly",
+    "sentinel-cookie-sem-secure"
+   ]
+  },
+  {
+   "arquivo": "src/main/java/demo/service/MarathonService.java",
+   "linha": 118,
+   "cwe": "CWE-22",
+   "regras": [
+    "sentinel-servlet-path-traversal",
+    "sentinel-api-path-traversal",
+    "sentinel-resource-path-concatenado"
+   ]
+  }
+ ]
+}
