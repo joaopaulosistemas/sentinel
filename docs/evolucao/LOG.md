@@ -2434,3 +2434,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (6 consultas `search/repositories`, só Java/JS/TS/HTML/Vue/SCSS/CSS):** os únicos resultados na stack (`christophetd/log4shell-vulnerable-app`, `softrams/bulwark`, `veracode-research/actuator-testbed`) já constam em `descobertos.txt`, `conjuntos.json` ou neste LOG. Nenhum novo.
 - **Decisão pendente do João:** dar acesso a `DataDog/vulnerable-java-application` e recriar a tarefa, ampliar o escopo ou pausar. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-11-30 (sem volta 60): candidatos novos sem acesso de leitura, 14ª execução seguida
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento (última, 2026-11-27); nenhuma branch de ciclo criada.
+- **Busca (5 consultas `search/repositories`):** três apps novos na stack (`cschneider4711/Marathon`, `nccgroup/GOATCasino`, `jbaines-r7/spring4shell_vulnapp`) não constam em `descobertos.txt`/`conjuntos.json`/LOG, mas a tarefa agendada só tem acesso GitHub a `joaopaulosistemas/sentinel` (403 ao ler metadados). Sem tamanho, linguagem e branch não dá para checar critérios nem clonar. Não foi disparada auditoria às cegas.
+- **Decisão pendente do João:** adicionar esses repositórios (e `DataDog/vulnerable-java-application`) à tarefa e recriá-la, ampliar o escopo ou pausar. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
