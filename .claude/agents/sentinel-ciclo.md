@@ -29,7 +29,7 @@ Recall do treino mede só o que as regras foram escritas para achar. Para saber 
 Um ganho só conta como melhoria quando o recall do treino sobe E nenhum dos três números piora. Se não houver gabarito de validação ainda, diga isso no LOG em vez de omitir a linha.
 
 ## O ciclo (uma volta)
-1. **Escolher o alvo.** Repositório público com falhas conhecidas, do perfil pedido (Java/Spring, Angular, Node, Docker/K8s). Confira `audit-rules/calibracao/conjuntos.json`: repositório de treino pode ser lido; de validação só se olham números.
+1. **Escolher o alvo.** Comece pela `filaRepositorios` em `docs/evolucao/estado.json` (candidatos já conferidos, escolha o primeiro que servir à stack da vez); só busque na internet se a fila acabar. Para conferir um candidato use `git ls-remote --symref <url> HEAD` e clone raso: `gh api` no repositório alvo dá 403 nesta sessão, e a auditoria roda no runner do GitHub, que não precisa desse acesso. Ao usar um, mova-o para `conjuntos.json` e `descobertos.txt` e tire-o da fila no mesmo commit. Perfil: repositório público com falhas conhecidas (Java/Spring, Angular, Node, Docker/K8s). Confira `audit-rules/calibracao/conjuntos.json`: repositório de treino pode ser lido; de validação só se olham números.
 2. **Auditar de verdade.** Dispare o workflow `Auditoria completa` e baixe o resultado:
    ```
    gh workflow run auditoria-completa.yml -f repo_url=<url> -f branch=<branch> -f stack=<JAVA|JAVASCRIPT|MIXED>

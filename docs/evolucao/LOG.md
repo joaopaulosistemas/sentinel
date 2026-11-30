@@ -2441,3 +2441,11 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (5 consultas `search/repositories`):** três apps novos na stack (`cschneider4711/Marathon`, `nccgroup/GOATCasino`, `jbaines-r7/spring4shell_vulnapp`) não constam em `descobertos.txt`/`conjuntos.json`/LOG, mas a tarefa agendada só tem acesso GitHub a `joaopaulosistemas/sentinel` (403 ao ler metadados). Sem tamanho, linguagem e branch não dá para checar critérios nem clonar. Não foi disparada auditoria às cegas.
 - **Decisão pendente do João:** adicionar esses repositórios (e `DataDog/vulnerable-java-application`) à tarefa e recriá-la, ampliar o escopo ou pausar. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Fila de repositórios (2026-11-30): decisão pendente resolvida
+
+- **Pedido do João:** colocar mais repositórios no ciclo. A 14ª execução seguida tinha parado porque a tarefa agendada só tem acesso GitHub a `joaopaulosistemas/sentinel` (403 ao ler metadados dos candidatos).
+- **O que mudou:** `estado.json` ganhou `filaRepositorios` com 7 candidatos conferidos por `git ls-remote` e `gh search` (existem, públicos, branch conhecida, fora de `conjuntos.json` e `descobertos.txt`): DataDog/vulnerable-java-application, snyk-labs/java-goof, jbaines-r7/spring4shell_vulnapp, cschneider4711/Marathon, nccgroup/GOATCasino, edu-secmachine/leaky-angular, fatihtuzunn/vulnerable_react_app. O passo 1 do agente manda começar pela fila e conferir o alvo por clone raso, sem `gh api` no repositório alvo.
+- **Verificado:** `scripts/verificar-separacao.py` sem problemas (treino 84, validação 8). **NÃO verificado:** tamanho, linguagem real e quantidade de falhas de cada candidato (código não aberto), nenhuma auditoria rodada.
+- **Fora da fila de propósito:** madhuakula/kubernetes-goat, Alevsk/dvka e ksoclabs/kube-goat (Go/Shell/HTML, fora do escopo fixo da tarefa) e OWASP/crAPI (descartado antes por código principal fora do escopo).
+
