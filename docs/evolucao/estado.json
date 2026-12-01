@@ -12,7 +12,7 @@
   "gabaritosValidacao": [
     "bnematzadeh/vulnerable-rest-api"
   ],
-  "conjuntosSha256": "92e8d7174611d81f9d1dfa07c7078e9c340b0d9c2d7595a3ba091bae45c61877",
+  "conjuntosSha256": "ccc238ba76ee92528e4f1a148582e15520ecfaf16a775002ed7b790c6cec3c39",
   "pendencias": [
     "Volta dedicada a avaliar o Joern para JS/TS (decisão pendente desde a 12.65.0)",
     "Aplicar no GitHub a proteção de .github/agente/protecao-main.json (exige o João)",
@@ -62,39 +62,11 @@
     "_comentario": "Candidatos já conferidos (existem, públicos, branch conhecida, fora de conjuntos.json/descobertos.txt) para as próximas voltas. Metadados via git ls-remote e gh search em 2026-11-30; código NÃO lido. Ao abrir um deles, mova para conjuntos.json (treino) e descobertos.txt e remova daqui. Não depende de gh api no repositório alvo (dá 403): a auditoria roda no runner do GitHub, que clona repositório público. Conferir tamanho e falhas antes de contar a volta.",
     "candidatos": [
       {
-        "repo": "DataDog/vulnerable-java-application",
-        "branch": "main",
-        "stack": "JAVA",
-        "estrelas": 24,
-        "nota": "Spring/Java vulnerável; era a decisão pendente do LOG de 2026-11-29"
-      },
-      {
-        "repo": "snyk-labs/java-goof",
-        "branch": "main",
-        "stack": "JAVA",
-        "estrelas": 105,
-        "nota": "app Java de treino da Snyk (não confundir com nodejs-goof, que é validação)"
-      },
-      {
         "repo": "jbaines-r7/spring4shell_vulnapp",
         "branch": "main",
         "stack": "JAVA",
         "estrelas": 52,
         "nota": "app Spring com Spring4Shell; pode ter poucas falhas de código, conferir o critério de 15 falhas"
-      },
-      {
-        "repo": "nccgroup/GOATCasino",
-        "branch": "master",
-        "stack": "JAVASCRIPT",
-        "estrelas": 122,
-        "nota": "app Node de treino da NCC Group"
-      },
-      {
-        "repo": "edu-secmachine/leaky-angular",
-        "branch": "master",
-        "stack": "JAVASCRIPT",
-        "estrelas": 4,
-        "nota": "Angular com falhas de propósito; único candidato Angular, mesmo autor de javulna e reactvulna (treino)"
       }
     ]
   }

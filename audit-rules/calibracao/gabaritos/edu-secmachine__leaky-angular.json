@@ -1,0 +1,88 @@
+{
+ "_comentario": "Falhas de edu-secmachine/leaky-angular (Angular 7 + TypeScript, branch master, JAVASCRIPT) lidas no codigo (treino), volta 62. Escrito pelo mesmo agente que corrige, ANTES de ver os achados. Falhas logicas e de controle de acesso (rotas sem AuthGuard) ficam fora. App pequeno: 8 falhas de codigo (excecao ao criterio de 15, como MEANBug).",
+ "repo": "edu-secmachine/leaky-angular",
+ "falhas": [
+  {
+   "arquivo": "src/app/users/users.component.ts",
+   "linha": 36,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-jquery-html",
+    "sentinel-xss-inner-html",
+    "jquery"
+   ]
+  },
+  {
+   "arquivo": "src/app/movies/movies.component.ts",
+   "linha": 35,
+   "cwe": "CWE-95",
+   "regras": [
+    "settimeout",
+    "eval",
+    "implied-eval",
+    "sentinel-node-eval-dinamico"
+   ]
+  },
+  {
+   "arquivo": "src/app/userdetails/userdetails.component.html",
+   "linha": 21,
+   "cwe": "CWE-1022",
+   "regras": [
+    "sentinel-fe-target-blank",
+    "target-blank",
+    "noopener"
+   ]
+  },
+  {
+   "arquivo": "src/app/userdetails/userdetails.component.html",
+   "linha": 21,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-ng-bypass-security",
+    "sentinel-xss-inner-html",
+    "href"
+   ]
+  },
+  {
+   "arquivo": "src/app/movies/movies.component.html",
+   "linha": 6,
+   "cwe": "CWE-352",
+   "regras": [
+    "sentinel-ng-http-any",
+    "img-src",
+    "csrf"
+   ]
+  },
+  {
+   "arquivo": "src/app/authentication/authentication.service.ts",
+   "linha": 43,
+   "cwe": "CWE-922",
+   "regras": [
+    "sentinel-ts-token-em-localstorage",
+    "localstorage"
+   ]
+  },
+  {
+   "arquivo": "src/environments/environment.ts",
+   "linha": 8,
+   "cwe": "CWE-319",
+   "regras": [
+    "sentinel-http-url-base-sem-tls",
+    "sentinel-int-http-sem-tls",
+    "http-sem-tls",
+    "cleartext"
+   ]
+  },
+  {
+   "arquivo": "src/environments/environment.prod.ts",
+   "linha": 3,
+   "cwe": "CWE-319",
+   "regras": [
+    "sentinel-http-url-base-sem-tls",
+    "sentinel-int-http-sem-tls",
+    "http-sem-tls",
+    "cleartext"
+   ]
+  }
+ ]
+}
