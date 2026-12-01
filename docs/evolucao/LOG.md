@@ -2526,3 +2526,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (6 consultas `search/repositories`, Java/Spring, Node, React, Angular/Vue, TypeScript), filtrada contra `descobertos.txt`, `conjuntos.json`, `estado.json` e LOG:** nenhum app de treino novo na stack. Nenhuma auditoria disparada, nenhuma regra mudada.
 - **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-12-01 (22h UTC, sem volta 63): fila esgotada, nenhum repositório novo adequado
+
+- **Estado:** sem PR de ciclo aberto (só dependabot), sem auditoria em andamento (última, 2026-12-01 04:40 UTC); `ciclo/estabilizacao-19` com 3 voltas (60 a 62), sem PR.
+- **Busca (6 consultas `search/repositories`, Java/Spring, Node, Angular, Vue, TypeScript, treino web), filtrada contra `descobertos.txt`, `conjuntos.json` e LOG:** zero candidatos novos na stack. Nenhuma auditoria disparada, nenhuma regra mudada.
+- **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
