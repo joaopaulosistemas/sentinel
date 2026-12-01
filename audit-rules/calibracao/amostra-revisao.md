@@ -134,3 +134,30 @@ Sorteio: `random.seed(20261123)` sobre os 69 achados de regras com `category: se
 | 18 | root/register.jsp:78 | sentinel-jsp-excecao-na-resposta | VERDADEIRO | excecao exposta apos SQLi no cadastro |
 | 19 | root/score.jsp:37 | sentinel-jsp-excecao-na-resposta | BAIXO VALOR | consulta fixa |
 | 20 | root/search.jsp:25 | sentinel-jsp-sql-concatenado | FALSO | query passa por escapeHtml4 e perde a aspa simples |
+
+## Volta 61 (2026-12-01): fatihtuzunn/vulnerable_react_app, regras 12.130.0, branch `ciclo/estabilizacao-19`
+
+Sorteio: `random.seed(20261201)` sobre os 22 achados de segurança de Opengrep e Gitleaks da auditoria 46544001486 (excluídos qualidade, front-end e timeout), 20 sorteados e ordenados por arquivo e linha. **Classificação por subagente independente do Claude** (contexto novo, só a lista e o código do repositório; não viu diff, gabarito nem LOG). Não é revisão externa: o João pode sobrescrever qualquer linha e a dele prevalece. Resultado: 6 VERDADEIRO, 13 BAIXO VALOR, 1 FALSO (estrito 6/20 = 30 %, Wilson 15 a 52 %; largo 19/20 = 95 %, Wilson 76 a 99 %). Quase tudo baixo valor por ser self-XSS em app de treino; estimativa, não medida.
+
+| # | Regra | Arquivo | Linha | Classificação |
+|---|---|---|---|---|
+| 1 | sentinel-node-credencial-literal-atribuida | backend/server.js | 11 | VERDADEIRO: segredo JWT fixo "secretkey" |
+| 2 | sentinel-api-cors-aberto-js | backend/server.js | 14 | BAIXO VALOR: cors() aberto, auth por header |
+| 3 | sentinel-node-nosql-operador | backend/server.js | 58 | VERDADEIRO: typeof comentado, findOne aceita {"$ne":null} |
+| 4 | sentinel-api-jwt-chave-fixa-js | backend/server.js | 64 | VERDADEIRO: jwt.sign com chave literal |
+| 5 | sentinel-api-jwt-chave-fixa-js | backend/server.js | 76 | VERDADEIRO: jwt.verify com chave literal |
+| 6 | sentinel-ts-token-em-localstorage | src/components/Auth.jsx | 15 | BAIXO VALOR: grava constante do bundle, não token do servidor |
+| 7 | sentinel-node-credencial-literal-atribuida | src/components/Search.jsx | 4 | BAIXO VALOR: placeholder para domínio fictício |
+| 8 | gitleaks-generic-api-key | src/components/Search.jsx | 4 | BAIXO VALOR: mesmo trecho (gitleaks) |
+| 9 | sentinel-react-dangerously | src/components/XssTest.jsx | 25 | BAIXO VALOR: self-XSS |
+| 10 | sentinel-node-credencial-literal-atribuida | src/config.js | 3 | BAIXO VALOR: placeholder não usado |
+| 11 | sentinel-node-credencial-literal-atribuida | src/config.js | 5 | VERDADEIRO: senha admin comparada no cliente |
+| 12 | gitleaks-generic-api-key | src/pages/JwtTampering.jsx | 7 | FALSO: JWT sem assinatura de demo, não é chave de API (gitleaks) |
+| 13 | sentinel-xss-inner-html | src/pages/Xss.jsx | 19 | BAIXO VALOR: self-XSS |
+| 14 | sentinel-react-dangerously | src/pages/Xss.jsx | 40 | BAIXO VALOR: self-XSS |
+| 15 | sentinel-xss-inner-html | src/pages/Xss.jsx | 77 | BAIXO VALOR: self-XSS |
+| 16 | sentinel-xss-inner-html | src/pages/XssAll.jsx | 27 | BAIXO VALOR: self-XSS |
+| 17 | sentinel-react-dangerously | src/pages/XssAll.jsx | 57 | BAIXO VALOR: self-XSS |
+| 18 | sentinel-xss-inner-html | src/pages/XssAll.jsx | 90 | BAIXO VALOR: self-XSS |
+| 19 | sentinel-react-dangerously | src/pages/XssAll.jsx | 132 | BAIXO VALOR: fonte localStorage do próprio usuário |
+| 20 | sentinel-ts-token-em-localstorage | src/pages/nosql/Login.jsx | 17 | VERDADEIRO: JWT real de sessão em localStorage |
