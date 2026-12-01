@@ -1,12 +1,19 @@
 # XSS por jQuery. Casos de teste: tests/sentinel-xss-jquery.js
 rules:
   - id: sentinel-xss-jquery-html
-    # Só em arquivo que importa jQuery. `.html`/`.replaceWith` com argumento não literal; `.append`/`.prepend`/`.before`/
+    # Só em arquivo que importa jQuery (import padrão, `import * as $` do Angular/TypeScript ou require). `.html`/`.replaceWith` com argumento não literal; `.append`/`.prepend`/`.before`/
     # `.after` só quando o argumento é montado por concatenação ou template (evita marcar elemento jQuery já pronto).
     patterns:
-      - pattern-inside: |
-          import $ from 'jquery';
-          ...
+      - pattern-either:
+          - pattern-inside: |
+              import $ from 'jquery';
+              ...
+          - pattern-inside: |
+              import * as $ from 'jquery';
+              ...
+          - pattern-inside: |
+              $ = require('jquery');
+              ...
       - pattern-either:
           - patterns:
               - pattern-either:

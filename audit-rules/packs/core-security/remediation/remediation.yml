@@ -407,6 +407,13 @@
   refs:
     - "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!"
 
+- key: "sentinel-js-timer-string"
+  summary: "Passe uma função para `setTimeout`/`setInterval`, nunca texto montado: texto é executado como código."
+  before: "setTimeout(\"alert('\" + filme.titulo + \"')\", 1000)"
+  after: "setTimeout(() => alert(filme.titulo), 1000)"
+  refs:
+    - "https://developer.mozilla.org/docs/Web/API/setTimeout#code"
+
 - key: "sentinel-node-open-redirect"
   summary: "Redirecione só para caminhos do próprio site ou compare o destino exato com uma lista de permissão."
   before: "res.redirect(req.query.to)"

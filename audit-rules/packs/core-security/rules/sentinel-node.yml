@@ -242,6 +242,28 @@ rules:
       cwe: "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')"
       owasp: A03:2021 - Injection
 
+  - id: sentinel-js-timer-string
+    patterns:
+      - pattern-either:
+          - pattern: setTimeout($S + ..., ...)
+          - pattern: setInterval($S + ..., ...)
+          - pattern: window.setTimeout($S + ..., ...)
+          - pattern: window.setInterval($S + ..., ...)
+          - pattern: setTimeout(`...${$X}...`, ...)
+          - pattern: setInterval(`...${$X}...`, ...)
+          - pattern: window.setTimeout(`...${$X}...`, ...)
+          - pattern: window.setInterval(`...${$X}...`, ...)
+    message: >
+      `setTimeout`/`setInterval` com texto montado por concatenação ou template: o navegador executa o texto como código,
+      igual a `eval` (CWE-95). Passe uma função (`setTimeout(() => ..., ms)`) em vez de texto.
+    severity: WARNING
+    languages: [javascript, typescript]
+    metadata:
+      side: front
+      category: security
+      cwe: "CWE-95: Improper Neutralization of Directives in Dynamically Evaluated Code ('Eval Injection')"
+      owasp: A03:2021 - Injection
+
   - id: sentinel-node-function-dinamico
     patterns:
       - pattern: new Function(..., $X)
