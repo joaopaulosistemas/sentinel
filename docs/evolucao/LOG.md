@@ -2512,3 +2512,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (8 consultas `search/repositories`, Java, TypeScript, JavaScript, Vue, Angular, Spring, Node, microsserviços), filtrada contra `descobertos.txt`, `conjuntos.json`, `estado.json` e LOG:** sobraram só ferramentas de segurança, extensões do Burp, DependencyCheck, `Vuldroid` (Android, já são 3 voltas Android) e `AspGoat` (.NET). Nenhum app de treino novo na stack. Nenhuma auditoria disparada, nenhuma regra mudada.
 - **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-12-01 (20h UTC, sem volta 63): fila ainda esgotada, nenhum repositório novo adequado
+
+- **Estado:** sem PR de ciclo aberto (só dependabot), sem auditoria em andamento (última, 2026-12-01 04:40 UTC); `ciclo/estabilizacao-19` com 3 voltas (60 a 62), sem PR.
+- **Busca (17 consultas `search/repositories`, 2 páginas cada, 112 resultados), filtrada contra `descobertos.txt`, `conjuntos.json`, `estado.json` e LOG:** sobraram só ferramentas e extensões (DependencyCheck, log4j-detector, plugins Burp), plataformas de CTF, `Vuldroid` (Android, já são 3 voltas), `AspGoat` (.NET) e `Damn-Vulnerable-GraphQL-Application` (Python, fora do escopo). Nenhum app de treino novo na stack. Nenhuma auditoria disparada, nenhuma regra mudada.
+- **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
