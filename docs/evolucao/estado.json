@@ -12,7 +12,7 @@
   "gabaritosValidacao": [
     "bnematzadeh/vulnerable-rest-api"
   ],
-  "conjuntosSha256": "bcd9aa559f538d44c7e66813bcd78f389a2e08ce5d12694b074092814b9de106",
+  "conjuntosSha256": "92e8d7174611d81f9d1dfa07c7078e9c340b0d9c2d7595a3ba091bae45c61877",
   "pendencias": [
     "Volta dedicada a avaliar o Joern para JS/TS (decisão pendente desde a 12.65.0)",
     "Aplicar no GitHub a proteção de .github/agente/protecao-main.json (exige o João)",

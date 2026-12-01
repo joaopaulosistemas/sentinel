@@ -78,3 +78,4 @@ DefendShield/DefendShield-VulnBank
 psiinon/bodgeit
 wyxu95/JSecCode
 cschneider4711/Marathon
+fatihtuzunn/vulnerable_react_app
