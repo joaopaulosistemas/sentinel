@@ -20,7 +20,8 @@
     "settimeout",
     "eval",
     "implied-eval",
-    "sentinel-node-eval-dinamico"
+    "sentinel-node-eval-dinamico",
+    "sentinel-js-timer-string"
    ]
   },
   {
