@@ -2,7 +2,8 @@
 rules:
   - id: sentinel-react-dangerously
     # Não marca quando o valor já passa por DOMPurify.sanitize(...) ou por uma função `sanitize*`/`purify*`.
-    pattern-regex: 'dangerouslySetInnerHTML(?!\s*=\s*\{\{\s*__html\s*:\s*(?:[\w$]+\.)*(?:sanitize\w*|purify\w*|DOMPurify\.sanitize)\s*\()'
+    # Só o uso como propriedade (`dangerouslySetInnerHTML={{...}}` ou `{ dangerouslySetInnerHTML: {...} }`): a palavra em comentário ou texto não conta.
+    pattern-regex: 'dangerouslySetInnerHTML(?=\s*[=:]\s*\{)(?!\s*=\s*\{\{\s*__html\s*:\s*(?:[\w$]+\.)*(?:sanitize\w*|purify\w*|DOMPurify\.sanitize)\s*\()'
     message: >
       dangerouslySetInnerHTML injeta HTML sem sanitização: com dado externo é XSS. Sanitize com DOMPurify ou
       renderize como texto/JSX.

@@ -15,3 +15,9 @@ export function LinksSeguros({ url }: { url: string }) {
   const c = <a href={url}>mesma aba</a>;
   return [a, b, c];
 }
+
+export function ComentarioComTermo({ nome }: { nome: string }) {
+  // ok: sentinel-react-dangerously
+  // Não use dangerouslySetInnerHTML para renderizar o nome: texto simples basta.
+  return <p>{nome}</p>;
+}

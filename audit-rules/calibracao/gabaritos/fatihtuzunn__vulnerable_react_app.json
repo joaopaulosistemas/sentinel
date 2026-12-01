@@ -68,7 +68,7 @@
   },
   {
    "arquivo": "src/pages/OpenRedirect.jsx",
-   "linha": 165,
+   "linha": 23,
    "cwe": "CWE-601",
    "regras": [
     "sentinel-dom-open-redirect"
@@ -76,7 +76,7 @@
   },
   {
    "arquivo": "src/components/Search.jsx",
-   "linha": 123,
+   "linha": 4,
    "cwe": "CWE-798",
    "regras": [
     "sentinel-node-credencial-literal-atribuida"
