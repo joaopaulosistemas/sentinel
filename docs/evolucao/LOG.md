@@ -2498,3 +2498,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (16 consultas `search/repositories`, filtradas contra `descobertos.txt`, `conjuntos.json` e LOG) e clone raso dos candidatos:** `Commando-X/vuln-bank` é Python (fora do escopo); `t4kemyh4nd/vulnwebview` é Android/Java com 9 arquivos .java (Android já somou 3 voltas, poucas falhas de código); `jbaines-r7/spring4shell_vulnapp` (última da `filaRepositorios`) tem 4 arquivos Java, a falha é de CVE de dependência. Todos abaixo do critério de 15 falhas de código; o resto dos resultados é ferramenta, biblioteca ou fora do escopo. Nenhuma auditoria disparada, nenhuma regra mudada.
 - **Decisão pendente do João:** repor a fila (novos apps de treino em Java/Spring, Node/Express, Vue ou TypeScript), aceitar apps pequenos com menos de 15 falhas (como o leaky-angular, exceção de 8) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-12-01 (tarde, sem volta 63): fila ainda esgotada, nenhum repositório novo adequado
+
+- **Estado:** sem PR de ciclo aberto (só dependabot), sem auditoria em andamento (última, 2026-12-01 04:40 UTC); `ciclo/estabilizacao-19` com 3 voltas (60 a 62), sem PR; a execução anterior terminou há mais de 3 h.
+- **Busca (15 consultas `search/repositories`, Java/Spring, Node, React, Vue, Angular, TypeScript, CTF), filtrada contra `descobertos.txt`, `conjuntos.json`, `estado.json` e LOG:** sobraram só ferramentas, bibliotecas e demos de CVE (`OWASP/cve-lite-cli`, `cn-panda/logbackRceDemo`, `gensecaihq/react2shell-scanner`, `faloker/purify` etc.). Nenhum app de treino novo. Nenhuma auditoria disparada, nenhuma regra mudada.
+- **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
