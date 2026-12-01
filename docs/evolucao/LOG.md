@@ -2491,3 +2491,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Não feito (backlog, sem regra):** as 4 perdidas acima; `eslint-@angular-eslint/prefer-inject` e `prefer-control-flow` dominam os achados (ruído de estilo de ferramenta externa, sem ação nesta volta).
 - **Verificado:** `testar-pacote.py` do core-security (0 problema, depois do teste vermelho), `paridade-motores.py` (1197 achados nos dois motores, 0 erro), `verificar-separacao.py`, 5 disparos no CI (alvo antes e depois, NodeGoat, bnematzadeh, dvja). **NÃO verificado:** Benchmark OWASP, JUnit/dashboard (só número de versão), petclinic nesta volta, gabarito escrito pelo mesmo agente que corrige.
 - **Branch:** 3 voltas (60, 61, 62) em `ciclo/estabilizacao-19`, sem PR. Fecha com 6 voltas ou 2 voltas seguidas sem mudança de código.
+
+## Execução de 2026-12-01 (manhã, sem volta 63): fila esgotada, nenhum repositório novo adequado
+
+- **Estado:** sem PR de ciclo aberto, sem auditoria em andamento (última, 2026-12-01 04:40 UTC, sucesso); `ciclo/estabilizacao-19` com 3 voltas (60 a 62), sem PR; a volta 62 terminou há mais de 3 h, então o ritmo (item F) permitia nova volta.
+- **Busca (16 consultas `search/repositories`, filtradas contra `descobertos.txt`, `conjuntos.json` e LOG) e clone raso dos candidatos:** `Commando-X/vuln-bank` é Python (fora do escopo); `t4kemyh4nd/vulnwebview` é Android/Java com 9 arquivos .java (Android já somou 3 voltas, poucas falhas de código); `jbaines-r7/spring4shell_vulnapp` (última da `filaRepositorios`) tem 4 arquivos Java, a falha é de CVE de dependência. Todos abaixo do critério de 15 falhas de código; o resto dos resultados é ferramenta, biblioteca ou fora do escopo. Nenhuma auditoria disparada, nenhuma regra mudada.
+- **Decisão pendente do João:** repor a fila (novos apps de treino em Java/Spring, Node/Express, Vue ou TypeScript), aceitar apps pequenos com menos de 15 falhas (como o leaky-angular, exceção de 8) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
