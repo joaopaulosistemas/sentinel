@@ -2554,3 +2554,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (5 consultas `search/repositories`, Java, Spring, Node, Angular/Vue/React, TypeScript, mais de 30 estrelas), filtrada contra `descobertos.txt`, `conjuntos.json` e LOG:** só 2 não vistos (`HXSecurity/DongTai-Plugin-IDEA`, `eclipse-steady/steady`), ambos ferramentas. Único item da fila (`jbaines-r7/spring4shell_vulnapp`, 52 estrelas) segue pequeno demais (abaixo de 15 falhas). Nenhuma auditoria disparada, nenhuma regra mudada.
 - **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada. Média móvel de recall não recalculada (sem volta nova).
+
+## Execução de 2026-12-02 (noite UTC, sem volta 63): fila esgotada, nenhum repositório novo adequado
+
+- **Estado:** sem PR de ciclo aberto (só dependabot), sem auditoria em andamento (última, 2026-12-01 04:40 UTC); `ciclo/estabilizacao-19` com 3 voltas (60 a 62), sem PR.
+- **Busca (5 consultas `search/repositories`, mais de 30 estrelas, Java, TypeScript, Spring, Node, React/Vue/Angular; 31 resultados), filtrada contra `descobertos.txt`, `conjuntos.json`, `estado.json` e LOG:** 10 não vistos, todos ferramentas, plugins Burp, bibliotecas ou Android já tratado (Vuldroid). Nenhum app de treino novo. Nenhuma auditoria disparada, nenhuma regra mudada.
+- **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada. Média móvel de recall não recalculada (sem volta nova).
