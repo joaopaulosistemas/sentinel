@@ -2533,3 +2533,10 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Busca (6 consultas `search/repositories`, Java/Spring, Node, Angular, Vue, TypeScript, treino web), filtrada contra `descobertos.txt`, `conjuntos.json` e LOG:** zero candidatos novos na stack. Nenhuma auditoria disparada, nenhuma regra mudada.
 - **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo.
 - **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada.
+
+## Execução de 2026-12-02 (madrugada UTC, sem volta 63): fila esgotada, nenhum repositório novo adequado
+
+- **Estado:** sem PR de ciclo aberto (só dependabot), sem auditoria em andamento (última, 2026-12-01 04:40 UTC); `ciclo/estabilizacao-19` com 3 voltas (60 a 62), sem PR; a execução anterior terminou há mais de 1 h.
+- **Busca (13 consultas `search/repositories`, Java/Spring, Node, Vue, Angular, TypeScript, CTF), filtrada contra `descobertos.txt`, `conjuntos.json` e LOG:** `jzheaux/terracotta-bank` apareceu como novo, mas é o mesmo app já treinado na volta 36 (registrado como `terracotta-bank/terracotta-bank`; clone raso conferiu: 73 .java, Spring Security). Descartado como repetido. O resto é ferramenta, biblioteca, plugin ou fora do escopo; `manuasir/insecure-cams` (JS, 86 KB) é pequeno demais (abaixo de 15 falhas). Nenhuma auditoria disparada, nenhuma regra mudada.
+- **Decisão pendente do João (repetida):** repor a fila com apps de treino novos, aceitar apps pequenos (menos de 15 falhas) ou pausar a tarefa agendada. ALERTA "ciclo não generaliza" segue valendo. Recomendação: pausar a tarefa até a decisão.
+- **NÃO rodado:** auditoria, recall, validação (dvja, NodeGoat, bnematzadeh), petclinic, Benchmark OWASP, amostra classificada. Média móvel de recall não recalculada (sem volta nova).
