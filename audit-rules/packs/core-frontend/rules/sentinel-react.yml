@@ -36,10 +36,14 @@ rules:
       owasp: A05:2021 - Security Misconfiguration
 
   - id: sentinel-react-componente-classe
-    pattern-regex: 'class\s+\w+\s+extends\s+(?:React\.)?(?:Pure)?Component\b'
+    patterns:
+      - pattern-regex: 'class\s+\w+\s+extends\s+(?:React\.)?(?:Pure)?Component\b'
+      # Error boundary só existe como classe: o React não tem hook para getDerivedStateFromError/componentDidCatch.
+      # O trecho vai do cabeçalho da classe até o método, sem atravessar outra declaração de classe.
+      - pattern-not-regex: 'class\s+\w+\s+extends\s+(?:React\.)?(?:Pure)?Component\b(?:(?!\bclass\s)[\s\S])*?\b(?:getDerivedStateFromError|componentDidCatch)\b'
     message: >
       Componente de classe. Componentes de função com hooks são o padrão atual do React e simplificam testes e
-      reuso.
+      reuso. (Error boundaries, que só existem como classe, não entram nesta regra.)
     severity: INFO
     languages: [regex]
     paths:

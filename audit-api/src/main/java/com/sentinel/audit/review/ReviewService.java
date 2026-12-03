@@ -1,9 +1,11 @@
 package com.sentinel.audit.review;
 
+import com.sentinel.audit.events.SystemRemoval;
 import com.sentinel.audit.model.AuditStatus;
 import com.sentinel.audit.model.SuppressionReason;
 import com.sentinel.audit.repository.AuditedSystemRepository;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
@@ -218,6 +220,12 @@ public class ReviewService {
         copy.setObservationStartedAt(LocalDateTime.now());
         proposals.persist(copy);
         return copy;
+    }
+
+    /** Apaga o que este módulo guarda sobre o sistema removido (evento disparado pelo SystemCleanup). */
+    @Transactional
+    void onSystemRemoval(@Observes SystemRemoval event) {
+        purge(event.systemId());
     }
 
     @Transactional

@@ -2449,3 +2449,27 @@ O CI da `main` quebrou depois da PR #381: a regra de chave de criptografia escri
 - **Verificado:** `scripts/verificar-separacao.py` sem problemas (treino 84, validação 8). **NÃO verificado:** tamanho, linguagem real e quantidade de falhas de cada candidato (código não aberto), nenhuma auditoria rodada.
 - **Fora da fila de propósito:** madhuakula/kubernetes-goat, Alevsk/dvka e ksoclabs/kube-goat (Go/Shell/HTML, fora do escopo fixo da tarefa) e OWASP/crAPI (descartado antes por código principal fora do escopo).
 
+
+## 12.129.0 (2026-12-03): correções da auditoria #82 do próprio Sentinel
+
+Relatório técnico da auditoria #82 (commit 36f0843, nota 93,2): 13 achados ativos e 9 de baixa confiança. Cada um foi corrigido no código, corrigido na regra (quando era falso positivo do Sentinel) ou registrado no `.sentinel.yml` com o motivo.
+
+- **CVE (1 CRITICAL, 1 HIGH, 2 MEDIUM) no ESLint da imagem:** `overrides` do `audit-rules/lint/eslint` com `cross-spawn` 7.1.2 e `minimatch` 11.0.10. O lock regenerado também perdeu três cópias aninhadas do minimatch 3.1.5 que já não eram usadas. O `jsx-a11y` continua no 3.1.5 (fora da faixa afetada). `npm audit` sem vulnerabilidades.
+- **cross-spawn também no painel:** o advisory saiu no mesmo dia e o `npm audit` do job do painel passou a barrar o CI. O `package-lock.json` do `audit-dashboard` foi para o cross-spawn 7.1.2. O lock do ESLint foi regenerado com o npm 11 (o do Node 24 do CI), que exige as cópias aninhadas do minimatch 3.1.5. O `npm ci` passa no npm 10 e no 11.
+- **`jsx-a11y/no-noninteractive-tabindex` em `CodeBlock.tsx` (falso positivo da configuração):** área com rolagem precisa de foco para quem usa só o teclado (WCAG 2.1.1). O padrão recomendado (`role="region"` + `aria-label` + `tabIndex={0}`) agora é aceito em `eslint.config.mjs` (`roles: ["tabpanel", "region"]`). Um `<section>` com `tabIndex` continua sendo achado. `scripts/verificar-eslint-plugins.sh` ganhou o caso positivo e o negativo.
+- **`sentinel-react-componente-classe` em `ErrorBoundary.tsx` (falso positivo da regra):** error boundary só existe como classe no React. A regra ganhou `pattern-not-regex` para classes com `getDerivedStateFromError`/`componentDidCatch`, sem atravessar outra classe do mesmo arquivo. Casos novos: 2 `ok:` (Component e PureComponent) e 1 `ruleid:` para a classe comum vizinha de um error boundary.
+- **`acoes.css` (4 achados):** fonte em `0.8125rem` (antes `13px`) e realce de `:hover` também em `:focus` nos dois botões.
+- **Ciclo entre `actions`, `dto`, `iso`, `mcp` e `service`:**
+  - `SystemCleanup` agora dispara o evento CDI `events.SystemRemoval`, que `McpGateService`, `PendingActionService`, `ReviewService` e `SystemTuningService` observam de forma síncrona, na mesma transação.
+  - `Iso25010Perfil.parse` passou a lançar `IllegalArgumentException`. O erro 400 vem de `IsoQuality.parsePerfil`, ao lado do `parseMetas`.
+  - Novo `PackageCyclesTest` (Tarjan sobre os imports), que falha se qualquer ciclo entre pacotes voltar.
+- **Nomes em testes do painel (baixa confiança):** `m`/`a`/`u` viraram `oidcMock`/`auth`/`endereco`. O parâmetro booleano de `montar` virou objeto de opções.
+- **Squawk em V7 e V8:** migrações já aplicadas. Editar o arquivo faz o Flyway recusar a subida (checksum). As duas só acrescentam colunas anuláveis sem padrão, o que no Postgres muda só o catálogo. Ficaram registradas no `.sentinel.yml`, como já estavam a V2 e a V6.
+- **Testes novos:** `PackageCyclesTest`, `SystemCleanupTest` e `IsoQualityTest.perfilDesconhecidoViraErroDeEntradaComOsPerfisValidos`. `Iso25010Test` foi ajustado à nova exceção.
+- **Verificado:**
+  - Painel: `tsc`, `eslint` e 562 testes.
+  - Regras: `testar-pacote.py core-frontend` sem problemas. O Opengrep não acusa mais os arquivos corrigidos.
+  - `verificar-eslint-plugins.sh` passa com a configuração nova e falha com a antiga.
+  - Stylelint limpo em `acoes.css`.
+  - Ciclos entre pacotes conferidos por script (0 de 20 pacotes).
+- **NÃO verificado:** compilação e testes Java (o Maven não resolve as dependências neste ambiente; fica para o CI) e uma nova auditoria completa do Sentinel com a imagem reconstruída.

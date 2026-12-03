@@ -15,3 +15,28 @@ export function LinksSeguros({ url }: { url: string }) {
   const c = <a href={url}>mesma aba</a>;
   return [a, b, c];
 }
+
+// Error boundary: o React só oferece getDerivedStateFromError/componentDidCatch em classe.
+// ok: sentinel-react-componente-classe
+export class Fronteira extends React.Component<{ children: React.ReactNode }, { erro: boolean }> {
+  state = { erro: false };
+
+  static getDerivedStateFromError() {
+    return { erro: true };
+  }
+
+  render() {
+    return this.state.erro ? <p>Falhou</p> : this.props.children;
+  }
+}
+
+// ok: sentinel-react-componente-classe
+export class Registrador extends React.PureComponent<{ children: React.ReactNode }> {
+  componentDidCatch(erro: Error) {
+    console.error(erro);
+  }
+
+  render() {
+    return this.props.children;
+  }
+}

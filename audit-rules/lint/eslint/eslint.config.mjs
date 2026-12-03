@@ -108,6 +108,10 @@ export default tseslint.config(
       ...jsxA11y.flatConfigs.recommended.rules,
       // o texto do rótulo costuma ficar em <span> aninhados (título + descrição); a profundidade padrão (2) não os alcança
       "jsx-a11y/label-has-associated-control": ["error", { depth: 3 }],
+      // Área com rolagem precisa receber foco, senão quem usa só o teclado não rola o conteúdo (WCAG 2.1.1). O padrão
+      // recomendado é role="region" + aria-label + tabIndex={0} (axe: scrollable-region-focusable); por isso "region"
+      // entra ao lado de "tabpanel", que é o padrão da própria regra. Um <div> sem papel com tabIndex continua achado.
+      "jsx-a11y/no-noninteractive-tabindex": ["error", { tags: [], roles: ["tabpanel", "region"], allowExpressionValues: true }],
     },
     languageOptions: jsxA11y.flatConfigs.recommended.languageOptions,
   },

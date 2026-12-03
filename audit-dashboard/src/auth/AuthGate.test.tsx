@@ -5,7 +5,7 @@ import { useAuth } from './AuthContext';
 import { rotuloDoPapel } from './UserMenu';
 import { authHeader, consumirSaida, marcarSaida, setAccessToken } from './session';
 
-const m = vi.hoisted(() => ({
+const oidcMock = vi.hoisted(() => ({
   getUser: vi.fn(),
   signinRedirect: vi.fn(async () => undefined),
   signinRedirectCallback: vi.fn(),
@@ -16,16 +16,16 @@ vi.mock('oidc-client-ts', () => ({
   WebStorageStateStore: class {},
   UserManager: class {
     events = { addUserLoaded: vi.fn(), addAccessTokenExpired: vi.fn() };
-    getUser = m.getUser;
-    signinRedirect = m.signinRedirect;
-    signinRedirectCallback = m.signinRedirectCallback;
-    signoutRedirect = m.signoutRedirect;
+    getUser = oidcMock.getUser;
+    signinRedirect = oidcMock.signinRedirect;
+    signinRedirectCallback = oidcMock.signinRedirectCallback;
+    signoutRedirect = oidcMock.signoutRedirect;
   },
 }));
 
 function Quem() {
-  const a = useAuth();
-  return <p>{a.enabled ? `${a.username}|${a.admin ? 'admin' : 'comum'}|${a.canExecute ? 'executa' : 'le'}` : 'sem login'}</p>;
+  const auth = useAuth();
+  return <p>{auth.enabled ? `${auth.username}|${auth.admin ? 'admin' : 'comum'}|${auth.canExecute ? 'executa' : 'le'}` : 'sem login'}</p>;
 }
 
 function stubFetch(config: unknown, me?: unknown) {
@@ -39,10 +39,10 @@ function stubFetch(config: unknown, me?: unknown) {
 }
 
 beforeEach(() => {
-  m.getUser.mockReset();
-  m.signinRedirect.mockClear();
-  m.signinRedirectCallback.mockReset();
-  m.signoutRedirect.mockClear();
+  oidcMock.getUser.mockReset();
+  oidcMock.signinRedirect.mockClear();
+  oidcMock.signinRedirectCallback.mockReset();
+  oidcMock.signoutRedirect.mockClear();
   window.sessionStorage.clear();
 });
 afterEach(() => {
@@ -55,14 +55,14 @@ describe('AuthGate', () => {
     stubFetch({ oidcAuthority: '', oidcClientId: '' });
     render(<AuthGate><Quem /></AuthGate>);
     expect(await screen.findByText('sem login')).toBeInTheDocument();
-    expect(m.signinRedirect).not.toHaveBeenCalled();
+    expect(oidcMock.signinRedirect).not.toHaveBeenCalled();
   });
 
   it('com login e sem sessão manda o usuário para o Keycloak', async () => {
     stubFetch({ oidcAuthority: 'http://kc/realms/s', oidcClientId: 'painel' });
-    m.getUser.mockResolvedValue(null);
+    oidcMock.getUser.mockResolvedValue(null);
     render(<AuthGate><Quem /></AuthGate>);
-    await waitFor(() => expect(m.signinRedirect).toHaveBeenCalled());
+    await waitFor(() => expect(oidcMock.signinRedirect).toHaveBeenCalled());
   });
 
   it('com sessão manda o token à API e usa o perfil que ela devolve', async () => {
@@ -70,7 +70,7 @@ describe('AuthGate', () => {
       { oidcAuthority: 'http://kc/realms/s', oidcClientId: 'painel' },
       { username: 'executor', roles: ['sentinel-executor'], admin: false, canExecute: true },
     );
-    m.getUser.mockResolvedValue({ expired: false, access_token: 'tok-123' });
+    oidcMock.getUser.mockResolvedValue({ expired: false, access_token: 'tok-123' });
     render(<AuthGate><Quem /></AuthGate>);
     expect(await screen.findByText('executor|comum|executa')).toBeInTheDocument();
     expect(authHeader()).toEqual({ Authorization: 'Bearer tok-123' });
@@ -83,7 +83,7 @@ describe('AuthGate', () => {
       String(url).includes('/config.json')
         ? new Response(JSON.stringify({ oidcAuthority: 'http://kc/realms/s', oidcClientId: 'painel' }), { status: 200 })
         : new Response('', { status: 401 })));
-    m.getUser.mockResolvedValue({ expired: false, access_token: 'ruim' });
+    oidcMock.getUser.mockResolvedValue({ expired: false, access_token: 'ruim' });
     render(<AuthGate><Quem /></AuthGate>);
     expect(await screen.findByText('A API recusou o token.')).toBeInTheDocument();
   });
@@ -94,28 +94,28 @@ describe('sair do painel', () => {
   const ME = { username: 'ana', roles: [], admin: false, canExecute: false };
 
   function BotaoSair() {
-    const a = useAuth();
-    return <button onClick={a.logout}>sair</button>;
+    const auth = useAuth();
+    return <button onClick={auth.logout}>sair</button>;
   }
 
   it('Sair anota a saída, limpa o token e vai ao Keycloak encerrar a sessão', async () => {
     stubFetch(CONFIG, ME);
-    m.getUser.mockResolvedValue({ expired: false, access_token: 'tok' });
+    oidcMock.getUser.mockResolvedValue({ expired: false, access_token: 'tok' });
     render(<AuthGate><BotaoSair /></AuthGate>);
     fireEvent.click(await screen.findByText('sair'));
-    expect(m.signoutRedirect).toHaveBeenCalledTimes(1);
+    expect(oidcMock.signoutRedirect).toHaveBeenCalledTimes(1);
     expect(authHeader()).toEqual({});
     expect(window.sessionStorage.getItem('sentinel.saiu')).toBe('1');
   });
 
   it('na volta do logout mostra "Você saiu" sem mandar para o login sozinho', async () => {
     stubFetch(CONFIG);
-    m.getUser.mockResolvedValue(null);
+    oidcMock.getUser.mockResolvedValue(null);
     marcarSaida();
     render(<AuthGate><Quem /></AuthGate>);
     expect(await screen.findByRole('heading', { level: 1, name: 'Você saiu' })).toBeInTheDocument();
     expect(screen.queryByText('Entrando…')).toBeNull();
-    expect(m.signinRedirect).not.toHaveBeenCalled();
+    expect(oidcMock.signinRedirect).not.toHaveBeenCalled();
     expect(window.sessionStorage.getItem('sentinel.saiu')).toBeNull();
   });
 
@@ -124,7 +124,7 @@ describe('sair do painel', () => {
     marcarSaida();
     render(<AuthGate><Quem /></AuthGate>);
     fireEvent.click(await screen.findByRole('button', { name: /Entrar de novo/ }));
-    expect(m.signinRedirect).toHaveBeenCalledTimes(1);
+    expect(oidcMock.signinRedirect).toHaveBeenCalledTimes(1);
   });
 
   it('a anotação vale uma vez: recarregar depois vai direto ao login', () => {
@@ -188,12 +188,12 @@ describe('telas de entrada', () => {
       String(url).includes('/config.json')
         ? new Response(JSON.stringify({ oidcAuthority: 'http://kc/realms/s', oidcClientId: 'painel' }), { status: 200 })
         : new Response('', { status: 401 })));
-    m.getUser.mockResolvedValue({ expired: false, access_token: 'ruim' });
+    oidcMock.getUser.mockResolvedValue({ expired: false, access_token: 'ruim' });
     render(<AuthGate><Quem /></AuthGate>);
     expect(await screen.findByRole('heading', { name: 'Não foi possível entrar' })).toBeInTheDocument();
     expect(screen.getByText('A sessão pode ter expirado ou o servidor ficou indisponível.')).toBeInTheDocument();
-    m.signinRedirect.mockClear();
+    oidcMock.signinRedirect.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Entrar de novo' }));
-    expect(m.signinRedirect).toHaveBeenCalledTimes(1);
+    expect(oidcMock.signinRedirect).toHaveBeenCalledTimes(1);
   });
 });

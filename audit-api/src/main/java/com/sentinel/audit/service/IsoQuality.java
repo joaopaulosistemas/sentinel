@@ -67,6 +67,15 @@ public final class IsoQuality {
         return new IsoQualityDto(perfil.id(), round(weighted), list, prioridade, metas.isEmpty() ? null : allMet);
     }
 
+    /** Perfil de pesos pelo nome; vazio = padrão; nome desconhecido vira erro 400 com a lista de perfis válidos. */
+    public static Iso25010Perfil parsePerfil(String text) {
+        try {
+            return Iso25010Perfil.parse(text);
+        } catch (IllegalArgumentException e) {
+            throw new InvalidInputException(e.getMessage(), e);
+        }
+    }
+
     /**
      * Lê metas no formato {@code security:90,maintainability:75} (aceita {@code =} no lugar de {@code :}).
      * Erro 400 para id desconhecido, característica não avaliada, valor fora de 0 a 100 ou texto malformado.

@@ -8,29 +8,33 @@ function Probe({ finished, runId }: { finished: boolean; runId: number }) {
   return null;
 }
 
-function montar(finished: boolean) {
+interface IEstado {
+  finished: boolean;
+}
+
+function montar(inicial: IEstado) {
   const client = new QueryClient();
   const spy = vi.spyOn(client, 'invalidateQueries');
-  const ui = (f: boolean) => (
+  const ui = (estado: IEstado) => (
     <QueryClientProvider client={client}>
-      <Probe finished={f} runId={27} />
+      <Probe finished={estado.finished} runId={27} />
     </QueryClientProvider>
   );
-  const view = render(ui(finished));
-  return { spy, rerender: (f: boolean) => view.rerender(ui(f)) };
+  const view = render(ui(inicial));
+  return { spy, rerender: (estado: IEstado) => view.rerender(ui(estado)) };
 }
 
 const chaves = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((c) => JSON.stringify((c[0] as { queryKey: unknown[] }).queryKey));
 
 describe('useRefreshListsWhenFinished', () => {
   it('enquanto a auditoria roda não invalida nada', () => {
-    const { spy } = montar(false);
+    const { spy } = montar({ finished: false });
     expect(spy).not.toHaveBeenCalled();
   });
 
   it('ao concluir refaz os insights e os achados desta auditoria, para a lista de analisadores não ficar vazia', () => {
-    const { spy, rerender } = montar(false);
-    rerender(true);
+    const { spy, rerender } = montar({ finished: false });
+    rerender({ finished: true });
     expect(chaves(spy)).toEqual(expect.arrayContaining([JSON.stringify(['insights', 27]), JSON.stringify(['findings', 27]), JSON.stringify(['systems'])]));
   });
 });

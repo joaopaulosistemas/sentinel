@@ -37,3 +37,20 @@ export function Links({ url, outro }: { url: string; outro: string }) {
   const b = <a className="x" href={outro} target="_blank" title="t">outro</a>;
   return [a, b];
 }
+
+// Uma classe comum antes de um error boundary no mesmo arquivo continua sendo achado.
+// ruleid: sentinel-react-componente-classe
+class Comum extends React.Component {
+  render() {
+    return <div />;
+  }
+}
+
+// ok: sentinel-react-componente-classe
+class FronteiraVizinha extends React.Component {
+  componentDidCatch() {}
+
+  render() {
+    return <div />;
+  }
+}

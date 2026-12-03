@@ -28,6 +28,18 @@ export function Rotulo() {
 }
 TSX
 
+# Área com rolagem focável (role="region", linha 4) é aceita; <section> com tabIndex (linha 5) continua achado.
+cat > "$tmp/projeto/Rolagem.tsx" <<'TSX'
+export function Rolagem() {
+  return (
+    <div>
+      <div role="region" aria-label="Código" tabIndex={0} style={{ overflowX: 'auto' }}>texto longo</div>
+      <section tabIndex={0}>sem papel interativo</section>
+    </div>
+  );
+}
+TSX
+
 saida="$tmp/saida.txt"
 codigo=0
 (cd "$tmp/projeto" && "$tmp/node_modules/.bin/eslint" -c "$tmp/eslint.config.mjs" . >"$saida" 2>&1) || codigo=$?
@@ -47,6 +59,12 @@ fi
 # Sem ele, o ESLint sai com código 2 (acima); com ele, a regra tem que produzir o achado.
 if ! grep -q "react/jsx-key" "$saida"; then
   echo "ERRO: a regra react/jsx-key não produziu o achado esperado." >&2
+  cat "$saida" >&2
+  exit 1
+fi
+tabindex="$(grep -c "jsx-a11y/no-noninteractive-tabindex" "$saida" || true)"
+if [ "$tabindex" != "1" ] || ! grep -Eq "^ +5:[0-9]+ .*jsx-a11y/no-noninteractive-tabindex" "$saida"; then
+  echo "ERRO: jsx-a11y/no-noninteractive-tabindex deveria acusar só o <section> de Rolagem.tsx (achou $tabindex)." >&2
   cat "$saida" >&2
   exit 1
 fi

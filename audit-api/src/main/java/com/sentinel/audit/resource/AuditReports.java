@@ -4,7 +4,6 @@ import com.sentinel.audit.dto.AuditDiffResponse;
 import com.sentinel.audit.dto.FixPlanDto;
 import com.sentinel.audit.dto.IsoQualityDto;
 import com.sentinel.audit.dto.ScoreExplanationDto;
-import com.sentinel.audit.iso.Iso25010Perfil;
 import com.sentinel.audit.service.IsoQuality;
 import com.sentinel.audit.dto.TrendPoint;
 import com.sentinel.audit.model.AuditRun;
@@ -104,7 +103,7 @@ public class AuditReports {
     IsoQualityDto isoQuality(Long id, String perfil, String metas) {
         AuditRun run = runCatalog.require(id);
         List<Finding> active = FindingLifecycleService.active(findingCatalog.byRun(run.getId()));
-        return IsoQuality.calculate(scoringService, active, run.getLinesOfCode(), Iso25010Perfil.parse(perfil),
+        return IsoQuality.calculate(scoringService, active, run.getLinesOfCode(), IsoQuality.parsePerfil(perfil),
                 IsoQuality.parseMetas(metas));
     }
 
