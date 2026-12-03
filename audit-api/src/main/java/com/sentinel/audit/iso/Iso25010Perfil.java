@@ -1,6 +1,5 @@
 package com.sentinel.audit.iso;
 
-import com.sentinel.audit.service.InvalidInputException;
 
 import java.util.EnumMap;
 import java.util.Locale;
@@ -36,7 +35,10 @@ public enum Iso25010Perfil {
         return name().toLowerCase(Locale.ROOT);
     }
 
-    /** Perfil pelo nome (sem diferenciar maiúsculas); vazio = padrão; desconhecido = erro 400. */
+    /**
+     * Perfil pelo nome (sem diferenciar maiúsculas); vazio = padrão; desconhecido = {@link IllegalArgumentException}
+     * com a mensagem para o usuário (a API a devolve como erro 400 via {@code IsoQuality.parsePerfil}).
+     */
     public static Iso25010Perfil parse(String text) {
         if (text == null || text.isBlank()) {
             return PADRAO;
@@ -44,7 +46,7 @@ public enum Iso25010Perfil {
         try {
             return valueOf(text.strip().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new InvalidInputException("Perfil desconhecido: " + text + ". Use padrao, financeiro ou interno.", e);
+            throw new IllegalArgumentException("Perfil desconhecido: " + text + ". Use padrao, financeiro ou interno.", e);
         }
     }
 }

@@ -37,17 +37,17 @@ function stub({ cfgs = {}, calls = {}, pending: initialPending = {}, reviews = {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
-      const u = String(url);
+      const endereco = String(url);
       if (init?.method === 'POST') {
-        posts.push(u);
-        pending = { ...pending, ...(afterPost ? afterPost(u) : {}) };
-        return new Response(JSON.stringify(u.includes('/claude-review/') ? { openSuggestions: 0, suggestions: [], proposals: [] } : pending[Number(u.match(/\/pending-actions\/(\d+)/)?.[1] ?? 0)] ?? []), { status: 200 });
+        posts.push(endereco);
+        pending = { ...pending, ...(afterPost ? afterPost(endereco) : {}) };
+        return new Response(JSON.stringify(endereco.includes('/claude-review/') ? { openSuggestions: 0, suggestions: [], proposals: [] } : pending[Number(endereco.match(/\/pending-actions\/(\d+)/)?.[1] ?? 0)] ?? []), { status: 200 });
       }
-      const id = Number(u.match(/\/(\d+)(?:\/|\?|$)/)?.[1] ?? 0);
-      if (u.includes('/mcp-access/') && u.includes('/calls')) return new Response(JSON.stringify(calls[id] ?? []), { status: 200 });
-      if (u.includes('/mcp-access/')) return new Response(JSON.stringify(cfgs[id] ?? cfg({ hasKey: false })), { status: 200 });
-      if (u.includes('/pending-actions/')) return new Response(JSON.stringify(pending[id] ?? []), { status: 200 });
-      if (u.includes('/claude-review/')) return new Response(JSON.stringify(reviews[id] ?? { openSuggestions: 0, suggestions: [], proposals: [] }), { status: 200 });
+      const id = Number(endereco.match(/\/(\d+)(?:\/|\?|$)/)?.[1] ?? 0);
+      if (endereco.includes('/mcp-access/') && endereco.includes('/calls')) return new Response(JSON.stringify(calls[id] ?? []), { status: 200 });
+      if (endereco.includes('/mcp-access/')) return new Response(JSON.stringify(cfgs[id] ?? cfg({ hasKey: false })), { status: 200 });
+      if (endereco.includes('/pending-actions/')) return new Response(JSON.stringify(pending[id] ?? []), { status: 200 });
+      if (endereco.includes('/claude-review/')) return new Response(JSON.stringify(reviews[id] ?? { openSuggestions: 0, suggestions: [], proposals: [] }), { status: 200 });
       return new Response(JSON.stringify(systems), { status: 200 });
     }),
   );

@@ -1,6 +1,8 @@
 package com.sentinel.audit.mcp;
 
+import com.sentinel.audit.events.SystemRemoval;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
@@ -203,6 +205,12 @@ public class McpGateService {
 
     public List<McpCallLog> recentCalls(Long systemId, int limit) {
         return logRepository.recent(systemId, Math.max(1, Math.min(limit, MAX_RECENT_LOGS)));
+    }
+
+    /** Apaga o que este módulo guarda sobre o sistema removido (evento disparado pelo SystemCleanup). */
+    @Transactional
+    void onSystemRemoval(@Observes SystemRemoval event) {
+        purge(event.systemId());
     }
 
     /** Remove acesso e registro de um sistema que está sendo apagado. */

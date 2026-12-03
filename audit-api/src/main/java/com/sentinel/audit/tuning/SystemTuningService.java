@@ -1,7 +1,9 @@
 package com.sentinel.audit.tuning;
 
+import com.sentinel.audit.events.SystemRemoval;
 import com.sentinel.audit.pack.SystemTuning;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import org.jboss.logging.Logger;
@@ -46,6 +48,12 @@ public class SystemTuningService {
         row.setConfig(TuningJson.write(tuning));
         repository.persist(row);
         return tuning;
+    }
+
+    /** Apaga o que este módulo guarda sobre o sistema removido (evento disparado pelo SystemCleanup). */
+    @Transactional
+    void onSystemRemoval(@Observes SystemRemoval event) {
+        purge(event.systemId());
     }
 
     @Transactional

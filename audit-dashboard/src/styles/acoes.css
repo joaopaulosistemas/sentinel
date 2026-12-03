@@ -6,18 +6,22 @@
   background: var(--s-surface);
   color: var(--s-link);
   cursor: pointer;
-  font-size: 13px;
+  /* rem acompanha o tamanho de fonte escolhido no navegador (13px no padrão de 16px). */
+  font-size: 0.8125rem;
   font-family: inherit;
 }
 
-.sentinel-btn:hover:not(:disabled) { background: var(--s-selected); }
+/* Quem navega pelo teclado vê o mesmo realce de quem passa o mouse (o contorno de foco continua vindo de leitura.css). */
+.sentinel-btn:hover:not(:disabled),
+.sentinel-btn:focus:not(:disabled) { background: var(--s-selected); }
 
 .sentinel-btn--primary {
   background: var(--s-primary);
   border-color: var(--s-primary);
   color: #ffffff;
 }
-.sentinel-btn--primary:hover:not(:disabled) { background: var(--s-primary); filter: brightness(1.12); }
+.sentinel-btn--primary:hover:not(:disabled),
+.sentinel-btn--primary:focus:not(:disabled) { background: var(--s-primary); filter: brightness(1.12); }
 
 .sentinel-btn--danger {
   border-color: var(--s-danger-text);

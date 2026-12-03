@@ -62,6 +62,6 @@ class Iso25010Test {
         }
         assertEquals(Iso25010Perfil.PADRAO, Iso25010Perfil.parse(null));
         assertEquals(Iso25010Perfil.FINANCEIRO, Iso25010Perfil.parse(" Financeiro "));
-        assertThrows(com.sentinel.audit.service.InvalidInputException.class, () -> Iso25010Perfil.parse("lua"));
+        assertThrows(IllegalArgumentException.class, () -> Iso25010Perfil.parse("lua"));
     }
 }

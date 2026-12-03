@@ -271,3 +271,13 @@ suppress:
   - rule: "jscpd-*"
     path: "audit-api/src/main/java/com/sentinel/audit/**"
     reason: "os trechos repetidos são blocos de imports e anotações de cabeçalho de classes irmãs (recursos REST e analisadores), sem lógica duplicada"
+
+  # --- Auditoria #82: migrações já aplicadas (o Flyway recusa o start se o arquivo mudar) ---
+  # Os dois só acrescentam colunas anuláveis, sem valor padrão: no Postgres isso muda só o catálogo, sem reescrever a
+  # tabela, e o bloqueio dura milissegundos. Os avisos do Squawk valem para migrações novas (prefira text e bigint).
+  - rule: "squawk-*"
+    path: "audit-api/src/main/resources/db/migration/V7__contexto_do_codigo_no_achado.sql"
+    reason: "migração já aplicada; ADD COLUMN anulável sem padrão (só catálogo); code_context_start é número de linha e cabe em integer"
+  - rule: "squawk-*"
+    path: "audit-api/src/main/resources/db/migration/V8__desfazer_decisoes.sql"
+    reason: "migração já aplicada; ADD COLUMN anulável sem padrão (só catálogo), em tabelas pequenas de decisões"

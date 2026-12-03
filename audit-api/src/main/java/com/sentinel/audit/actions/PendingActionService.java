@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sentinel.audit.dto.SuppressRequest;
+import com.sentinel.audit.events.SystemRemoval;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.AuditedSystem;
 import com.sentinel.audit.model.Finding;
@@ -15,6 +16,7 @@ import com.sentinel.audit.repository.FindingRepository;
 import com.sentinel.audit.service.AuditRequestService;
 import com.sentinel.audit.service.FindingLifecycleService;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
@@ -178,6 +180,12 @@ public class PendingActionService {
             }
         }
         return list;
+    }
+
+    /** Apaga o que este módulo guarda sobre o sistema removido (evento disparado pelo SystemCleanup). */
+    @Transactional
+    void onSystemRemoval(@Observes SystemRemoval event) {
+        purge(event.systemId());
     }
 
     @Transactional

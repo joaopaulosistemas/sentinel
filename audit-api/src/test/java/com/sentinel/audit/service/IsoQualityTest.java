@@ -113,4 +113,13 @@ class IsoQualityTest {
 
         assertEquals(scoring.calculateDimensionScore(list, Category.QUALITY), scoring.scoreOf(soQualidade, 1.0), 1e-9);
     }
+
+    @Test
+    void perfilDesconhecidoViraErroDeEntradaComOsPerfisValidos() {
+        assertEquals(Iso25010Perfil.PADRAO, IsoQuality.parsePerfil(" "));
+        assertEquals(Iso25010Perfil.FINANCEIRO, IsoQuality.parsePerfil("FINANCEIRO"));
+        InvalidInputException erro = assertThrows(InvalidInputException.class, () -> IsoQuality.parsePerfil("lua"));
+        assertTrue(erro.getMessage().contains("padrao, financeiro ou interno"), erro.getMessage());
+        assertInstanceOf(IllegalArgumentException.class, erro.getCause());
+    }
 }
