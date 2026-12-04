@@ -3,7 +3,7 @@ package com.sentinel.audit.resource;
 import com.sentinel.audit.tuning.TuningJson;
 import com.sentinel.audit.tuning.SystemTuningService;
 import jakarta.annotation.security.PermitAll;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.sentinel.audit.model.AuditedSystem;
 import com.sentinel.audit.pack.SystemTuning;
 import com.sentinel.audit.service.SystemCatalog;

@@ -1,8 +1,9 @@
 package com.sentinel.audit.service;
 
+import com.sentinel.audit.config.JsonMappers;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.analyzer.SastEngine;
 import com.sentinel.audit.pack.PackLoader;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -35,7 +36,7 @@ public class RulePlaygroundService {
 
 
     private static final Logger LOG = Logger.getLogger(RulePlaygroundService.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
 
     public static final int MAX_RULE_CHARS = 20_000;
     public static final int MAX_CODE_CHARS = 100_000;
@@ -171,7 +172,12 @@ public class RulePlaygroundService {
         if (json.isBlank()) {
             throw new IllegalStateException("O Semgrep não devolveu resultado (código " + p.exitValue() + ")");
         }
-        return MAPPER.readTree(json);
+        try {
+            return MAPPER.readTree(json);
+        } catch (tools.jackson.core.JacksonException e) {
+            // no Jackson 3 a falha de leitura não é mais IOException; o chamador trata IOException
+            throw new IOException("Saída do Semgrep não é JSON válido: " + e.getMessage(), e);
+        }
     }
 
     static Result parse(JsonNode out, String code, List<String> warnings, long millis) {
@@ -181,7 +187,7 @@ public class RulePlaygroundService {
             if (matches.size() >= MAX_MATCHES) {
                 break;
             }
-            String id = r.path("check_id").asText("");
+            String id = r.path("check_id").asString("");
             id = id.substring(id.lastIndexOf('.') + 1);
             int line = r.path("start").path("line").asInt(0);
             int end = r.path("end").path("line").asInt(line);
@@ -189,12 +195,12 @@ public class RulePlaygroundService {
             for (int i = Math.max(1, line); i <= Math.min(end, lines.length) && i < line + 10; i++) {
                 snippet.append(lines[i - 1]).append('\n');
             }
-            matches.add(new Match(id, line, end, r.path("extra").path("severity").asText(""),
-                    r.path("extra").path("message").asText(""), snippet.toString().stripTrailing()));
+            matches.add(new Match(id, line, end, r.path("extra").path("severity").asString(""),
+                    r.path("extra").path("message").asString(""), snippet.toString().stripTrailing()));
         }
         List<String> engineErrors = new ArrayList<>();
         for (JsonNode e : out.path("errors")) {
-            String msg = e.path("message").asText(e.path("type").asText("erro"));
+            String msg = e.path("message").asString(e.path("type").asString("erro"));
             engineErrors.add(msg.length() > ENGINE_ERROR_MAX_CHARS ? msg.substring(0, ENGINE_ERROR_MAX_CHARS - "...".length()) + "..." : msg);
         }
         return new Result(true, List.of(), warnings, matches, engineErrors, millis);

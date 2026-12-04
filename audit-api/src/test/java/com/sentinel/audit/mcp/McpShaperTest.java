@@ -1,6 +1,7 @@
 package com.sentinel.audit.mcp;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.dto.AuditDiffResponse;
 import com.sentinel.audit.dto.FindingResponse;
 import com.sentinel.audit.dto.FixPlanDto;
@@ -16,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class McpShaperTest {
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMappers.padrao();
 
     private FindingResponse finding(long id, Severity sev, String rule, String title) {
         return new FindingResponse(id, Category.SECURITY, sev, title, "DESCRICAO-SECRETA", "src/main/java/Conta.java", 42,

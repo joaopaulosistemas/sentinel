@@ -3,7 +3,8 @@ package com.sentinel.audit.service;
 import com.sentinel.audit.dto.AuditProgressDto;
 import com.sentinel.audit.dto.AuditProgressDto.AnalyzerProgress;
 import com.sentinel.audit.dto.AuditProgressDto.Event;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
@@ -36,7 +37,7 @@ public class AuditProgressTracker {
 
     private static final int MAX_EVENTS = 60;
     private static final Logger LOG = Logger.getLogger(AuditProgressTracker.class);
-    private static final ObjectMapper JSON = new ObjectMapper().findAndRegisterModules();
+    private static final ObjectMapper JSON = JsonMappers.padrao();
     /** Intervalo mínimo entre consultas do cancelamento ao banco e entre batimentos. */
     private static final long CHECK_MILLIS = 1000L;
     private static final long HEARTBEAT_MILLIS = 15_000L;

@@ -1,10 +1,10 @@
 package com.sentinel.audit.mcp;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import org.jboss.logging.Logger;
 
@@ -47,7 +47,7 @@ public final class McpProtocol {
         JsonNode msg;
         try {
             msg = mapper.readTree(body);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return Optional.of(error(null, PARSE_ERROR, "JSON inválido"));
         }
         if (msg == null || !msg.isObject()) {
@@ -59,7 +59,7 @@ public final class McpProtocol {
     private Optional<String> dispatch(JsonNode msg, McpBackend backend) {
         JsonNode id = msg.get("id");
         boolean expectsReply = id != null && !id.isNull();
-        String method = msg.path("method").asText("");
+        String method = msg.path("method").asString("");
         if (method.isEmpty()) {
             return withoutMethod(id, msg, expectsReply);
         }
@@ -84,7 +84,7 @@ public final class McpProtocol {
     }
 
     private ObjectNode initialize(JsonNode params) {
-        String asked = params.path("protocolVersion").asText("");
+        String asked = params.path("protocolVersion").asString("");
         ObjectNode r = mapper.createObjectNode();
         r.put("protocolVersion", SUPPORTED.contains(asked) ? asked : LATEST);
         r.putObject("capabilities").putObject("tools").put("listChanged", false);
@@ -110,7 +110,7 @@ public final class McpProtocol {
     }
 
     private String callTool(JsonNode id, JsonNode params, McpBackend backend) {
-        String name = params.path("name").asText("");
+        String name = params.path("name").asString("");
         Optional<McpTool> tool = McpTool.byWire(name);
         if (tool.isEmpty()) {
             return error(id, INVALID_PARAMS, "Ferramenta desconhecida: " + name);

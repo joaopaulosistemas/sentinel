@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -47,7 +48,7 @@ public class PmdAnalyzer implements CodeAnalyzer {
 
     private static final Logger LOG = Logger.getLogger(PmdAnalyzer.class);
     private static final String ANALYZER_NAME = "PMD";
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
 
     static final String DEFAULT_RULESET = """
             <?xml version="1.0"?>
@@ -258,9 +259,9 @@ public class PmdAnalyzer implements CodeAnalyzer {
             }
             List<String> out = new ArrayList<>();
             for (JsonNode e : errors) {
-                String file = ExternalTools.relativize(projectPath, e.path("filename").asText(""));
+                String file = ExternalTools.relativize(projectPath, e.path("filename").asString(""));
                 if (!excluded.test(file)) {
-                    out.add(file + " (" + errorType(e.path("message").asText("")) + ")");
+                    out.add(file + " (" + errorType(e.path("message").asString("")) + ")");
                 }
             }
             return java.util.Optional.of(out);
@@ -320,7 +321,7 @@ public class PmdAnalyzer implements CodeAnalyzer {
     }
 
     private static void collectFile(JsonNode file, Path projectPath, AuditRun auditRun, List<Finding> out) {
-        String rel = ExternalTools.relativize(projectPath, file.path("filename").asText(""));
+        String rel = ExternalTools.relativize(projectPath, file.path("filename").asString(""));
         if (ExternalTools.inIgnoredDir(rel)) {
             return;
         }
@@ -334,12 +335,12 @@ public class PmdAnalyzer implements CodeAnalyzer {
 
     /** Nulo para violação sem nome de regra. */
     private static Finding toFinding(JsonNode v, String rel, AuditRun auditRun) {
-        String rule = v.path("rule").asText("");
+        String rule = v.path("rule").asString("");
         if (rule.isBlank()) {
             return null;
         }
-        String ruleset = v.path("ruleset").asText("");
-        String text = v.path("description").asText(rule);
+        String ruleset = v.path("ruleset").asString("");
+        String text = v.path("description").asString(rule);
         Finding f = new Finding();
         f.setAuditRun(auditRun);
         f.setToolSource(ANALYZER_NAME);
@@ -349,7 +350,7 @@ public class PmdAnalyzer implements CodeAnalyzer {
         f.setFilePath(rel);
         f.setLineNumber(v.path("beginline").asInt(0));
         f.setTitle("PMD " + rule + ": " + text);
-        String url = v.path("externalInfoUrl").asText("");
+        String url = v.path("externalInfoUrl").asString("");
         f.setDescription(text + (url.isBlank() ? "" : " Detalhes: " + url));
         return f;
     }

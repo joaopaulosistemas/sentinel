@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer.deps;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.jboss.logging.Logger;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -42,7 +43,7 @@ public final class DependencyExtractor {
 
 
     private static final Logger LOG = Logger.getLogger(DependencyExtractor.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
     private static final Set<String> IGNORED_DIRS =
             Set.of("node_modules", ".git", ".sentinel", "target", "build", "dist", ".gradle", "venv", ".venv", "__pycache__");
     private static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
@@ -214,7 +215,7 @@ public final class DependencyExtractor {
         List<Dependency> out = new ArrayList<>();
         JsonNode packages = json.path("packages");
         if (packages.isObject()) { // lockfileVersion 2 e 3
-            for (Iterator<Map.Entry<String, JsonNode>> it = packages.fields(); it.hasNext(); ) {
+            for (Iterator<Map.Entry<String, JsonNode>> it = packages.properties().iterator(); it.hasNext(); ) {
                 Map.Entry<String, JsonNode> e = it.next();
                 String key = e.getKey();
                 int idx = key.lastIndexOf("node_modules/");
@@ -222,7 +223,7 @@ public final class DependencyExtractor {
                     continue; // "" = o próprio projeto
                 }
                 String name = key.substring(idx + "node_modules/".length());
-                String version = e.getValue().path("version").asText("");
+                String version = e.getValue().path("version").asString("");
                 if (!version.isBlank()) {
                     out.add(new Dependency("npm", name, version, rel));
                 }
@@ -234,9 +235,9 @@ public final class DependencyExtractor {
     }
 
     private static void collectLockV1(JsonNode deps, String rel, List<Dependency> out) {
-        for (Iterator<Map.Entry<String, JsonNode>> it = deps.fields(); it.hasNext(); ) {
+        for (Iterator<Map.Entry<String, JsonNode>> it = deps.properties().iterator(); it.hasNext(); ) {
             Map.Entry<String, JsonNode> e = it.next();
-            String version = e.getValue().path("version").asText("");
+            String version = e.getValue().path("version").asString("");
             if (!version.isBlank() && !version.contains(":") && !version.contains("/")) {
                 out.add(new Dependency("npm", e.getKey(), version, rel));
             }
@@ -248,9 +249,9 @@ public final class DependencyExtractor {
         JsonNode json = MAPPER.readTree(Files.readString(file, StandardCharsets.UTF_8));
         List<Dependency> out = new ArrayList<>();
         for (String section : List.of("dependencies", "devDependencies")) {
-            for (Iterator<Map.Entry<String, JsonNode>> it = json.path(section).fields(); it.hasNext(); ) {
+            for (Iterator<Map.Entry<String, JsonNode>> it = json.path(section).properties().iterator(); it.hasNext(); ) {
                 Map.Entry<String, JsonNode> e = it.next();
-                Matcher m = NPM_RANGE.matcher(e.getValue().asText("").trim());
+                Matcher m = NPM_RANGE.matcher(e.getValue().asString("").trim());
                 if (m.find()) {
                     out.add(new Dependency("npm", e.getKey(), m.group(1), rel));
                 }

@@ -1,5 +1,6 @@
 package com.sentinel.audit.service;
 
+import com.sentinel.audit.config.JsonMappers;
 import com.sentinel.audit.insights.AnalyzerRunInfo;
 import com.sentinel.audit.insights.AuditContextData;
 import com.sentinel.audit.insights.ProjectMap;
@@ -8,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -21,7 +22,7 @@ class InsightsServiceTest {
                 List.of(".github/workflows/ci.yml"), List.of(), List.of(), List.of("README.md"), List.of(), 3, 1, true, 12,
                 true, false, List.of(), List.of(".env"), List.of(), List.of(), List.of(), List.of(), false);
         AuditContextData ctx = new AuditContextData(map, List.of(new AnalyzerRunInfo("Semgrep", "OK", 4, 120, null)));
-        String json = new ObjectMapper().writeValueAsString(ctx);
+        String json = JsonMappers.padrao().writeValueAsString(ctx);
 
         AuditContextData back = InsightsService.parseContext(json);
         assertNotNull(back);

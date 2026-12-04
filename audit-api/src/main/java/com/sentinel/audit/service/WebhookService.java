@@ -1,6 +1,6 @@
 package com.sentinel.audit.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.sentinel.audit.model.AuditedSystem;
 import com.sentinel.audit.repository.AuditedSystemRepository;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -69,11 +69,11 @@ public class WebhookService {
 
     /** @return o push, ou {@code null} se o evento não deve disparar auditoria (tag, branch apagada, formato desconhecido) */
     public static Push parsePush(JsonNode payload) {
-        String ref = payload.path("ref").asText("");
+        String ref = payload.path("ref").asString("");
         if (!ref.startsWith("refs/heads/")) {
             return null;                                     // tag ou evento que não é push
         }
-        if (payload.path("deleted").asBoolean(false) || ZERO_SHA.equals(payload.path("after").asText(""))) {
+        if (payload.path("deleted").asBoolean(false) || ZERO_SHA.equals(payload.path("after").asString(""))) {
             return null;                                     // branch apagada
         }
         List<String> urls = repoUrls(payload);
@@ -85,7 +85,7 @@ public class WebhookService {
         List<String> urls = new ArrayList<>();
         for (String field : List.of("clone_url", "html_url", "git_http_url", "web_url")) {
             for (String parent : List.of("repository", "project")) {
-                String v = payload.path(parent).path(field).asText("");
+                String v = payload.path(parent).path(field).asString("");
                 if (!v.isBlank()) {
                     urls.add(v);
                 }

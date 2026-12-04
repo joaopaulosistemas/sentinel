@@ -1,6 +1,7 @@
 package com.sentinel.audit.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.analyzer.deps.DependencyExtractor;
 import com.sentinel.audit.analyzer.deps.SbomWriter;
 import com.sentinel.audit.insights.AnalyzerRunInfo;
@@ -45,7 +46,7 @@ final class AuditExtras {
         }
         try {
             ProjectMap map = ProjectProfiler.profile(projectPath);
-            store.storeContext(auditRunId, new ObjectMapper().writeValueAsString(new AuditContextData(map, runs)));
+            store.storeContext(auditRunId, JsonMappers.padrao().writeValueAsString(new AuditContextData(map, runs)));
         } catch (Exception e) {
             LOG.warnf("Não foi possível salvar o mapa do projeto da auditoria %d: %s", auditRunId, e.getMessage());
         }

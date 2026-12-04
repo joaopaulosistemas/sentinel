@@ -1,9 +1,9 @@
 package com.sentinel.audit.actions;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import com.sentinel.audit.dto.SuppressRequest;
 import com.sentinel.audit.events.SystemRemoval;
 import com.sentinel.audit.model.AuditRun;
@@ -97,20 +97,20 @@ public class PendingActionService {
         JsonNode p;
         try {
             p = mapper.readTree(a.getPayload());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Pedido ilegível.", e);
         }
         if (a.getKind() == PendingKind.START_AUDIT) {
-            Optional<AuditRun> run = requestService.requestIfIdle(systemId, p.path("branch").asText(), "claude-aprovado");
+            Optional<AuditRun> run = requestService.requestIfIdle(systemId, p.path("branch").asString(""), "claude-aprovado");
             if (run.isEmpty()) {
                 throw new IllegalArgumentException("Já há uma auditoria em andamento neste sistema e branch.");
             }
             a.setResultAuditRunId(run.get().getId());
             a.setResultNote("Auditoria #" + run.get().getId() + " iniciada.");
         } else {
-            long findingId = p.path("findingId").asLong();
+            long findingId = p.path("findingId").asLong(0L);
             ownFinding(systemId, findingId);
-            var suppression = lifecycle.suppress(findingId, new SuppressRequest(SuppressionReason.FALSE_POSITIVE, p.path("justification").asText(),
+            var suppression = lifecycle.suppress(findingId, new SuppressRequest(SuppressionReason.FALSE_POSITIVE, p.path("justification").asString(""),
                     "Claude (aprovado por uma pessoa)", LocalDateTime.now().plusDays(PendingActionRules.SUPPRESSION_DAYS)));
             a.setResultSuppressionId(suppression.getId());
             a.setResultNote("Achado suprimido por " + PendingActionRules.SUPPRESSION_DAYS + " dias.");

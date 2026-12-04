@@ -1,8 +1,8 @@
 package com.sentinel.audit.mcp;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.dto.FindingMapper;
 import com.sentinel.audit.dto.FindingResponse;
 import com.sentinel.audit.model.AuditRun;
@@ -72,7 +72,7 @@ public class McpToolService {
         }
         try {
             return mapper.writeValueAsString(result);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Não foi possível montar a resposta", e);
         }
     }
@@ -100,7 +100,7 @@ public class McpToolService {
         if (tool == McpTool.INICIAR_AUDITORIA || tool == McpTool.SUPRIMIR_ACHADO) {
             var a = tool == McpTool.INICIAR_AUDITORIA
                     ? pending.requestStartAudit(systemId, text(args, "branch"))
-                    : pending.requestSuppress(systemId, args.path("achadoId").canConvertToLong() ? args.path("achadoId").asLong() : null,
+                    : pending.requestSuppress(systemId, args.path("achadoId").canConvertToLong() ? args.path("achadoId").asLong(0L) : null,
                             text(args, "motivo"), text(args, "justificativa"));
             result.put("pedidoCriado", true);
             result.put("id", a.getId());
@@ -111,7 +111,7 @@ public class McpToolService {
         }
         if (tool == McpTool.REGISTRAR_SUGESTAO) {
             var s = review.addSuggestion(systemId, new com.sentinel.audit.review.ReviewService.Suggestion(text(args, "titulo"), text(args, "detalhe"),
-                    text(args, "regra"), text(args, "arquivo"), args.path("linha").isInt() ? args.path("linha").asInt() : null));
+                    text(args, "regra"), text(args, "arquivo"), args.path("linha").isInt() ? args.path("linha").asInt(0) : null));
             result.put("registrada", true);
             result.put("id", s.getId());
             result.put("mensagem", "Sugestão registrada em Revisão do Claude. Ela não entra na nota; uma pessoa vai avaliá-la.");
@@ -125,7 +125,7 @@ public class McpToolService {
         }
         try {
             return mapper.writeValueAsString(result);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Não foi possível montar a resposta", e);
         }
     }
@@ -148,14 +148,14 @@ public class McpToolService {
     private String json(Map<String, Object> result) {
         try {
             return mapper.writeValueAsString(result);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Não foi possível montar a resposta", e);
         }
     }
 
     private static String text(JsonNode args, String field) {
         JsonNode n = args.path(field);
-        return n.isTextual() ? n.asText() : null;
+        return n.isString() ? n.asString("") : null;
     }
 
     private AuditRun latest(Long systemId) {
@@ -199,9 +199,9 @@ public class McpToolService {
     }
 
     private Map<String, Object> achados(AuditRun run, DataLevel level, JsonNode args) {
-        Severity severity = parseEnum(Severity.class, args.path("severidade").asText(""), "severidade");
-        Category category = parseEnum(Category.class, args.path("categoria").asText(""), "categoria");
-        Confidence confidence = parseEnum(Confidence.class, args.path("confianca").asText(""), "confianca");
+        Severity severity = parseEnum(Severity.class, args.path("severidade").asString(""), "severidade");
+        Category category = parseEnum(Category.class, args.path("categoria").asString(""), "categoria");
+        Confidence confidence = parseEnum(Confidence.class, args.path("confianca").asString(""), "confianca");
         boolean onlyNew = args.path("somenteNovos").asBoolean(false);
         int limit = args.path("limite").asInt(DEFAULT_LIMIT);
         List<FindingResponse> list = active(run).stream()

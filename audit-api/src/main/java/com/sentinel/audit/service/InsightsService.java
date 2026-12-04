@@ -3,8 +3,10 @@ package com.sentinel.audit.service;
 import com.sentinel.audit.insights.InsightsBuilder;
 import com.sentinel.audit.insights.AuditInsights;
 import com.sentinel.audit.insights.AuditContextData;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import com.sentinel.audit.config.JsonMappers;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Confidence;
 import com.sentinel.audit.model.Finding;
@@ -19,8 +21,9 @@ import org.jboss.logging.Logger;
 public class InsightsService {
 
     private static final Logger LOG = Logger.getLogger(InsightsService.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper()
-            .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+    private static final ObjectMapper MAPPER = JsonMappers.compativelComJackson2(JsonMapper.builder())
+            .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+            .build();
 
     @Inject
     FindingRepository findingRepository;

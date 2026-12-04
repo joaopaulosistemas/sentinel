@@ -1,7 +1,8 @@
 package com.sentinel.audit.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.AuditStatus;
 import com.sentinel.audit.model.AuditedSystem;
@@ -22,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** Webhook de push, agendamento e notificações — tudo sem rede nem banco. */
 class AutomationTest {
 
-    private static final ObjectMapper M = new ObjectMapper();
+    private static final ObjectMapper M = JsonMappers.padrao();
 
     private final List<AuditedSystem> systems = new ArrayList<>();
     private final List<AuditRun> runs = new ArrayList<>();
@@ -376,19 +377,19 @@ class AutomationTest {
         Notice n = completed(-7.5, true, 2);
 
         JsonNode slack = M.readTree(NotificationService.buildPayload("slack", n, "https://audit.exemplo.com/"));
-        assertTrue(slack.path("text").asText().contains("Portal"));
-        assertTrue(slack.path("text").asText().contains("-7.5"));
-        assertTrue(slack.path("text").asText().contains("https://audit.exemplo.com/systems/1"));   // sem barra duplicada
+        assertTrue(slack.path("text").asString("").contains("Portal"));
+        assertTrue(slack.path("text").asString("").contains("-7.5"));
+        assertTrue(slack.path("text").asString("").contains("https://audit.exemplo.com/systems/1"));   // sem barra duplicada
 
         JsonNode teams = M.readTree(NotificationService.buildPayload("TEAMS", n, "https://audit.exemplo.com"));
-        assertEquals("message", teams.path("type").asText());
+        assertEquals("message", teams.path("type").asString(""));
         JsonNode card = teams.path("attachments").get(0).path("content");
-        assertEquals("AdaptiveCard", card.path("type").asText());
-        assertEquals("https://audit.exemplo.com/systems/1", card.path("actions").get(0).path("url").asText());
+        assertEquals("AdaptiveCard", card.path("type").asString(""));
+        assertEquals("https://audit.exemplo.com/systems/1", card.path("actions").get(0).path("url").asString(""));
 
         JsonNode generic = M.readTree(NotificationService.buildPayload("generic", n, null));
-        assertEquals("audit.completed", generic.path("event").asText());
-        assertEquals(2, generic.path("resolvedFindings").asInt());
+        assertEquals("audit.completed", generic.path("event").asString(""));
+        assertEquals(2, generic.path("resolvedFindings").asInt(0));
         assertTrue(generic.path("url").isMissingNode());
     }
 
@@ -398,7 +399,7 @@ class AutomationTest {
                 null, null, false, 0, 0, 0, null);
         assertTrue(NotificationService.buildText(failed).contains("repo não encontrado"));
         assertTrue(NotificationService.title(failed).startsWith("Auditoria FALHOU"));
-        assertEquals("audit.failed", M.readTree(NotificationService.buildPayload("generic", failed, null)).path("event").asText());
+        assertEquals("audit.failed", M.readTree(NotificationService.buildPayload("generic", failed, null)).path("event").asString(""));
     }
 
     @Test

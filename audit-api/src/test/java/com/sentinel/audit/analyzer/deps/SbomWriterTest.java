@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer.deps;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -12,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SbomWriterTest {
 
-    private static final ObjectMapper M = new ObjectMapper();
+    private static final ObjectMapper M = JsonMappers.padrao();
 
     @Test
     void montaPurlPorEcossistema() {
@@ -43,16 +44,16 @@ class SbomWriterTest {
         UUID id = UUID.fromString("00000000-0000-0000-0000-000000000001");
         JsonNode bom = M.readTree(SbomWriter.toCycloneDx("Portal", "main", deps, Instant.parse("2026-10-17T12:00:00Z"), id));
 
-        assertEquals("CycloneDX", bom.path("bomFormat").asText());
-        assertEquals("1.5", bom.path("specVersion").asText());
-        assertEquals("urn:uuid:00000000-0000-0000-0000-000000000001", bom.path("serialNumber").asText());
-        assertEquals("Portal", bom.path("metadata").path("component").path("name").asText());
+        assertEquals("CycloneDX", bom.path("bomFormat").asString(""));
+        assertEquals("1.5", bom.path("specVersion").asString(""));
+        assertEquals("urn:uuid:00000000-0000-0000-0000-000000000001", bom.path("serialNumber").asString(""));
+        assertEquals("Portal", bom.path("metadata").path("component").path("name").asString(""));
         assertEquals(2, bom.path("components").size());
 
         JsonNode c = bom.path("components").get(0);
-        assertEquals("org.example", c.path("group").asText());
-        assertEquals("lib", c.path("name").asText());
-        assertEquals("pkg:maven/org.example/lib@1.0", c.path("bom-ref").asText());
+        assertEquals("org.example", c.path("group").asString(""));
+        assertEquals("lib", c.path("name").asString(""));
+        assertEquals("pkg:maven/org.example/lib@1.0", c.path("bom-ref").asString(""));
         assertEquals(2, c.path("properties").size());      // os dois arquivos de origem
     }
 
@@ -61,7 +62,7 @@ class SbomWriterTest {
         for (List<Dependency> deps : new List[] {List.of(), null}) {
             JsonNode bom = M.readTree(SbomWriter.toCycloneDx(null, null, deps, Instant.now(), UUID.randomUUID()));
             assertEquals(0, bom.path("components").size());
-            assertEquals("desconhecido", bom.path("metadata").path("component").path("name").asText());
+            assertEquals("desconhecido", bom.path("metadata").path("component").path("name").asString(""));
         }
     }
 }

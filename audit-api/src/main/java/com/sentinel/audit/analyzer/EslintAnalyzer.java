@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -37,7 +38,7 @@ public class EslintAnalyzer implements CodeAnalyzer {
 
     private static final Logger LOG = Logger.getLogger(EslintAnalyzer.class);
     private static final String ANALYZER_NAME = "ESLint";
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
 
     /** Regras que apontam falha de segurança (as demais são qualidade). */
     private static final Set<String> SECURITY_RULES = Set.of("no-eval", "no-implied-eval", "no-new-func", "no-script-url", "react/jsx-no-script-url", "react/jsx-no-target-blank");
@@ -141,7 +142,7 @@ public class EslintAnalyzer implements CodeAnalyzer {
     }
 
     private static void collectFile(JsonNode file, Path projectPath, AuditRun auditRun, List<Finding> out) {
-        String rel = ExternalTools.relativize(projectPath, file.path("filePath").asText(""));
+        String rel = ExternalTools.relativize(projectPath, file.path("filePath").asString(""));
         if (ExternalTools.inIgnoredDir(rel) || VendoredCode.hasThirdPartyBanner(projectPath.resolve(rel))) {
             return;
         }
@@ -156,11 +157,11 @@ public class EslintAnalyzer implements CodeAnalyzer {
     /** Nulo para erro de sintaxe do arquivo (mensagem sem regra): não é regra de lint. */
     private static Finding toFinding(JsonNode m, String rel, AuditRun auditRun) {
         JsonNode ruleNode = m.path("ruleId");
-        if (ruleNode.isNull() || ruleNode.isMissingNode() || ruleNode.asText("").isBlank()) {
+        if (ruleNode.isNull() || ruleNode.isMissingNode() || ruleNode.asString("").isBlank()) {
             return null;
         }
-        String rule = ruleNode.asText();
-        String text = m.path("message").asText(rule);
+        String rule = ruleNode.asString("");
+        String text = m.path("message").asString(rule);
         Finding f = new Finding();
         f.setAuditRun(auditRun);
         f.setToolSource(ANALYZER_NAME);

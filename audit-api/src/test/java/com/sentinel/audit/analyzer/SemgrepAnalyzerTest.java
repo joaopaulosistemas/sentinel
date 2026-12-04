@@ -1,6 +1,7 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -18,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class SemgrepAnalyzerTest {
 
     private final SemgrepAnalyzer analyzer = new SemgrepAnalyzer();
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMappers.padrao();
 
     private static final String JSON = """
             {"results":[

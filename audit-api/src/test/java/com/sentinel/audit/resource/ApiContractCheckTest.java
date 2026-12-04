@@ -1,10 +1,11 @@
 package com.sentinel.audit.resource;
 
+import com.sentinel.audit.config.JsonMappers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ class ApiContractCheckTest {
     private static final String OK_JSON = "{\"content\":{\"application/json\":{\"schema\":{\"type\":\"object\"}}}}";
 
     private static JsonNode doc(String operation) throws Exception {
-        return new ObjectMapper().readTree("{\"paths\":{\"/api/v1/x/{id}\":{\"get\":" + operation + "}}}");
+        return JsonMappers.padrao().readTree("{\"paths\":{\"/api/v1/x/{id}\":{\"get\":" + operation + "}}}");
     }
 
     private static String op(String summary, String description, String tags, String responses, String extra) {
@@ -91,7 +92,7 @@ class ApiContractCheckTest {
 
     @Test
     void mcpPodeResponderSoErro405() throws Exception {
-        JsonNode doc = new ObjectMapper().readTree("{\"paths\":{\"/mcp/{system}\":{\"get\":"
+        JsonNode doc = JsonMappers.padrao().readTree("{\"paths\":{\"/mcp/{system}\":{\"get\":"
                 + op("r", "d", "[\"T\"]", "{\"405\":{}}", PARAM_OK) + "}}}");
         assertEquals(List.of(), ApiContractCheck.violations(doc));
     }
@@ -104,13 +105,13 @@ class ApiContractCheckTest {
 
     @Test
     void rotasAbertasEMcpFicamForaDoFormatoApiError() throws Exception {
-        JsonNode doc = new ObjectMapper().readTree("{\"paths\":{\"/api/v1/webhooks/{x}\":{\"post\":"
+        JsonNode doc = JsonMappers.padrao().readTree("{\"paths\":{\"/api/v1/webhooks/{x}\":{\"post\":"
                 + op("r", "d", "[\"T\"]", "{\"200\":" + OK_JSON + "}", PARAM_OK + "\"requestBody\":{},") + "}}}");
         assertEquals(List.of(), ApiContractCheck.violations(doc));
     }
 
     private static List<String> checkComCorpo(String schemaDoCorpo, String schemas) throws Exception {
-        JsonNode doc = new ObjectMapper().readTree("{\"components\":{\"schemas\":" + schemas + "},\"paths\":{\"/api/v1/x\":{\"post\":"
+        JsonNode doc = JsonMappers.padrao().readTree("{\"components\":{\"schemas\":" + schemas + "},\"paths\":{\"/api/v1/x\":{\"post\":"
                 + op("r", "d", "[\"T\"]", "{\"200\":" + OK_JSON + ",\"400\":" + ERRO + "}", "\"requestBody\":{\"content\":{\"application/json\":{\"schema\":"
                         + schemaDoCorpo + "}}},") + "}}}");
         return ApiContractCheck.violations(doc);
@@ -141,7 +142,7 @@ class ApiContractCheckTest {
     }
 
     private static List<String> checkComResposta(String schemas) throws Exception {
-        JsonNode doc = new ObjectMapper().readTree("{\"components\":{\"schemas\":" + schemas + "},\"paths\":{\"/api/v1/x\":{\"get\":"
+        JsonNode doc = JsonMappers.padrao().readTree("{\"components\":{\"schemas\":" + schemas + "},\"paths\":{\"/api/v1/x\":{\"get\":"
                 + op("r", "d", "[\"T\"]", "{\"200\":{\"content\":{\"application/json\":{\"schema\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/components/schemas/Saida\"}}}}}}", "") + "}}}");
         return ApiContractCheck.responseGaps(doc);
     }
@@ -160,7 +161,7 @@ class ApiContractCheckTest {
 
     @Test
     void violationsTambemCobremAsRespostas() throws Exception {
-        JsonNode doc = new ObjectMapper().readTree("{\"components\":{\"schemas\":{\"Saida\":{\"properties\":{\"a\":{\"type\":\"string\"}}}}},\"paths\":{\"/api/v1/x\":{\"get\":"
+        JsonNode doc = JsonMappers.padrao().readTree("{\"components\":{\"schemas\":{\"Saida\":{\"properties\":{\"a\":{\"type\":\"string\"}}}}},\"paths\":{\"/api/v1/x\":{\"get\":"
                 + op("r", "d", "[\"T\"]", "{\"200\":{\"content\":{\"application/json\":{\"schema\":{\"$ref\":\"#/components/schemas/Saida\"}}}}}", "") + "}}}");
         assertTrue(ApiContractCheck.violations(doc).contains("resposta Saida: propriedade a sem descrição"));
     }

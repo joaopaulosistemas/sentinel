@@ -1,9 +1,10 @@
 package com.sentinel.audit.tuning;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.sentinel.audit.model.Severity;
 import com.sentinel.audit.pack.ProfileLoader;
 import com.sentinel.audit.pack.RuleOverride;
@@ -24,7 +25,7 @@ public final class TuningJson {
     private static final int PATH_ERROR_PREVIEW_CHARS = 60;
 
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
     public static final int MAX_RULES = 200;
 
     private TuningJson() {}
@@ -64,7 +65,7 @@ public final class TuningJson {
         }
         try {
             return parse(MAPPER.readTree(json));
-        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+        } catch (tools.jackson.core.JacksonException e) {
             throw new IllegalArgumentException("Ajustes ilegíveis", e);
         }
     }
@@ -88,7 +89,7 @@ public final class TuningJson {
     private static Set<String> sides(JsonNode n) {
         Set<String> out = new LinkedHashSet<>();
         for (JsonNode s : n) {
-            String side = s.asText("").trim().toLowerCase(Locale.ROOT);
+            String side = s.asString("").trim().toLowerCase(Locale.ROOT);
             if (!side.equals("back") && !side.equals("front")) {
                 throw new IllegalArgumentException("Lado desconhecido: " + side + " (use back ou front)");
             }
@@ -106,13 +107,13 @@ public final class TuningJson {
         }
         Map<String, RuleOverride> rules = new LinkedHashMap<>();
         for (JsonNode r : rs) {
-            String id = r.path("id").asText("").trim().toLowerCase(Locale.ROOT);
+            String id = r.path("id").asString("").trim().toLowerCase(Locale.ROOT);
             if (id.isEmpty() || id.length() > ID_MAX_CHARS || !id.matches("[a-z0-9_.*:/\\-]+")) {
                 throw new IllegalArgumentException("Id de regra inválido: " + id);
             }
             Severity sev = ruleSeverity(r.path("severity"), id);
             boolean disabled = r.path("disabled").asBoolean(false);
-            Boolean shadow = r.path("shadow").isBoolean() ? r.path("shadow").asBoolean() : null;
+            Boolean shadow = r.path("shadow").isBoolean() ? r.path("shadow").asBoolean(false) : null;
             if (sev == null && !disabled && shadow == null) {
                 continue; // ajuste sem efeito não conta
             }
@@ -123,26 +124,26 @@ public final class TuningJson {
 
     /** Severidade do ajuste; ausente, nula ou em branco vale "a do perfil" ({@code null}). */
     private static Severity ruleSeverity(JsonNode node, String ruleId) {
-        if (node.isMissingNode() || node.isNull() || node.asText().isBlank()) {
+        if (node.isMissingNode() || node.isNull() || node.asString("").isBlank()) {
             return null;
         }
         try {
-            return Severity.valueOf(node.asText().toUpperCase(Locale.ROOT));
+            return Severity.valueOf(node.asString("").toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Severidade inválida em " + ruleId + ": " + node.asText(), e);
+            throw new IllegalArgumentException("Severidade inválida em " + ruleId + ": " + node.asString(""), e);
         }
     }
 
     private static Map<String, Integer> parseLimits(JsonNode thresholds) {
         Map<String, Integer> limits = new LinkedHashMap<>();
-        thresholds.fields().forEachRemaining(e -> {
+        thresholds.properties().iterator().forEachRemaining(e -> {
             if (!ProfileLoader.KNOWN_THRESHOLDS.contains(e.getKey())) {
                 throw new IllegalArgumentException("Limite desconhecido: " + e.getKey());
             }
-            if (!e.getValue().isInt() || e.getValue().asInt() < 1 || e.getValue().asInt() > MAX_WEIGHT_VALUE) {
+            if (!e.getValue().isInt() || e.getValue().asInt(0) < 1 || e.getValue().asInt(0) > MAX_WEIGHT_VALUE) {
                 throw new IllegalArgumentException("Limite " + e.getKey() + ": use um inteiro entre 1 e 100000");
             }
-            limits.put(e.getKey(), e.getValue().asInt());
+            limits.put(e.getKey(), e.getValue().asInt(0));
         });
         return limits;
     }
@@ -153,7 +154,7 @@ public final class TuningJson {
     private static Set<String> paths(JsonNode n) {
         Set<String> out = new LinkedHashSet<>();
         for (JsonNode x : n) {
-            String s = x.asText("").trim();
+            String s = x.asString("").trim();
             if (s.isEmpty()) {
                 continue;
             }
@@ -175,7 +176,7 @@ public final class TuningJson {
     private static Set<String> strings(JsonNode n) {
         Set<String> out = new LinkedHashSet<>();
         for (JsonNode x : n) {
-            String s = x.asText("").trim();
+            String s = x.asString("").trim();
             if (!s.isEmpty() && s.length() <= 100) {
                 out.add(s);
             }

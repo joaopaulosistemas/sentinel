@@ -1,8 +1,9 @@
 package com.sentinel.audit.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.sentinel.audit.dto.AuditDiffResponse;
 import com.sentinel.audit.dto.FindingResponse;
 import com.sentinel.audit.model.AuditRun;
@@ -41,7 +42,7 @@ public class NotificationService {
 
 
     private static final Logger LOG = Logger.getLogger(NotificationService.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
 
     @Inject
     SecretBox secretBox;

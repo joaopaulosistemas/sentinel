@@ -1,9 +1,10 @@
 package com.sentinel.audit.analyzer.deps;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 import com.sentinel.audit.model.Severity;
 import jakarta.enterprise.context.ApplicationScoped;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -45,7 +46,7 @@ public class OsvClient {
 
 
     private static final Logger LOG = Logger.getLogger(OsvClient.class);
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
     private static final int BATCH_SIZE = 500;
     private static final int MAX_DEPENDENCIES = 5000;
     private static final int MAX_VULN_DETAILS = 1000;
@@ -86,7 +87,7 @@ public class OsvClient {
         Map<Dependency, List<String>> idsByDep = new LinkedHashMap<>();
         for (int from = 0; from < list.size(); from += BATCH_SIZE) {
             List<Dependency> chunk = list.subList(from, Math.min(from + BATCH_SIZE, list.size()));
-            JsonNode response = MAPPER.readTree(post("/v1/querybatch", MAPPER.writeValueAsString(batchBody(chunk))));
+            JsonNode response = readJson(post("/v1/querybatch", MAPPER.writeValueAsString(batchBody(chunk))));
             JsonNode results = response.path("results");
             if (!results.isArray() || results.size() != chunk.size()) {
                 throw new IOException("Resposta inesperada do OSV (querybatch)");
@@ -94,7 +95,7 @@ public class OsvClient {
             for (int i = 0; i < chunk.size(); i++) {
                 List<String> ids = new ArrayList<>();
                 for (JsonNode v : results.get(i).path("vulns")) {
-                    ids.add(v.path("id").asText());
+                    ids.add(v.path("id").asString(""));
                 }
                 if (!ids.isEmpty()) {
                     idsByDep.put(chunk.get(i), ids);
@@ -131,7 +132,7 @@ public class OsvClient {
                 break;
             }
             n++;
-            details.put(id, MAPPER.readTree(get("/v1/vulns/" + java.net.URLEncoder.encode(id,
+            details.put(id, readJson(get("/v1/vulns/" + java.net.URLEncoder.encode(id,
                     java.nio.charset.StandardCharsets.UTF_8))));
         }
         return details;
@@ -155,23 +156,23 @@ public class OsvClient {
     // ------------------------------------------------------------------ parsing
 
     static OsvVulnerability parse(JsonNode v, Dependency dep) {
-        String id = v.path("id").asText();
+        String id = v.path("id").asString("");
         String cve = id.startsWith("CVE-") ? id : null;
         for (JsonNode alias : v.path("aliases")) {
-            if (cve == null && alias.asText().startsWith("CVE-")) {
-                cve = alias.asText();
+            if (cve == null && alias.asString("").startsWith("CVE-")) {
+                cve = alias.asString("");
             }
         }
-        String summary = v.path("summary").asText("");
+        String summary = v.path("summary").asString("");
         if (summary.isBlank()) {
-            String details = v.path("details").asText("").strip();
+            String details = v.path("details").asString("").strip();
             summary = details.length() > SUMMARY_MAX_CHARS ? details.substring(0, SUMMARY_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : details;
         }
         return new OsvVulnerability(id, cve, summary.isBlank() ? id : summary, severityOf(v), fixedIn(v, dep));
     }
 
     static Severity severityOf(JsonNode v) {
-        String label = v.path("database_specific").path("severity").asText("").toUpperCase(Locale.ROOT);
+        String label = v.path("database_specific").path("severity").asString("").toUpperCase(Locale.ROOT);
         Severity byLabel = switch (label) {
             case "CRITICAL" -> Severity.CRITICAL;
             case "HIGH" -> Severity.HIGH;
@@ -186,7 +187,7 @@ public class OsvClient {
     private static Severity severityByScore(JsonNode v) {
         double best = -1;
         for (JsonNode s : v.path("severity")) {
-            best = Math.max(best, Cvss.baseScore(s.path("score").asText("")));
+            best = Math.max(best, Cvss.baseScore(s.path("score").asString("")));
         }
         if (best < 0) {
             return Severity.MEDIUM;
@@ -197,13 +198,13 @@ public class OsvClient {
     static String fixedIn(JsonNode v, Dependency dep) {
         for (JsonNode affected : v.path("affected")) {
             JsonNode pkg = affected.path("package");
-            if (!dep.name().equalsIgnoreCase(pkg.path("name").asText())) {
+            if (!dep.name().equalsIgnoreCase(pkg.path("name").asString(""))) {
                 continue;
             }
             for (JsonNode range : affected.path("ranges")) {
                 for (JsonNode event : range.path("events")) {
                     if (event.has("fixed")) {
-                        return event.path("fixed").asText();
+                        return event.path("fixed").asString("");
                     }
                 }
             }
@@ -212,6 +213,15 @@ public class OsvClient {
     }
 
     // ------------------------------------------------------------------ HTTP (sobrescrevível em testes)
+
+    /** No Jackson 3 a falha de leitura não é IOException; aqui volta a ser, como o contrato de {@code query} promete. */
+    static JsonNode readJson(String body) throws IOException {
+        try {
+            return MAPPER.readTree(body);
+        } catch (tools.jackson.core.JacksonException e) {
+            throw new IOException("Resposta do OSV não é JSON válido: " + e.getMessage(), e);
+        }
+    }
 
     protected String post(String path, String json) throws IOException, InterruptedException {
         return send(HttpRequest.newBuilder(URI.create(base() + path))
