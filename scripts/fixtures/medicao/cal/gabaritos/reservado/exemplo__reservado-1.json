@@ -1,0 +1,11 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "falhas": [
+  {
+   "cwe": "CWE-79",
+   "fonte": "https://exemplo.invalid/fonte-publica",
+   "nota": "teste"
+  }
+ ],
+ "repo": "exemplo/reservado-1"
+}

@@ -1,0 +1,204 @@
+name: Medição (spec 003)
+
+# Mede um conjunto inteiro (treino, validação ou reservado) com o Sentinel completo, cada repositório NO COMMIT FIXADO em
+# audit-rules/calibracao/repositorios.json, e publica a medição (scripts/medicao.py relatorio) como artefato.
+# Só análise estática: o código dos alvos é baixado e lido pela API; nada dele é executado.
+# Reservado: exige marco e motivo, roda em um único job e publica só a medição agregada (contagens), nunca achados.
+
+on:
+  # checkov:skip=CKV_GHA_7: os inputs só escolhem o conjunto e rotulam a medição; nada é publicado como release
+  workflow_dispatch:
+    inputs:
+      conjunto:
+        description: "treino | validacao | reservado"
+        required: true
+        default: "validacao"
+      marco:
+        description: "Marco da medição (obrigatório no reservado), ex.: marco-0-linha-de-base"
+        required: false
+        default: ""
+      motivo:
+        description: "Motivo da medição (obrigatório no reservado)"
+        required: false
+        default: ""
+      rotulo:
+        description: "Rótulo do id da medição (ex.: linha-de-base); vazio = conjunto ou marco"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: medicao-${{ inputs.conjunto }}
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    name: Lista de repositórios
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matriz: ${{ steps.m.outputs.matriz }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: m
+        env:
+          CONJUNTO: ${{ inputs.conjunto }}
+          MARCO: ${{ inputs.marco }}
+          MOTIVO: ${{ inputs.motivo }}
+        run: |
+          case "$CONJUNTO" in treino|validacao|reservado) ;; *) echo "::error::conjunto inválido: $CONJUNTO"; exit 2;; esac
+          if [ "$CONJUNTO" = reservado ] && { [ -z "$MARCO" ] || [ -z "$MOTIVO" ]; }; then
+            echo "::error title=Reservado::medir o reservado exige marco e motivo (FR-008)"; exit 2
+          fi
+          python3 -I scripts/verificar-separacao.py --base HEAD
+          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os
+          regs = json.load(open("audit-rules/calibracao/repositorios.json", encoding="utf-8"))["repositorios"]
+          conj = os.environ["CONJUNTO"]
+          js = {"ANGULAR", "REACT", "VUE", "TYPESCRIPT", "JAVASCRIPT", "HTML", "CSS"}
+          def stack(p):
+              p = set(p) - {"DOCKER", "KUBERNETES", "SQL"}
+              return "JAVA" if p and p <= {"JAVA", "SPRING", "QUARKUS"} else "JAVASCRIPT" if p and p <= js else "MIXED"
+          itens = [{"repo": r["repo"], "commit": r.get("commit") or "", "stack": stack(r["pilhas"])} for r in regs if r["grupo"] == conj]
+          print("matriz=" + json.dumps({"include": itens}))
+          PY
+
+  auditar:
+    name: Auditar ${{ matrix.repo }}
+    needs: preparar
+    if: inputs.conjunto != 'reservado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.preparar.outputs.matriz) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Construir a imagem da API
+        run: docker buildx build --load -f audit-api/Dockerfile -t sentinel-audit-api:ci . > build-api.log 2>&1 || { tail -30 build-api.log; exit 1; }
+      - name: Baixar o repositório no commit fixado (sem executar nada dele)
+        env:
+          REPO: ${{ matrix.repo }}
+          COMMIT: ${{ matrix.commit }}
+        run: |
+          [ -n "$COMMIT" ] || { echo "::error::$REPO sem commit fixado em repositorios.json"; exit 1; }
+          mkdir -p /tmp/alvos/alvo && cd /tmp/alvos/alvo
+          git init -q && git remote add origin "https://github.com/$REPO"
+          git -c protocol.version=2 fetch -q --depth 1 origin "$COMMIT"
+          git checkout -q -B medida FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$COMMIT"
+      - name: Auditar
+        env:
+          REPO: ${{ matrix.repo }}
+          STACK: ${{ matrix.stack }}
+          LOCAL_DIR: /tmp/alvos/alvo
+        run: |
+          bash scripts/auditoria-completa.sh "https://github.com/$REPO" medida "$STACK" saida || true
+          # medida incompleta também conta: medicao.py relatorio a registra com o motivo, nunca como zero
+          [ -f saida/medida.json ] || python3 -I - "$REPO" <<'PY'
+          import json, sys
+          json.dump({"repo": sys.argv[1], "completa": False, "motivo_incompleta": "auditoria não gerou medida (ver log do job)",
+                     "achados": []}, open("saida/medida.json", "w"), ensure_ascii=False, indent=1, sort_keys=True)
+          PY
+          nome="$(echo "$REPO" | tr '/' '_')"
+          mkdir -p medidas && cp saida/medida.json "medidas/$nome.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: medida-${{ strategy.job-index }}
+          path: medidas/
+          retention-days: 1   # intermediário: o job "relatorio" junta tudo
+
+  auditar-reservado:
+    name: Auditar o reservado (só contagens saem do job)
+    needs: preparar
+    if: inputs.conjunto == 'reservado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Construir a imagem da API
+        run: docker buildx build --load -f audit-api/Dockerfile -t sentinel-audit-api:ci . > build-api.log 2>&1 || { tail -30 build-api.log; exit 1; }
+      - name: Auditar cada repositório no commit fixado, sem imprimir achados
+        env:
+          MATRIZ: ${{ needs.preparar.outputs.matriz }}
+        run: |
+          mkdir -p /tmp/medidas
+          echo "$MATRIZ" | python3 -I -c 'import json,sys; [print(i["repo"], i["commit"], i["stack"]) for i in json.load(sys.stdin)["include"]]' |
+          while read -r repo commit stack; do
+            rm -rf /tmp/alvos && mkdir -p /tmp/alvos/alvo
+            (cd /tmp/alvos/alvo && git init -q && git remote add origin "https://github.com/$repo" &&
+             git fetch -q --depth 1 origin "$commit" && git checkout -q -B medida FETCH_HEAD) || { echo "falha ao baixar um repositório"; continue; }
+            LOCAL_DIR=/tmp/alvos/alvo bash scripts/auditoria-completa.sh "https://github.com/$repo" medida "$stack" /tmp/saida > /dev/null 2>&1 || true
+            nome="$(echo "$repo" | tr '/' '_')"
+            [ -f /tmp/saida/medida.json ] && cp /tmp/saida/medida.json "/tmp/medidas/$nome.json"
+            rm -rf /tmp/saida /tmp/alvos
+          done
+      - name: Medição agregada do reservado
+        env:
+          MARCO: ${{ inputs.marco }}
+          MOTIVO: ${{ inputs.motivo }}
+          ROTULO: ${{ inputs.rotulo }}
+        run: |
+          python3 -I scripts/medicao.py relatorio --conjunto reservado --medidas /tmp/medidas --marco "$MARCO" --motivo "$MOTIVO" \
+            ${ROTULO:+--rotulo "$ROTULO"} --saida medicao-saida
+          rm -rf /tmp/medidas
+          cp audit-rules/calibracao/reservado/consultas.json medicao-saida/consultas.json
+          cat medicao-saida/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: medicao-reservado
+          path: medicao-saida/
+          retention-days: 90
+
+  relatorio:
+    name: Relatório da medição
+    needs: auditar
+    if: always() && inputs.conjunto != 'reservado' && needs.auditar.result != 'skipped'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: medida-*
+          path: medidas
+          merge-multiple: true
+      - run: bash scripts/instalar-opengrep.sh
+      - name: OWASP Benchmark (só Java; mesmo recorte do CI)
+        env:
+          CONJUNTO: ${{ inputs.conjunto }}
+        run: |
+          git clone --depth 1 https://github.com/OWASP-Benchmark/BenchmarkJava /tmp/BenchmarkJava
+          mkdir -p /tmp/regras-bench
+          for p in core-security core-persistencia core-spring core-quality; do cp audit-rules/packs/$p/rules/*.yml /tmp/regras-bench/; done
+          (cd /tmp/BenchmarkJava && opengrep --disable-version-check --config /tmp/regras-bench --json -o /tmp/b.json src/main/java/org/owasp/benchmark/testcode > /dev/null 2>&1 || true)
+          python3 -I scripts/benchmark-owasp.py /tmp/b.json --conjunto "$CONJUNTO" --json /tmp/benchmark.json > /dev/null
+      - name: Medição
+        env:
+          CONJUNTO: ${{ inputs.conjunto }}
+          MARCO: ${{ inputs.marco }}
+          MOTIVO: ${{ inputs.motivo }}
+          ROTULO: ${{ inputs.rotulo }}
+        run: |
+          python3 -I scripts/medicao.py relatorio --conjunto "$CONJUNTO" --medidas medidas --benchmark /tmp/benchmark.json \
+            ${MARCO:+--marco "$MARCO"} ${MOTIVO:+--motivo "$MOTIVO"} ${ROTULO:+--rotulo "$ROTULO"} \
+            --precisao docs/evolucao/revisao-humana.md --saida medicao-saida
+          cat medicao-saida/*.md >> "$GITHUB_STEP_SUMMARY"
+      # Achados por repositório só saem no treino; da validação sai apenas a medição (o ciclo não pode ler onde ela erra)
+      - if: inputs.conjunto != 'treino'
+        run: rm -rf medidas
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: medicao-${{ inputs.conjunto }}
+          path: |
+            medicao-saida/
+            medidas/
+          if-no-files-found: warn
+          retention-days: 90

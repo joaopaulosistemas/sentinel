@@ -2,6 +2,7 @@
 """Mede recall e precisão do Sentinel no OWASP Benchmark (Java) a partir de achados em JSON.
 
 Uso: benchmark-owasp.py <achados.json> [--baseline arquivo.json] [--grava-baseline arquivo.json] [--markdown saida.md]
+                         [--json saida.json]   (resultado por caso, lido por scripts/medicao.py e metricas-enxame.py)
 
 Entrada aceita: lista de achados da API do Sentinel (campos ruleId, filePath) ou o JSON do `semgrep --json`.
 O gabarito é o `expectedresults-1.2.csv` oficial do OWASP Benchmark (licença GPL; só o CSV de rótulos é copiado).
@@ -67,13 +68,27 @@ def carregar_achados(caminho):
     return achados
 
 
-def medir(achados, casos):
+def detectados(achados):
     detectado = {}  # caso -> categorias detectadas
     for regra, caminho in achados:
         m = re.search(r"(BenchmarkTest\d{5})", caminho)
         if not m or regra not in MAPA_REGRAS:
             continue
         detectado.setdefault(m.group(1), set()).update(MAPA_REGRAS[regra])
+    return detectado
+
+
+def por_caso(achados, casos, tabela, conjunto):
+    """Saída de --json: categorias (contagens) e, por caso, categoria, se é vulnerável e se foi detectado."""
+    detectado = detectados(achados)
+    return {"conjunto": conjunto,
+            "categorias": {c: {k: t[k] for k in ("vuln", "seguro", "tp", "fp")} for c, t in sorted(tabela.items())},
+            "casos": {caso: {"categoria": cat, "vulneravel": vuln, "detectado": cat in detectado.get(caso, set())}
+                      for caso, (cat, vuln) in sorted(casos.items())}}
+
+
+def medir(achados, casos):
+    detectado = detectados(achados)
     tabela = {}
     for caso, (cat, vulneravel) in casos.items():
         t = tabela.setdefault(cat, {"vuln": 0, "seguro": 0, "tp": 0, "fp": 0})
@@ -113,11 +128,15 @@ def markdown(tabela, media, base=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("achados"); ap.add_argument("--baseline"); ap.add_argument("--grava-baseline")
-    ap.add_argument("--markdown"); ap.add_argument("--conjunto", default="todos", choices=["todos", "treino", "validacao"]); ap.add_argument("--tolerancia", type=float, default=0.02)
+    ap.add_argument("--markdown"); ap.add_argument("--json"); ap.add_argument("--conjunto", default="todos", choices=["todos", "treino", "validacao"]); ap.add_argument("--tolerancia", type=float, default=0.02)
     ap.add_argument("--tolerancia-categoria", type=float, default=0.10, help="queda máxima por categoria; 0.10 tolera ruído de um caso nas categorias pequenas")
     a = ap.parse_args()
     casos = carregar_gabarito(a.conjunto)
-    tabela, media = medir(carregar_achados(a.achados), casos)
+    achados = carregar_achados(a.achados)
+    tabela, media = medir(achados, casos)
+    if a.json:
+        with open(a.json, "w", encoding="utf-8") as f:
+            f.write(json.dumps(por_caso(achados, casos, tabela, a.conjunto), ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     # a linha de base é do conjunto completo; nos subconjuntos ela só confundiria a leitura
     base = json.load(open(a.baseline)) if a.baseline and a.conjunto == "todos" and os.path.exists(a.baseline) else None
     texto = markdown(tabela, media, base)

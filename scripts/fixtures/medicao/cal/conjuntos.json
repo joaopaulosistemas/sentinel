@@ -1,0 +1,24 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "reservado": {
+  "marcos": [
+   "marco-0-linha-de-base"
+  ],
+  "regra": "Ninguém lê o código; só contagens.",
+  "repositorios_fixos": [
+   "exemplo/reservado-1"
+  ]
+ },
+ "treino": {
+  "repositorios_fixos": [
+   "HCL-TECH-SOFTWARE/AltoroJ",
+   "cr0hn/vulnerable-node",
+   "ShiftLeftSecurity/tarpit-java"
+  ]
+ },
+ "validacao": {
+  "repositorios_fixos": [
+   "appsecco/dvja"
+  ]
+ }
+}

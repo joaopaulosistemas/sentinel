@@ -1,0 +1,16 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "achados": [],
+ "arquivos": 300,
+ "commit": "0123456789abcdef0123456789abcdef01234567",
+ "completa": false,
+ "duracao_s": 900,
+ "fim": "2026-12-04T10:01:00Z",
+ "inicio": "2026-12-04T10:00:00Z",
+ "motivo_incompleta": "estourou o tempo da auditoria",
+ "repo": "ShiftLeftSecurity/tarpit-java",
+ "versao_sentinel": "0.0.0-teste",
+ "versoes_ferramentas": {
+  "opengrep": "1.0.0"
+ }
+}

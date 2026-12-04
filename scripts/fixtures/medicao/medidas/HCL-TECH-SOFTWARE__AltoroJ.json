@@ -1,0 +1,48 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "achados": [
+  {
+   "arquivo": "src/Login.java",
+   "ferramenta": "Opengrep",
+   "linha": 11,
+   "regra": "sentinel-sql-injection",
+   "sev": "HIGH"
+  },
+  {
+   "arquivo": "web/Pagina.jsp",
+   "ferramenta": "Opengrep",
+   "linha": 5,
+   "regra": "sentinel-xss",
+   "sev": "HIGH"
+  },
+  {
+   "arquivo": "gen/Gerado.java",
+   "ferramenta": "Opengrep",
+   "linha": 1,
+   "origem_codigo": "gerado",
+   "regra": "sentinel-sql-injection",
+   "sev": "LOW"
+  },
+  {
+   "arquivo": "vendor/jquery.js",
+   "ferramenta": "Opengrep",
+   "linha": 1,
+   "origem_codigo": "terceiros",
+   "regra": "sentinel-xss",
+   "sev": "LOW"
+  }
+ ],
+ "arquivos": 120,
+ "commit": "0123456789abcdef0123456789abcdef01234567",
+ "completa": true,
+ "duracao_s": 60,
+ "fim": "2026-12-04T10:01:00Z",
+ "inicio": "2026-12-04T10:00:00Z",
+ "nota": 50.0,
+ "repo": "HCL-TECH-SOFTWARE/AltoroJ",
+ "total": 4,
+ "versao_sentinel": "0.0.0-teste",
+ "versoes_ferramentas": {
+  "opengrep": "1.0.0"
+ }
+}

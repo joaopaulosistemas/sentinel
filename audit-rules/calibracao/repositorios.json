@@ -1,0 +1,908 @@
+{
+ "_comentario": "Um registro por repositório medido (treino, incluindo descobertos.txt, e validação), fixado por commit. Commit provisório: o HEAD em 2026-12-04, buscado com git ls-remote (só metadados); a conferência contra os gabaritos é a tarefa T059. commit null = não foi possível fixar; o relatório marca o repositório como não reproduzível. Pilhas tiradas das notas de conjuntos.json.",
+ "repositorios": [
+  {
+   "commit": "f620496cffb5062a002b70ca4c30fce103c9c1b3",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "abigailajohn/VVMA"
+  },
+  {
+   "commit": "b257b3861ee6d18fbd62391a265efc3e0058a1d1",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT",
+    "REACT"
+   ],
+   "repo": "aligorithm/Zero-Health"
+  },
+  {
+   "commit": "597ece1ab79ffffea7289d49b0c443bb2ebcbd16",
+   "grupo": "validacao",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "appsecco/dvja"
+  },
+  {
+   "commit": "9ba473add536f66ac9007966acb2a775dd31277a",
+   "grupo": "validacao",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "appsecco/dvna"
+  },
+  {
+   "commit": "7510df3fbbcb5281884f55ad1755f12de5bf8f63",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "appsecco/VyAPI"
+  },
+  {
+   "commit": "31ea29b5388628be5ca454a27fcf215a60f91e5b",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "bansh2eBreak/SpringVulnBoot-backend"
+  },
+  {
+   "commit": "6de2ef0728ffedda395faf977c831ac1d666e6c8",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "BenLorantfy/nestjs-zod"
+  },
+  {
+   "commit": "33467261f3ec6a2b0aa9b9ff08c30a39a5572b9b",
+   "grupo": "validacao",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "bnematzadeh/vulnerable-rest-api"
+  },
+  {
+   "commit": "1765acfddec1437f4f37c51469eba1b7d9a33ed5",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "BrightSec/brokencrystals"
+  },
+  {
+   "commit": "9620f159eefe38f47747d02ab162852367c5472c",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "TYPESCRIPT"
+   ],
+   "repo": "brocoders/nestjs-boilerplate"
+  },
+  {
+   "commit": "5b549e540d52d04f08d26ded192a455a8e4c058d",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "buqiyuan/nest-admin"
+  },
+  {
+   "commit": "c962aabb31a6af0a77f0e9bbc7100e175c7c04e1",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "christophetd/log4shell-vulnerable-app"
+  },
+  {
+   "commit": "c36de809fa3cac37a4f54b73811fd06094b5300a",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "Contrast-Security-OSS/vulnerable-spring-boot-application"
+  },
+  {
+   "commit": "d68f2a3c9277ece2c2feb9976052033bdecd7fbe",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "cr0hn/vulnerable-node"
+  },
+  {
+   "commit": "626a106a49777507beb51955d19ef9d271a9d4a5",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "CSPF-Founder/JavaVulnerableLab"
+  },
+  {
+   "commit": "f602580f7e17dc38227fd5db918fdbfda94bc577",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "d-velopr/vuln-springboot-app"
+  },
+  {
+   "commit": "ff203d70d7d3e6f5af232b5e69580ebcf637b4ea",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "DamnVulnerableCryptoApp/DamnVulnerableCryptoApp"
+  },
+  {
+   "commit": "4d2bf6196dbfc396784e92762fcceb650ffab6ff",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "ANGULAR",
+    "HTML",
+    "JAVASCRIPT"
+   ],
+   "repo": "dbohannon/MEANBug"
+  },
+  {
+   "commit": "f5454e2bbff48c4050aa10f786ef4d3671e1d216",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "DefendShield/DefendShield-VulnBank"
+  },
+  {
+   "commit": "3c8cc3a3ce45ed56d0f58f236b541b41f992e51f",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "dineshshetty/Android-InsecureBankv2"
+  },
+  {
+   "commit": "63e113c241b2a87f823b14cee2ec2961a8356dbc",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "dingyi214/slash-admin"
+  },
+  {
+   "commit": "2d76b72c40c4953982e29f894bdde2e5173dd405",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "ANGULAR",
+    "JAVASCRIPT"
+   ],
+   "repo": "djadmin/vulnerable-app"
+  },
+  {
+   "commit": "8efd855d60b8a876f3f28350f5893bf8af18a506",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "DLand-Team/moderate-react-admin"
+  },
+  {
+   "commit": "4aecbde1712899c2895400e04d9b8747946bd7c0",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "dogangcr/vulnerable-sso"
+  },
+  {
+   "commit": "56f2102420a066a94152c99454fd4091aaeb4044",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "edu-secmachine/javulna"
+  },
+  {
+   "commit": "2f429f2b02114a76d0ce8d4c1c3336e34d1fd000",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT",
+    "REACT"
+   ],
+   "repo": "edu-secmachine/reactvulna"
+  },
+  {
+   "commit": "8c2bfebc7431fb33a15ee9da10b19c105a563a56",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "effortlessdevsec/ninjasworkout"
+  },
+  {
+   "commit": "eee85a5c8ddfe8b8ff31f0c7454f057e56a4ba69",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "fortify-presales/IWA-PharmacyDirect"
+  },
+  {
+   "commit": "a7a19c511b0b25aab1d929a4c0fe6ba55aaeff5c",
+   "grupo": "validacao",
+   "origem": "real",
+   "pilhas": [
+    "ANGULAR",
+    "TYPESCRIPT"
+   ],
+   "repo": "gothinkster/angular-realworld-example-app"
+  },
+  {
+   "commit": "ee72eba4056392c95a27bc48d385d3f54ba38a18",
+   "grupo": "validacao",
+   "origem": "real",
+   "pilhas": [
+    "JAVASCRIPT",
+    "REACT"
+   ],
+   "repo": "gothinkster/react-redux-realworld-example-app"
+  },
+  {
+   "commit": "19194760d39f1c0cce597818a218900938451223",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "HCL-TECH-SOFTWARE/AltoroJ"
+  },
+  {
+   "commit": "f7d04ccf8577e94b4a3482d38dc6d2de98773689",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "hdiv/insecure-bank"
+  },
+  {
+   "commit": "2d687821f8246f426e536641cd0503cb15465275",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "hoangtien2k3/ecommerce-microservices"
+  },
+  {
+   "commit": "7fde8956083ec4c6023c75f013f72023d60eda12",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "HTBridge/pivaa"
+  },
+  {
+   "commit": "a588a0387fbe91eb6404c65ad1ca204bea7f5f9a",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "infosecak/DVBE"
+  },
+  {
+   "commit": "d33f7058cfb026155f36b0b595e467f3aebd8457",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "j3ers3/Hello-Java-Sec"
+  },
+  {
+   "commit": "476de140eb1570654b6914ba8d664af7f5a278af",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "jboss-developer/jboss-eap-quickstarts"
+  },
+  {
+   "commit": "496fb1893c0bac111b737340187eb1f661eb732f",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "jeddict/jeddict-modeler"
+  },
+  {
+   "commit": "4711f4e186258c6e0dd5c3863e7c9592e7e9026a",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "JoyChou93/java-sec-code"
+  },
+  {
+   "commit": "bbcf269708853b5b0456566e66f812e9104117cc",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "ANGULAR",
+    "JAVASCRIPT",
+    "TYPESCRIPT"
+   ],
+   "repo": "juice-shop/juice-shop"
+  },
+  {
+   "commit": "c95c4f5c3ff9304356b7a53f83f0eaa973e76a87",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "kiview/damn-vulnerable-spring-boot-app"
+  },
+  {
+   "commit": "da1b1edd9aa58e7459da22e9c526a87c6b4d9e35",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "kOaDT/oss-oopssec-store"
+  },
+  {
+   "commit": "79366b403c14f6c87da746adbc90e92ab824ebfe",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "koenbuyens/Vulnerable-OAuth-2.0-Applications"
+  },
+  {
+   "commit": "868ee6c11a112d267b152f6dc8c50b8b4a11cdb7",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "layro01/node-api-goat"
+  },
+  {
+   "commit": "ab74618d9d41f5c4fda87fd993d794883791b746",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "ANGULAR",
+    "JAVASCRIPT",
+    "TYPESCRIPT"
+   ],
+   "repo": "leihehehe/nodejs-vul-labs"
+  },
+  {
+   "commit": "30f76ee118f4cc37bdd9dc897f5241d872bbe2b5",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "logicalhacking/DVHMA"
+  },
+  {
+   "commit": "a20f0d5876ce27811bbbc72f40f33fcd3ed61b22",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "microsoft/azure-devops-node-api"
+  },
+  {
+   "commit": "a4872ff7614ba90c54f589d9e223f262aa8ce1d3",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "Nasruddin/spring-boot-based-microservices"
+  },
+  {
+   "commit": "ac451364cc5f51299225334a637f56cc8dfb7f6b",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "nearform/owasp-top-ten-workshop"
+  },
+  {
+   "commit": "779116050b96431e7783dc52de3717b30476597f",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "nellavio/nellavio"
+  },
+  {
+   "commit": "6eb2b25345ae9c681df531cef0ff997b8dc44402",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "nksmnf/nestjs-telegraf"
+  },
+  {
+   "commit": "fdc52c3b0171194cb12a92f1060ed0daa4d4dd52",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "notiz-dev/nestjs-prisma"
+  },
+  {
+   "commit": "10e5bcf6bfa3d219e2877c078f89c15c08e6cc43",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "nr-yolo/Vulnshop"
+  },
+  {
+   "commit": "e5d5a8baef62117d93b1314c1f6b30aefd38bd68",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "oversecured/ovaa"
+  },
+  {
+   "commit": "c04e0a536ac54db8f732144be92b5f208169f8c4",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "OWASP/DVSA"
+  },
+  {
+   "commit": "c5cb68a7084e4ae7dcc60e6a98768720a81841e8",
+   "grupo": "validacao",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "OWASP/NodeGoat"
+  },
+  {
+   "commit": "6e5a90348eeca3854402c1a6fd6ea365edfa943b",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "OWASP/SecurityShepherd"
+  },
+  {
+   "commit": "b3e65ac4b505eb7d70f6819938ae6b9d9a164e81",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "OWASP/wrongsecrets"
+  },
+  {
+   "commit": "2bb63b531ba66c22563ac0911973389e2a0cb723",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "payatu/diva-android"
+  },
+  {
+   "commit": "2ea6ca648b04c3d28dae5c15b1c0ea685591b1c7",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "ppetzold/nestjs-paginate"
+  },
+  {
+   "commit": "96d71496d685b5c110efd2875abaa2bf89a56ad2",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "ANGULAR",
+    "CSS",
+    "TYPESCRIPT"
+   ],
+   "repo": "primefaces/sakai-ng"
+  },
+  {
+   "commit": "6ee19f7d0bb431efad7b674efe892134e09ec641",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "psiinon/bodgeit"
+  },
+  {
+   "commit": "5136c3484c704dc74e8837e324ac24b1452a1e31",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "JAVASCRIPT"
+   ],
+   "repo": "rewanthtammana/Damn-Vulnerable-Bank"
+  },
+  {
+   "commit": "1ece7807e5287ce11801808cd0d0111ee4c80dc2",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT",
+    "VUE"
+   ],
+   "repo": "sankeyangshu/lemon-admin"
+  },
+  {
+   "commit": "cda4a5d65733d94131947f9204a01184e0f51526",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "SasanLabs/VulnerableApp"
+  },
+  {
+   "commit": "dfc58d75ec42c2ee7d10758c1b83bcaced1cef21",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "SasanLabs/VulnerableApp-facade"
+  },
+  {
+   "commit": "77a02e48744745ba0a401f7bdb0eb6e97ceca9a1",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "ShiftLeftSecurity/tarpit-java"
+  },
+  {
+   "commit": "b977c7407f328da929577745ad509639e26c428a",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "SirAppSec/vuln-node.js-express.js-app"
+  },
+  {
+   "commit": "7c9b71b7c77ff713e0bde9d5a0c279894de7cdca",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "skills/secure-code-game"
+  },
+  {
+   "commit": "7908502d650ae4aec81e7ce65172e0dd15825291",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "Snailclimb/spring-security-jwt-guide"
+  },
+  {
+   "commit": "4221c04f132960a0ccca4bf5aa5f3a9f53172778",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "snoopysecurity/dvws-node"
+  },
+  {
+   "commit": "add14ba59e98240d9e00a235dd7d42cd61ae9912",
+   "grupo": "validacao",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "snyk-labs/nodejs-goof"
+  },
+  {
+   "commit": "351ebdab429faf808d9af95ebfe508c234e53eca",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "REACT",
+    "TYPESCRIPT"
+   ],
+   "repo": "southliu/south-admin-react"
+  },
+  {
+   "commit": "1a87d2987d2cb7bd4247859db286b068cad1c40c",
+   "grupo": "validacao",
+   "origem": "real",
+   "pilhas": [
+    "HTML",
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "spring-projects/spring-petclinic"
+  },
+  {
+   "commit": "be1feb121dbe1ba638ef5be09ed8ea580798a726",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "squareboat/nestjs-boilerplate"
+  },
+  {
+   "commit": "56ed59f3fec216ff9f82a54c00a9dc25f134f71c",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "surmon-china/nodepress"
+  },
+  {
+   "commit": "c7329155cbbd0a2079a48bbfcaa23a6666899ee9",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "t0thkr1s/allsafe-android"
+  },
+  {
+   "commit": "ac0f9463fa266a8a3988bba45b420d9c45aadd4d",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "tangxiaofeng7/SecExample"
+  },
+  {
+   "commit": "2039956dcaa67e3f9131c1ee71c1b9147ad194d5",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "terracotta-bank/terracotta-bank"
+  },
+  {
+   "commit": "708d2a2bc19ea1f73bbeee3349a167b177c7516a",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "veracode-research/actuator-testbed"
+  },
+  {
+   "commit": "d2d1a34119a6eba955a24ab2b7935fe94c1c7286",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "veracode/verademo"
+  },
+  {
+   "commit": "78ab2bfa97b0afd32db15cc11d53c8288ede951f",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "VitthalS/ivna"
+  },
+  {
+   "commit": "c46ad4526400e0ae6640fdaa94d037aa7573600c",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "w3cj/express-api-starter-ts"
+  },
+  {
+   "commit": "a2ebde8b0510d0170f1ac8b04aa1d8c41065ac0c",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "Warxim/vucsa"
+  },
+  {
+   "commit": "65e84bfd7f4798bee1781cd31a8da8246db4062f",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA",
+    "JAVASCRIPT",
+    "SPRING"
+   ],
+   "repo": "WebGoat/WebGoat"
+  },
+  {
+   "commit": "1e7e110069286fdc5ea1b6a0fd04891b7b6813f5",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "WebGoat/WebGoat-Legacy"
+  },
+  {
+   "commit": "dfa7a8dacae1de698a812053bca08ec1d373e88b",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "whgojp/JavaSecLab"
+  },
+  {
+   "commit": "f557869ede3d32b8f4d9713550b0cd0debc65915",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT",
+    "REACT",
+    "TYPESCRIPT",
+    "VUE"
+   ],
+   "repo": "wyxu95/JSecCode"
+  },
+  {
+   "commit": "2425b100574f22cdea5713cdcdccbafba89b1268",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING",
+    "SQL",
+    "VUE"
+   ],
+   "repo": "yangzongzhuan/RuoYi-Vue"
+  },
+  {
+   "commit": "c3362716bde658baacedaa9bd5fc6084a74de15f",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "HTML",
+    "JAVA",
+    "SPRING",
+    "SQL"
+   ],
+   "repo": "yangzongzhuan/RuoYi-Vue-fast"
+  },
+  {
+   "commit": "9999f92f28aa7f97631402ebfca9c2002bffbdec",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING",
+    "SQL",
+    "VUE"
+   ],
+   "repo": "yangzongzhuan/RuoYi-Vue-Oracle"
+  },
+  {
+   "commit": "dcf77580f277e69454085afeaded5d71d4fa9bfd",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVASCRIPT"
+   ],
+   "repo": "zenato/puppeteer-renderer"
+  }
+ ]
+}

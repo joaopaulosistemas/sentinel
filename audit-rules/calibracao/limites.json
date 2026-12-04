@@ -1,0 +1,7 @@
+{
+ "_comentario": "Limites de tempo e memória por repositório (spec 003, FR-018). PENDENTE: o João fixa os valores antes da linha de base; até lá medicao.py recusa gravar a linha de base.",
+ "fixados_em": null,
+ "fixados_por": null,
+ "memoria_max_mb": null,
+ "tempo_max_s": null
+}

@@ -2490,3 +2490,40 @@ Substitui os PRs #392 e #396 do Dependabot, que trocavam só a versão e quebrav
 - **Testes novos:** `JsonMappersTest` (8 casos do comportamento do Jackson 2), `Quarkus4CompatTest` (configuração do OpenTelemetry) e um caso no `OffsetDateTimeSerializerTest` para o customizer do Quarkus (ordem dos campos e formato da data).
 - **Pendência:** o Quarkus 4 traz o OpenTelemetry 1.67.0, que corrige a CVE-2026-118259. A mitigação `quarkus.otel.propagators=baggage` (e o `OtelPropagatorsTest`) pode ser revertida num PR à parte.
 - **NÃO verificado aqui:** compilação e testes Java. O Maven Central está bloqueado nesta sessão, e as APIs do Jackson 3.1 e do Quarkus 4.0.1 foram conferidas no código-fonte delas no GitHub. Quem valida é o CI.
+
+## 12.131.0 (2026-12-04): spec 003 (Medição e prova) e métricas para o enxame
+
+Implementa as fatias A a F da spec 003 e o D1 do enxame de evolução (`joaopaulosistemas/sentinel-enxame`) em um único PR.
+
+- **Régua (`scripts/medicao.py`, só biblioteca padrão, sem executar código auditado):**
+  - `relatorio`: taxa por pilha e por categoria com numerador, denominador e faixa de 95% de Wilson; aviso de amostra pequena abaixo de 20; pilha sem gabarito aparece como `sem-medida`, com motivo; medida incompleta vira pendência e nunca zero; código gerado e de terceiros são contados à parte; tempo e arquivos por repositório; seções "Verificado" e "NÃO verificado".
+  - `comparar`: bootstrap pareado (10.000 reamostragens, semente da proposta) e veredito fica, sai ou inconclusivo. Recusa entradas incomparáveis. Critério mudado depois da medição nunca dá "fica".
+  - `reservado consultas|promover`, `amostra` (com `--cego`), `revisao`, `lacunas` e `medida`.
+  - Mesmas entradas geram os mesmos bytes.
+- **Dados:**
+  - `repositorios.json`: 92 repositórios, cada um com grupo, origem, pilhas e commit fixado; os commits são provisórios até a T059.
+  - Grupo `reservado` em `conjuntos.json`, por enquanto vazio, com regra de conduta, `gabaritos/reservado/LEIAME.json` e o registro só-acrescenta `reservado/consultas.json`.
+  - `limites.json` com os limites pendentes do João.
+  - `codigo-real.json` com uma proposta de 10 projetos, aguardando aprovação.
+  - `propostas/LEIAME.md`.
+- **Separação:** `verificar-separacao.py` ganhou as checagens 5 a 8:
+  - reservado em dois grupos;
+  - gabarito do reservado fora do lugar ou sem fonte;
+  - nome reservado fora dos arquivos de controle, ou medição do reservado com achados;
+  - consulta editada ou removida.
+  
+  Reservado vazio sai como aviso "reservado insuficiente".
+- **Auditoria completa:**
+  - grava `Duração (s)` e `Arquivos de código` no resumo e gera `medida.json`;
+  - aceita `LOCAL_DIR` para auditar o repositório já no commit fixado, montado só para leitura.
+  
+  O `benchmark-owasp.py` ganhou `--json` por caso.
+- **Workflows:**
+  - `medicao.yml`: disparo manual, matriz por repositório no commit fixado, job único para o reservado que publica só contagens, e achados de validação nunca publicados.
+  - Job `metricas-enxame` no CI, para PR de `enxame/*`, PR contra `evolucao/*` e push em `evolucao/**`. Ele publica `metricas-enxame.json` com recall e falso positivo na validação do OWASP Benchmark, regras sem caso `ruleid:` ou `ok:` e a duplicação (jscpd) nos arquivos alterados.
+- **Testes novos:** `test_medicao.py` (52), `test_verificar_separacao.py` (16) e `test_metricas_enxame.py` (9), todos na linha de testes dos scripts do CI.
+- **Verificado:** os 77 testes novos e os de scripts que já existiam; `verificar-separacao.py`, `sincronizar-versao.py --check` e `conferir-numeros.py` limpos; o YAML dos workflows carrega; o SHA de `download-artifact` v8.0.2 foi conferido com `git ls-remote`.
+- **NÃO verificado:**
+  - o job `metricas-enxame`, o `medicao.yml` e o modo `LOCAL_DIR` da auditoria completa nunca rodaram no GitHub Actions; a auditoria de pasta local depende do `safe.directory` passado por variável de ambiente ao git da imagem;
+  - nenhuma medição real foi feita: linha de base, reservado e amostra de precisão dependem do merge e das aprovações (T053, T058 a T062, T069, T071 e os limites da FR-018);
+  - o `falso_positivo` do enxame vem do OWASP Benchmark até a spec 004 trazer a amostra revisada em código real.

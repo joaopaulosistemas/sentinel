@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "evolucao/**"]   # evolucao/**: branch de onda do enxame (métricas "antes" do Verificador)
     paths-ignore: ["**/*.md", "docs/**", "evidencias/**"]   # só documentação: não gasta minutos
   pull_request:
   schedule:
@@ -126,7 +126,7 @@ jobs:
       - run: bash scripts/instalar-opengrep.sh
       - name: Testes dos scripts de regras (runner, dedup, perfis, CWEs)
         run: |
-          python3 -m unittest scripts/test_testar_pacote.py scripts/test_verificar_regras.py scripts/test_dedup.py scripts/test_checkstyle_config.py scripts/test_conferir_esquema.py
+          python3 -m unittest scripts/test_testar_pacote.py scripts/test_verificar_regras.py scripts/test_dedup.py scripts/test_checkstyle_config.py scripts/test_conferir_esquema.py scripts/test_medicao.py scripts/test_verificar_separacao.py scripts/test_metricas_enxame.py
           python3 scripts/verificar-regras.py
       - name: Rodar os testes de cada pacote
         run: |
@@ -200,6 +200,58 @@ jobs:
           done
           # o gate usa o conjunto completo; falha se a média cair mais de 0,02 contra a linha de base
           python3 scripts/benchmark-owasp.py /tmp/benchmark-achados.json --baseline audit-rules/calibracao/benchmark/baseline.json > /dev/null
+
+  metricas-enxame:
+    # Enxame de evolução (joaopaulosistemas/sentinel-enxame): o Verificador lê só estes números, sem ver o diff.
+    # Roda em PR de branch enxame/* ou contra evolucao/*, e no push das branches evolucao/* (linha "antes" da onda).
+    name: Métricas para o enxame
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'pull_request' && (startsWith(github.head_ref, 'enxame/') || startsWith(github.base_ref, 'evolucao/')))
+      || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/evolucao/'))
+    timeout-minutes: 25
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: bash scripts/instalar-opengrep.sh
+      - name: Recall e falso positivo no conjunto de validação do OWASP Benchmark
+        run: |
+          git clone --depth 1 https://github.com/OWASP-Benchmark/BenchmarkJava /tmp/BenchmarkJava
+          mkdir -p /tmp/regras-bench
+          for p in core-security core-persistencia core-spring core-quality; do cp audit-rules/packs/$p/rules/*.yml /tmp/regras-bench/; done
+          (cd /tmp/BenchmarkJava && opengrep --disable-version-check --config /tmp/regras-bench --json -o /tmp/benchmark-achados.json src/main/java/org/owasp/benchmark/testcode > /dev/null 2>&1 || true)
+          python3 -I scripts/benchmark-owasp.py /tmp/benchmark-achados.json --conjunto validacao --json /tmp/benchmark-validacao.json > /dev/null
+      - name: Arquivos alterados
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > /tmp/alterados.txt
+          else
+            git diff --name-only HEAD~1 HEAD > /tmp/alterados.txt || : > /tmp/alterados.txt
+          fi
+          echo "::notice title=Métricas do enxame::$(wc -l < /tmp/alterados.txt) arquivo(s) alterado(s)"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+      - name: Duplicação (jscpd, mesma versão e filtros da imagem)
+        run: |
+          npm ci --prefix audit-rules/lint/jscpd --ignore-scripts --no-audit --no-fund
+          audit-rules/lint/jscpd/node_modules/.bin/jscpd . --reporters json --output /tmp/jscpd --silent \
+            --min-lines 10 --min-tokens 100 --max-size 300kb --format java,typescript,javascript,tsx,jsx,css,scss,markup \
+            --ignore "**/node_modules/**,**/dist/**,**/target/**,**/build/**,**/coverage/**,**/.git/**,**/vendor/**,**/*.min.*,**/*.d.ts,**/*.spec.ts,**/*.test.*,**/test/**,**/tests/**,**/__tests__/**,**/generated/**,**/*-lock.json,**/package-lock.json" || true
+      - name: Gerar metricas-enxame.json
+        run: |
+          python3 -I scripts/metricas-enxame.py --commit "${{ github.event.pull_request.head.sha || github.sha }}" \
+            --benchmark /tmp/benchmark-validacao.json --pacotes audit-rules/packs \
+            --jscpd /tmp/jscpd/jscpd-report.json --alterados /tmp/alterados.txt --saida metricas-enxame.json
+          { echo '### Métricas para o enxame'; echo '```json'; cat metricas-enxame.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: metricas-enxame
+          path: metricas-enxame.json
+          if-no-files-found: error
 
   dashboard:
     name: Dashboard
