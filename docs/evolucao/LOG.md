@@ -2527,3 +2527,14 @@ Implementa as fatias A a F da spec 003 e o D1 do enxame de evolução (`joaopaul
   - o job `metricas-enxame`, o `medicao.yml` e o modo `LOCAL_DIR` da auditoria completa nunca rodaram no GitHub Actions; a auditoria de pasta local depende do `safe.directory` passado por variável de ambiente ao git da imagem;
   - nenhuma medição real foi feita: linha de base, reservado e amostra de precisão dependem do merge e das aprovações (T053, T058 a T062, T069, T071 e os limites da FR-018);
   - o `falso_positivo` do enxame vem do OWASP Benchmark até a spec 004 trazer a amostra revisada em código real.
+
+
+
+## 12.132.0 (2026-12-04): propagadores do OpenTelemetry de volta ao padrão
+
+Pendência aberta pela 12.130.0. O Quarkus 4.0.1 traz o OpenTelemetry 1.67.0 (`opentelemetry-instrumentation` 2.33.1, que usa o SDK 1.67.0), versão que corrige a CVE-2026-118259 (ReDoS em `W3CTraceContextPropagator.extract`).
+
+- **O que mudou:** saiu `quarkus.otel.propagators=baggage`. A API volta ao padrão `tracecontext,baggage` e continua os traces de quem a chama com `traceparent`. Também saiu a supressão `trivy-CVE-2026-118259` do `.sentinel.yml`. O guia de observabilidade foi atualizado e agora também cita o gRPC/4317 e a amostragem de 100%.
+- **Guarda contra regressão:** o `OtelPropagatorsTest` agora lê a versão do SDK no classpath (`io.opentelemetry.sdk.common.internal.OtelVersion.VERSION`, a mesma do recurso `telemetry.sdk.version`) e falha se ela for menor que 1.67.0. Também confere que a linha `quarkus.otel.propagators` não voltou sem registro.
+- **Verificado:** versões conferidas no código-fonte do BOM do Quarkus 4.0.1 e da tag v2.33.1 do `opentelemetry-java-instrumentation` (`otelSdkVersion = "1.67.0"`). A classe `OtelVersion` foi conferida na tag v1.67.0 do `opentelemetry-java`.
+- **NÃO verificado aqui:** compilação e testes Java (Maven Central bloqueado nesta sessão; quem valida é o CI) e um trace de ponta a ponta com `traceparent` vindo de fora.

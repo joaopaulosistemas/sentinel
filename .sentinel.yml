@@ -231,10 +231,6 @@ suppress:
   - rule: "squawk-*"
     path: "audit-api/src/main/resources/db/migration/V6__lados_desligados_na_auditoria.sql"
     reason: "migração já aplicada; coluna nova numa tabela pequena, sem concorrência relevante"
-  # CVE do OpenTelemetry: só se explora com o propagador W3C tracestate, que está desligado.
-  - rule: "trivy-CVE-2026-118259"
-    path: "**/pom.xml"
-    reason: "mitigado: quarkus.otel.propagators=baggage desliga o parser do tracestate; a correção vem com a atualização do Quarkus"
   # Dados de exemplo em evidências antigas (as datas já são timestamptz desde o V5).
   - rule: "evidencia-*"
     path: ".sentinel/evidence/**"
