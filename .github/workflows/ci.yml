@@ -247,6 +247,9 @@ jobs:
             --benchmark /tmp/benchmark-validacao.json --pacotes audit-rules/packs \
             --jscpd /tmp/jscpd/jscpd-report.json --alterados /tmp/alterados.txt --saida metricas-enxame.json
           { echo '### Métricas para o enxame'; echo '```json'; cat metricas-enxame.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # O enxame lê os números por esta anotação (API REST); o artefato abaixo é só reserva, porque o download dele
+          # passa por um armazenamento que o proxy das sessões do Claude não alcança.
+          echo "::notice title=metricas-enxame::$(python3 -I -c 'import json; print(json.dumps(json.load(open("metricas-enxame.json")), sort_keys=True, separators=(",", ":")).replace("%", "%25"))')"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: metricas-enxame
