@@ -135,5 +135,13 @@
       "snoopysecurity/dvws-node",
       "cr0hn/vulnerable-node"
     ]
+  },
+  "reservado": {
+    "repositorios_fixos": [],
+    "marcos": [
+      "marco-0-linha-de-base"
+    ],
+    "regra": "Conjunto reservado (spec 003): ninguém lê o código destes repositórios, nem pessoa nem agente; gabarito só de fonte pública em gabaritos/reservado/; medido só em marco com motivo, guardando apenas contagens; repositório promovido para treino nunca volta.",
+    "_nota_lista": "Lista vazia até o João aprovar a proposta da tarefa T053 (escolha só por metadados públicos)."
   }
 }

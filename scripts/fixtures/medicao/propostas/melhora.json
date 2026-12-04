@@ -1,0 +1,15 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "criterios": {
+  "alarme_falso_max_aumento": 0.0,
+  "ganho_minimo": 0.05,
+  "metrica": "CWE-89",
+  "tempo_max_aumento_pct": 20,
+  "tolerancia_categoria": 0.02
+ },
+ "id": "teste-melhora",
+ "linha_de_base": "20261204-antes",
+ "semente": 20261204,
+ "spec": "003",
+ "titulo": "Mudança de teste (melhora)"
+}

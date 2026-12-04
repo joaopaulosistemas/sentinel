@@ -1,0 +1,150 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "casos": {
+  "CWE-79": {
+   "repo-00#2": 1,
+   "repo-01#2": 1,
+   "repo-02#2": 1,
+   "repo-03#2": 1,
+   "repo-04#2": 1,
+   "repo-05#2": 1,
+   "repo-06#2": 1,
+   "repo-07#2": 1,
+   "repo-08#2": 1,
+   "repo-09#2": 1,
+   "repo-10#2": 1,
+   "repo-11#2": 1,
+   "repo-12#2": 1,
+   "repo-13#2": 1,
+   "repo-14#2": 1,
+   "repo-15#2": 1,
+   "repo-16#2": 1,
+   "repo-17#2": 1,
+   "repo-18#2": 1,
+   "repo-19#2": 1,
+   "repo-20#2": 0,
+   "repo-21#2": 0,
+   "repo-22#2": 0,
+   "repo-23#2": 0,
+   "repo-24#2": 0,
+   "repo-25#2": 0,
+   "repo-26#2": 0,
+   "repo-27#2": 0,
+   "repo-28#2": 0,
+   "repo-29#2": 0
+  },
+  "CWE-89": {
+   "repo-00#1": 1,
+   "repo-01#1": 1,
+   "repo-02#1": 1,
+   "repo-03#1": 1,
+   "repo-04#1": 1,
+   "repo-05#1": 1,
+   "repo-06#1": 1,
+   "repo-07#1": 1,
+   "repo-08#1": 1,
+   "repo-09#1": 1,
+   "repo-10#1": 1,
+   "repo-11#1": 1,
+   "repo-12#1": 1,
+   "repo-13#1": 1,
+   "repo-14#1": 1,
+   "repo-15#1": 1,
+   "repo-16#1": 1,
+   "repo-17#1": 1,
+   "repo-18#1": 1,
+   "repo-19#1": 1,
+   "repo-20#1": 0,
+   "repo-21#1": 0,
+   "repo-22#1": 0,
+   "repo-23#1": 0,
+   "repo-24#1": 0,
+   "repo-25#1": 0,
+   "repo-26#1": 0,
+   "repo-27#1": 0,
+   "repo-28#1": 0,
+   "repo-29#1": 0,
+   "repo-30#1": 0,
+   "repo-31#1": 0,
+   "repo-32#1": 0,
+   "repo-33#1": 0,
+   "repo-34#1": 0,
+   "repo-35#1": 0,
+   "repo-36#1": 0,
+   "repo-37#1": 0,
+   "repo-38#1": 0,
+   "repo-39#1": 0
+  }
+ },
+ "categorias": {
+  "CWE-79": {
+   "casos": 30,
+   "fonte": "gabaritos",
+   "fp": 1,
+   "taxa_acerto": {
+    "amostra_pequena": false,
+    "ic95": [
+     0.4878,
+     0.8077
+    ],
+    "k": 20,
+    "n": 30,
+    "valor": 0.6667
+   },
+   "taxa_alarme_falso": {
+    "amostra_pequena": false,
+    "ic95": [
+     0.0059,
+     0.1667
+    ],
+    "k": 1,
+    "n": 30,
+    "valor": 0.0333
+   },
+   "tp": 20
+  },
+  "CWE-89": {
+   "casos": 40,
+   "fonte": "gabaritos",
+   "fp": 2,
+   "taxa_acerto": {
+    "amostra_pequena": false,
+    "ic95": [
+     0.352,
+     0.648
+    ],
+    "k": 20,
+    "n": 40,
+    "valor": 0.5
+   },
+   "taxa_alarme_falso": {
+    "amostra_pequena": false,
+    "ic95": [
+     0.0138,
+     0.165
+    ],
+    "k": 2,
+    "n": 40,
+    "valor": 0.05
+   },
+   "tp": 20
+  }
+ },
+ "conjunto": "treino",
+ "data": "2026-12-04",
+ "id": "20261204-depois-igual",
+ "marco": null,
+ "proposta_sha256": "5d768a524a5febde890919c5b4b824285f772ed39483512b5f7593fa396ad51a",
+ "repositorios": {
+  "HCL-TECH-SOFTWARE/AltoroJ": "0123456789abcdef0123456789abcdef01234567",
+  "cr0hn/vulnerable-node": "0123456789abcdef0123456789abcdef01234567"
+ },
+ "tempo": {
+  "agregado_s": 100,
+  "por_repositorio": {}
+ },
+ "versao_sentinel": "0.0.0-teste",
+ "versoes_ferramentas": {
+  "opengrep": "1.0.0"
+ }
+}

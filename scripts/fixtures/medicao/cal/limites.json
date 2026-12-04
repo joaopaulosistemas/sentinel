@@ -1,0 +1,7 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "fixados_em": "2026-12-04",
+ "fixados_por": "teste",
+ "memoria_max_mb": 4096,
+ "tempo_max_s": 600
+}

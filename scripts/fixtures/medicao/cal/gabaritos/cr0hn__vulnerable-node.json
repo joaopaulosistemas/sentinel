@@ -1,0 +1,15 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "falhas": [
+  {
+   "arquivo": "model/db.js",
+   "cwe": "CWE-89",
+   "linha": 14,
+   "nota": "teste",
+   "regras": [
+    "sentinel-node-sql-injection"
+   ]
+  }
+ ],
+ "repo": "cr0hn/vulnerable-node"
+}

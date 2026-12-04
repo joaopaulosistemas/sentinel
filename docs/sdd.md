@@ -58,7 +58,7 @@ Estado lido dos `tasks.md` de cada pasta (tarefas marcadas `[x]` sobre o total):
 |---|---|---|
 | `001-separar-regras-front-back` | Separar as regras em front-end e back-end (tela Motor de regras) | Implementada: 35 de 36 tarefas; falta a T039, rodar o `quickstart.md` numa instalação real |
 | `002-documentar-api-openapi` | Documento OpenAPI da API | Em andamento: 21 de 24 tarefas; faltam o LOG e o merge dos PRs B e C (T015, T018) e a conferência manual no Swagger (T022) |
-| `003-medicao-e-prova` | Medir e provar o ganho de cada mudança | Só escrita; nenhuma tarefa executada |
+| `003-medicao-e-prova` | Medir e provar o ganho de cada mudança | Em andamento: 69 de 82 tarefas; código e testes prontos (`scripts/medicao.py`, `verificar-separacao.py` com o reservado, `medicao.yml`); faltam as aprovações do João (lista do reservado, código real, limites) e as medições reais depois do merge |
 | `004-menos-alarme-falso` | Menos alarme falso e só o que é novo nos PRs | Só escrita; nenhuma tarefa executada |
 | `005-modelo-estrutural-codigo` | Modelo estrutural do código | Só escrita; nenhuma tarefa executada |
 | `006-rastreio-entre-arquivos` | Rastreio de dados entre arquivos (começando por injeção de SQL) | Só escrita; nenhuma tarefa executada |

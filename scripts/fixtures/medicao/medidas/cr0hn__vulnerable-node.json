@@ -1,0 +1,25 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "achados": [
+  {
+   "arquivo": "model/db.js",
+   "ferramenta": "Opengrep",
+   "linha": 14,
+   "regra": "sentinel-node-sql-injection",
+   "sev": "HIGH"
+  }
+ ],
+ "arquivos": 40,
+ "commit": "0123456789abcdef0123456789abcdef01234567",
+ "completa": true,
+ "duracao_s": 30,
+ "fim": "2026-12-04T10:01:00Z",
+ "inicio": "2026-12-04T10:00:00Z",
+ "nota": 40.0,
+ "repo": "cr0hn/vulnerable-node",
+ "total": 1,
+ "versao_sentinel": "0.0.0-teste",
+ "versoes_ferramentas": {
+  "opengrep": "1.0.0"
+ }
+}

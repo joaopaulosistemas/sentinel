@@ -46,6 +46,8 @@ gh run download <id> -n auditoria-completa -D saida-auditoria
 ## Treino e validação
 `audit-rules/calibracao/conjuntos.json` separa o que o agente pode ler (treino) do que só se mede por números (validação). Regra criada olhando o treino é medida na validação; se a nota cai lá, é sobreajuste. Repositório lido passa para o treino.
 
+Há ainda um terceiro grupo, o **reservado** (spec 003). O agente `sentinel-ciclo` nunca lê o código desses repositórios, nem os gabaritos em `gabaritos/reservado/`, nem cita os nomes deles. O reservado só é medido em marco, com motivo, por `scripts/medicao.py relatorio --conjunto reservado`, e a medição guarda só contagens. O agente mede com `scripts/medicao.py`: `relatorio` para a medição por pilha e categoria com faixa de 95%, `comparar` para o veredito de uma proposta gravada antes da medição. O guia está em `docs/evolucao/medicao/LEIAME.md`.
+
 ## Regras do agente
 - Corrige o Sentinel, não o alvo.
 - Não cria regra sob medida para o truque de um teste (por exemplo, condição constante do OWASP Benchmark).

@@ -1,0 +1,10 @@
+{
+ "_comentario": "Regra de conduta do conjunto reservado (spec 003, FR-005 a FR-008).",
+ "regras": [
+  "Ninguém lê o código dos repositórios reservados: nem pessoa, nem agente do ciclo.",
+  "Cada falha do gabarito cita `fonte` pública (aviso de segurança, CVE, documentação do próprio projeto vulnerável).",
+  "A medição do reservado guarda só contagens: nunca achados, arquivo ou linha.",
+  "Toda medição do reservado acontece em um marco, com motivo, e fica registrada em reservado/consultas.json.",
+  "Repositório promovido para treino nunca volta ao reservado."
+ ]
+}

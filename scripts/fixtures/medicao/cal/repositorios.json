@@ -1,0 +1,52 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "repositorios": [
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "HTML",
+    "JAVA"
+   ],
+   "repo": "HCL-TECH-SOFTWARE/AltoroJ"
+  },
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "grupo": "treino",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "cr0hn/vulnerable-node"
+  },
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "ShiftLeftSecurity/tarpit-java"
+  },
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "grupo": "validacao",
+   "origem": "proposital",
+   "pilhas": [
+    "JAVA"
+   ],
+   "repo": "appsecco/dvja"
+  },
+  {
+   "commit": "0123456789abcdef0123456789abcdef01234567",
+   "grupo": "reservado",
+   "origem": "real",
+   "pilhas": [
+    "TYPESCRIPT"
+   ],
+   "repo": "exemplo/reservado-1"
+  }
+ ]
+}

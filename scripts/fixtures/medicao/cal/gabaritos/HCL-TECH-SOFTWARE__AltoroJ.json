@@ -1,0 +1,39 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "falhas": [
+  {
+   "arquivo": "Login.java",
+   "cwe": "CWE-89",
+   "linha": 10,
+   "nota": "teste",
+   "regras": [
+    "sentinel-sql-injection"
+   ]
+  },
+  {
+   "arquivo": "Busca.java",
+   "cwe": "CWE-89",
+   "linha": 20,
+   "nota": "teste",
+   "regras": [
+    "sentinel-sql-injection"
+   ]
+  },
+  {
+   "arquivo": "Pagina.jsp",
+   "cwe": "CWE-79",
+   "linha": 5,
+   "nota": "teste",
+   "regras": [
+    "sentinel-xss"
+   ]
+  },
+  {
+   "arquivo": "Nada.java",
+   "cwe": "CWE-22",
+   "lacuna-sem-regra": true,
+   "nota": "sem regra: fica fora"
+  }
+ ],
+ "repo": "HCL-TECH-SOFTWARE/AltoroJ"
+}

@@ -1,0 +1,119 @@
+{
+ "_comentario": "Projetos abertos reais para a amostra de precisão (spec 003, US4, T069). PROPOSTA AGUARDANDO APROVAÇÃO DO JOÃO: escolhidos por metadados públicos (linguagem, porte, atividade), Java/Spring e Angular primeiro, fora de treino, validação e reservado. Pilhas declaradas pelo README de cada projeto, ainda não conferidas no código. Commits fixados em 2026-12-04.",
+ "aprovado": false,
+ "aprovado_em": null,
+ "aprovado_por": null,
+ "repositorios": [
+  {
+   "commit": "dc6a442704bfef34b776b5eb15faf852d9e2f75c",
+   "origem": "real",
+   "pilhas": [
+    "ANGULAR",
+    "CSS",
+    "HTML",
+    "TYPESCRIPT"
+   ],
+   "repo": "akveo/ngx-admin"
+  },
+  {
+   "commit": "ce2a752532650b8043c96605d8c5f1fd67c68ca9",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "JAVASCRIPT",
+    "SPRING",
+    "SQL"
+   ],
+   "repo": "apolloconfig/apollo"
+  },
+  {
+   "commit": "d67571be5e1714bad7783a495ca714419382ab93",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING",
+    "TYPESCRIPT",
+    "VUE"
+   ],
+   "repo": "codecentric/spring-boot-admin"
+  },
+  {
+   "commit": "26947c1289e00e86bfef38cb0f6818cde0897ae3",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING",
+    "SQL"
+   ],
+   "repo": "elunez/eladmin"
+  },
+  {
+   "commit": "c8a5f2b6fa4ed6d0e484d1a4e07bf2fcf85ede78",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "SPRING",
+    "TYPESCRIPT",
+    "VUE"
+   ],
+   "repo": "halo-dev/halo"
+  },
+  {
+   "commit": "6b000b5d23a36c45e01472471b84a44fa2464044",
+   "origem": "real",
+   "pilhas": [
+    "ANGULAR",
+    "DOCKER",
+    "JAVA",
+    "SPRING",
+    "TYPESCRIPT"
+   ],
+   "repo": "jhipster/jhipster-sample-app"
+  },
+  {
+   "commit": "88535990553312f138136313c1a8df254c55cb31",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "REACT",
+    "SPRING",
+    "TYPESCRIPT"
+   ],
+   "repo": "jhipster/jhipster-sample-app-react"
+  },
+  {
+   "commit": "dcaa93b3150352e5044708d7211b5bed0af4509f",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "SPRING",
+    "SQL"
+   ],
+   "repo": "macrozheng/mall"
+  },
+  {
+   "commit": "d351bf5957d8c6dc9eca79d0c9b260c5b8d07822",
+   "origem": "real",
+   "pilhas": [
+    "ANGULAR",
+    "CSS",
+    "HTML",
+    "TYPESCRIPT"
+   ],
+   "repo": "ng-matero/ng-matero"
+  },
+  {
+   "commit": "54a0817f29e49c006e9d09aa8e365649657cd519",
+   "origem": "real",
+   "pilhas": [
+    "ANGULAR",
+    "TYPESCRIPT"
+   ],
+   "repo": "ngrx/platform"
+  }
+ ]
+}

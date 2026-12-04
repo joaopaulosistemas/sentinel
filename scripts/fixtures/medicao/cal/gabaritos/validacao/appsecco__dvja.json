@@ -1,0 +1,12 @@
+{
+ "_comentario": "Números só de teste (spec 003): não são medidas do Sentinel.",
+ "falhas": [
+  {
+   "arquivo": "A.java",
+   "cwe": "CWE-89",
+   "fonte": "https://exemplo.invalid/fonte-publica",
+   "nota": "teste"
+  }
+ ],
+ "repo": "appsecco/dvja"
+}
