@@ -2,7 +2,7 @@
 
 Este documento diz o que o Sentinel faz hoje, o que já foi **medido** e o que ainda **não** foi. Não traz estimativas de ganho em porcentagem ou em horas: nenhuma foi medida com esta ferramenta numa organização real. Onde um número aparece, a fonte está ao lado.
 
-Data da revisão: 2026-11-05 (versão 12.39.0 do painel).
+Data da revisão: 2026-12-03 (versão 12.129.0 do painel; a seção 5 e a seção 7 foram conferidas com o código nesta data, as medições da seção 3 não foram refeitas).
 
 ---
 
@@ -81,7 +81,7 @@ Aqui estão os efeitos que decorrem diretamente do que o código faz. Nenhum tem
 - **Falsos negativos:** só se conhece o que o Benchmark e os casos de calibração mostram. A validação do Benchmark está em 0,42.
 - **Linguagens além de Java no Benchmark:** o recall de JavaScript e TypeScript não tem gabarito externo (backlog do PLACAR).
 - **Restrição por squad:** o login OIDC autentica, mas quem entra vê todos os sistemas.
-- **Operação:** sem teste de carga, sem métricas Prometheus, sem teste ponta a ponta do painel no navegador.
+- **Operação:** sem teste de carga. Já existem as métricas Prometheus e a pilha de observabilidade ([guia](guia/observabilidade.md)), o login com Keycloak verificado em workflow próprio ([guia](guia/login-keycloak.md)) e 5 testes ponta a ponta do painel (Playwright) no CI, mas com a API simulada por rota: nenhum roda contra a API real.
 - **Narrativa por IA** dentro da nota: não existe de propósito. O Claude via MCP é consulta e proposta, nunca muda a nota.
 - **Maven, imagem Docker e CI** rodam só no GitHub; o que depende deles está marcado como não verificado no [LOG](evolucao/LOG.md) até o CI confirmar.
 
@@ -111,9 +111,9 @@ Os critérios de cada eixo estão no [PLACAR](evolucao/PLACAR.md). Os itens mais
 1. **Calibração em repositórios da própria organização**, com revisão humana de uma amostra (hoje só em repositórios públicos).
 2. **Restringir por squad** a visão dos sistemas (claim do token OIDC).
 3. **Subir a validação do Benchmark** (0,42) e reduzir o falso alarme das categorias mais fracas.
-4. **Teste de carga e métricas** da própria API (Prometheus), e login OIDC testado com Keycloak em CI.
-5. **Teste ponta a ponta do painel** no navegador.
-6. **Corrigir os N+1** conhecidos em `RuleQualityService` e `AuditScheduler`.
+4. **Teste de carga** da própria API, com limites medidos (as métricas Prometheus e o login com Keycloak em CI já existem).
+5. **Ampliar o teste ponta a ponta do painel**: hoje são 5 casos com a API simulada; falta cobrir auditoria, relatório e filtros contra a API real.
+6. **Corrigir o N+1** que sobrou em `RuleQualityService` (uma consulta de supressões por sistema); o do `AuditScheduler` já foi corrigido (veja o LOG).
 
 ---
 

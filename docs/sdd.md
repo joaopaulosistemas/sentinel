@@ -29,6 +29,7 @@ Versão do kit usada para gerar estes arquivos: 1.4.1 (nesta versão os comandos
 | 6 | `/speckit-analyze` | Confere se spec, plano e tarefas dizem a mesma coisa, antes de escrever código | automático |
 | 7 | `/speckit-implement` | Executa as tarefas, uma fatia por vez | Claude, com CI |
 | 8 | `/speckit-converge` | Depois de implementado, compara o código com a spec e acrescenta o que faltou como novas tarefas | Claude |
+| — | `/speckit-sprint` | Monta o roteiro de fatias das specs (um cartão por fatia, com quadro kanban e, se configurado, sprints) a partir dos `tasks.md` | Claude |
 
 `/speckit-checklist` (opcional) gera listas para validar se os requisitos estão completos e claros.
 
