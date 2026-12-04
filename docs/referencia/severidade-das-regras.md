@@ -16,4 +16,4 @@ Regras:
 - Limite de parâmetros por função: 5, igual ao analisador CleanCode e ao guia CLAUDE.md (`sentinel-cct-parametros-demais` só marca 6 ou mais).
 - Exceção por nome de variável (`path` no XSS de JSP, `CAMPO_KEY` na chave fixa) só com o limite escrito na mensagem da regra.
 
-Verificação: `python3 scripts/verificar-regras.py` confere ids únicos, CWE nas regras de segurança e se os ids dos tópicos de `dedup.yml` existem. Ainda não está ligado ao CI (exige mexer em `.github/`, decisão do João).
+Verificação: `python3 scripts/verificar-regras.py` confere ids únicos, CWE nas regras de segurança e se os ids dos tópicos de `dedup.yml` existem. Roda no CI (`ci.yml`, no job dos testes de regras).

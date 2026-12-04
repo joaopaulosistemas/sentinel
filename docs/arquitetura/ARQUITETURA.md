@@ -143,7 +143,7 @@ flowchart LR
 
 ## 3. Backend `audit-api`
 
-Pacote raiz: `com.sentinel.audit`. Quarkus 3.40, bytecode Java 21 (a imagem compila com o JDK 26 e roda no JRE 25; o CI testa também na JVM da imagem), Hibernate/Panache, Flyway (`db/migration`, V1 a V6), PostgreSQL, CDI (`@ApplicationScoped`), REST (JAX-RS).
+Pacote raiz: `com.sentinel.audit`. Quarkus 3.40, bytecode Java 21 (a imagem compila com o JDK 26 e roda no JRE 25; o CI testa também na JVM da imagem), Hibernate/Panache, Flyway (`db/migration`, V1 a V8), PostgreSQL, CDI (`@ApplicationScoped`), REST (JAX-RS).
 
 ### 3.1 Camadas (desenho micro)
 
@@ -494,7 +494,7 @@ erDiagram
 - `model`: `AuditedSystem`, `AuditRun`, `Finding`, `FindingSuppression` (entidades), `RiskScore` (objeto embutido em `AuditRun`), `Severity`, `Category`, `Stack`, `FindingStatus`, `AuditStatus`, `SuppressionReason` (enums).
 - Entidades do plano Sentinel + MCP: `SystemEngineConfig` (ajuste do motor), `McpAccess` e `McpCallLog` (acesso e registro do MCP), `ReviewSuggestion` e `RuleProposal` (revisão do Claude), `PendingAction` (pedidos com aprovação); cada uma tem o seu repositório Panache.
 - Outras tabelas: `app_setting` (`AppSetting`, valores da tela de Configurações) e `audit_progress` (`AuditProgressSnapshot`, andamento das auditorias em execução). Também no pacote `model`: `SourceType` (Git ou pasta local), `LocalSnapshot` e `Confidence`.
-- Esquema: Flyway em `audit-api/src/main/resources/db/migration` (V1 baseline; V2 e V4 completam bancos antigos; V3 tira um índice redundante; V5 passa as datas para `timestamptz`; V6 guarda em `audit_run.disabled_sides` o escopo da auditoria). O desenho das tabelas está em `docs/referencia/banco-de-dados.md`.
+- Esquema: Flyway em `audit-api/src/main/resources/db/migration` (V1 baseline; V2 e V4 completam bancos antigos; V3 tira um índice redundante; V5 passa as datas para `timestamptz`; V6 guarda em `audit_run.disabled_sides` o escopo da auditoria; V7 guarda `finding.code_context` e `code_context_start`, as linhas do arquivo ao redor do achado; V8 guarda o que o desfazer das decisões do Claude precisa). O desenho das tabelas está em `docs/referencia/banco-de-dados.md`.
 - `repository` (Panache): `AuditedSystemRepository`, `AuditRunRepository`, `FindingRepository`, `FindingSuppressionRepository`.
 - `dto`: `CreateSystemRequest`, `CreateAuditRequest`, `ProfileRequest`, `ScheduleRequest`, `SuppressRequest` (entradas); `SystemSummaryResponse`, `AuditRunResponse`, `FindingResponse`, `RiskScoreDto`, `RemediationDto`, `AuditDiffResponse`, `TrendPoint`, `SuppressionResponse` (saídas); `FindingMapper` converte entidade em resposta (inclui a orientação de correção).
 
@@ -565,6 +565,7 @@ flowchart TB
         F["/findings\nFindingsPage (Achados, Revisão do Claude, Reauditoria)"]
         RP["/reports\nReportsPage"]
         GD["/guide\nGuidePage"]
+        CL2["/claude\nClaudePage (Visão geral, Conectar, Decisões, Atividade, Permissões)"]
         CF["/settings\nSettingsPage"]
     end
     SHELL["AppShell (cabeçalho, menu, versão)"] --> rotas
@@ -578,11 +579,13 @@ flowchart TB
 
 | Camada | Arquivos | Papel |
 |---|---|---|
-| Páginas | `OverviewPage`, `SystemsPage`, `SystemDetailPage`, `AuditRunPage` (com a faixa Claude (MCP) e as chamadas do Claude no quadro de eventos enquanto a auditoria roda), `RankingPage`, `FindingsPage`, `ReportsPage`, `GuidePage`, `SettingsPage` | Visão geral; cadastro e edição de sistemas numa janela com abas (cadastro, motor, analisadores, Claude/MCP); detalhe com nota, tendência e visão completa; andamento de uma auditoria; ranking de sistemas e qualidade das regras; Informações de Auditoria com três abas (achados e nota, Revisão do Claude, Reauditoria); relatórios; guia de código por tecnologia (para pessoas e para a IA); configurações da instalação com reinício da API |
+| Páginas | `OverviewPage`, `SystemsPage`, `SystemDetailPage`, `AuditRunPage` (com a faixa Claude (MCP) e as chamadas do Claude no quadro de eventos enquanto a auditoria roda), `RankingPage`, `FindingsPage`, `ClaudePage`, `ReportsPage`, `GuidePage`, `SettingsPage` | Visão geral; cadastro e edição de sistemas numa janela com abas (cadastro, motor, analisadores, Claude/MCP); detalhe com nota, tendência e visão completa; andamento de uma auditoria; ranking de sistemas e qualidade das regras; Informações de Auditoria com três abas (achados e nota, resumo da Revisão do Claude, Reauditoria); relatórios; guia de código por tecnologia (para pessoas e para a IA); a área Claude (MCP) em `/claude`, com cinco abas (Visão geral, Conectar, Decisões com histórico e desfazer, Atividade e Permissões; a aba e o sistema ficam na URL); configurações da instalação com reinício da API |
 | Componentes | `FindingsTable`, `ScoreGauge`, `RiskBadge`, `TrendChart`, `DiffSummary`, `InsightsPanel`, `RemediationBlock`, `SuppressModal`, `SuppressionsList`, `ScoreExplanationPanel`, `EvidencePanel`, `Layout/AppShell`, `EnginePanel`, `McpPanel`, `McpStatusStrip`, `ClaudeReviewPanel`, `ReauditPanel`, `StartAuditModal` | Tabela de achados, medidor de nota, selo de severidade, gráfico de tendência, novo × corrigido, auditoria completa, como corrigir, supressão com justificativa, de onde vem a nota, evidências offline, ajuste do motor por sistema, acesso MCP, revisão do Claude, pedidos e reauditoria |
 | Hooks | `useSystems` (`useSystem`, `useRuleQuality`), `useAuditRuns` (`useAudit`), `useFindings`, `useLifecycle` (tendência, diferença, supressões, visão completa, pacotes, perfil, agenda), `useSettings`, `useGuide`, `usePendingClaude`, `useMcpActivity` | Cada um encapsula uma consulta ou mutação ao servidor |
 | Estado | `store/useAuditStore` | Sistema e auditoria selecionados e filtros de achados |
 | Acesso à API | `api/client.ts` | `apiFetch` e o objeto `api` com cada endpoint |
+| Login | `auth/` (`AuthGate`, `AuthContext`, `UserMenu`, `session`) | Com `OIDC_AUTHORITY` definido, o painel exige login (código + PKCE) e guarda o token só em memória; sem ele, nada muda |
+| Erro de tela | `components/ErrorBoundary` | Envolve as rotas: um erro ao desenhar uma tela vira um aviso com "Tentar de novo" (ou "Recarregar a página", se um pacote novo não baixou) e o menu continua; trocar de rota limpa o aviso |
 | Apoio | `types/index.ts`, `utils/ranking.ts`, `vite-env.d.ts` | Tipos do contrato, cálculo do ranking |
 | Testes | um `.test.tsx` ao lado de páginas e painéis, mais `test/a11y.test` (axe) | Vitest + Testing Library (`npx vitest run`, com piso de cobertura no CI) e Playwright em `audit-dashboard/e2e` |
 

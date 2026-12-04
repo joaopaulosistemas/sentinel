@@ -51,9 +51,25 @@ Tabela única das variáveis do Compose. No dia a dia só se mexe em poucas; o `
 
 `PACKS_DIRS`, `PACKS_GIT_URL`, `PACKS_GIT_REF` (`main`), `PACKS_GIT_PATH`, `PACKS_DISABLED`, `PACKS_ALLOW_TOOLS` (`false`), `PACKS_TRUSTED_TOOL_PACKS`, `PACKS_PUBLIC_KEY` e `PACKS_REQUIRE_SIGNATURE` (`false`). Detalhes e riscos em [pacotes-de-regras.md](pacotes-de-regras.md).
 
+## Tempos limite e cache de pacotes
+
+O `docker-compose.yml` não repassa estas variáveis à API. Para mudar uma, use a tela Configurações (onde ela aparecer como editável) ou acrescente a variável em `environment` do serviço `audit-api`.
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `GIT_CLONE_TIMEOUT` | `300` (s) | Tempo máximo para clonar o repositório |
+| `GIT_HISTORY_TIMEOUT` | `120` (s) | Tempo máximo da busca de segredos no histórico do Git |
+| `SEMGREP_TIMEOUT` | `600` (s) | Tempo máximo do Opengrep/Semgrep |
+| `GITLEAKS_TIMEOUT_SECONDS`, `BETTERLEAKS_TIMEOUT_SECONDS`, `PMD_TIMEOUT_SECONDS`, `ESLINT_TIMEOUT_SECONDS` | `600` (s) | Tempo máximo de cada ferramenta |
+| `TRIVY_TIMEOUT_SECONDS` | `900` (s) | Tempo máximo do Trivy |
+| `OSV_TIMEOUT` | `20` (s) | Tempo máximo de cada consulta ao OSV |
+| `PLAYGROUND_TIMEOUT_SECONDS` | `30` (s) | Tempo máximo de uma execução no laboratório de regras |
+| `PACKS_CACHE_DIR` | `/tmp/sentinel-packs` | Onde a API guarda a cópia do repositório Git de pacotes |
+| `PACKS_REFRESH_INTERVAL` | `10m` | De quanto em quanto tempo a API atualiza esse repositório |
+
 ## Login (OIDC)
 
-`OIDC_AUTH_SERVER_URL`, `OIDC_CLIENT_ID` e `OIDC_AUDIENCE`, com `QUARKUS_PROFILE=oidc` e a imagem construída com `WITH_OIDC=true`. Veja [login-keycloak.md](../guia/login-keycloak.md).
+`OIDC_AUTH_SERVER_URL`, `OIDC_CLIENT_ID` e `OIDC_AUDIENCE` (e `OIDC_CONNECTION_DELAY`, quanto a API espera o Keycloak ficar de pé na subida), com `QUARKUS_PROFILE=oidc` e a imagem construída com `WITH_OIDC=true`. Veja [login-keycloak.md](../guia/login-keycloak.md).
 
 ## Só no desenvolvimento
 

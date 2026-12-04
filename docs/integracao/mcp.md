@@ -66,7 +66,7 @@ claude mcp add --scope user --transport http sentinel-conta-corrente-api https:/
 | Arquivo e linha | sim | sim | sim |
 | Sensível | não | não | só por regra e severidade |
 
-O trecho de código, a descrição do achado e a recomendação gerada por IA **não saem em nenhum nível**. Achados de segredo nunca levam o valor. O sistema `antifraude-engine` é fixo em "sensível".
+O trecho de código, a descrição do achado e a recomendação gerada por IA **não saem em nenhum nível**. Achados de segredo nunca levam o valor. O padrão de cada sistema é "Só números e títulos"; "Sensível" é uma escolha sua, por sistema, na aba Permissões.
 
 Isto controla o que o **Sentinel entrega**. O Claude Code, rodando no computador de quem o usa, lê a pasta do projeto por conta própria:
 quem não pode expor o código de um sistema a um modelo precisa tratar isso como regra de uso, não só como configuração. Antes de subir
@@ -145,5 +145,5 @@ Cada sistema pode ajustar o motor por cima do perfil dele (abas **Motor de regra
 - `POST /mcp/{sistema}`, JSON-RPC 2.0, uma mensagem por requisição. Sem sessão e sem fluxo SSE (`GET` responde `405`).
 - A rota não usa a `API_KEY` global; o nginx do dashboard encaminha `/mcp/` à API sem acrescentá-la.
 - Configuração do acesso: `/api/v1/mcp-access/{sistemaId}` (sob a `API_KEY` global, como o resto de `/api/v1`).
-- Tabelas criadas pelo Hibernate (`update`) na primeira subida: `mcp_access`, `mcp_call_log`, `review_suggestion`, `rule_proposal`, `pending_action` e `system_engine_config` (ajuste do motor). Apagar o sistema apaga todas.
+- Tabelas do Flyway (baseline V1; o V8 acrescenta as colunas do desfazer): `mcp_access`, `mcp_call_log`, `review_suggestion`, `rule_proposal`, `pending_action` e `system_engine_config` (ajuste do motor). Apagar o sistema apaga todas.
 - Arquitetura: `docs/arquitetura/ARQUITETURA.md`, seção 3.11.

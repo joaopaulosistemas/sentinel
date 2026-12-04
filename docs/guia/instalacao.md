@@ -131,6 +131,8 @@ Opções extras do CLI:
 | `--fail-on-score-drop 0` | Catraca da nota: reprova se ela cair mais que esses pontos desde a auditoria anterior (sem anterior, não reprova) |
 | `--sarif relatorio.sarif` | Grava SARIF 2.1.0 (GitHub Code Scanning, Azure DevOps, GitLab) |
 | `--junit relatorio.xml` | Grava JUnit XML (aparece como teste no pipeline) |
+| `--base-ref origin/main` | Modo PR: audita só o que mudou em relação à branch base |
+| `--pr-comment sentinel-comentario.md` | Grava o resumo em Markdown para comentar no PR (veja [github-actions.yml](../integracao/github-actions.yml)) |
 | `--allow-incomplete` | Aceita um resultado incompleto (algum analisador falhou ou terminou pela metade). Sem a opção, o CLI sai com código 4, porque a nota pode estar mais alta do que a realidade |
 
 ---
@@ -163,7 +165,7 @@ sentinel/
 │       ├── review/                 ← Revisão do Claude: sugestões, regras propostas, funil e métricas
 │       ├── actions/                ← Pedidos do Claude que só acontecem com aprovação (iniciar auditoria, suprimir achado)
 │       └── resource/               ← Endpoints REST
-│   (migrações do banco em src/main/resources/db/migration, Flyway V1 a V6)
+│   (migrações do banco em src/main/resources/db/migration, Flyway V1 a V8)
 │
 ├── audit-rules/
 │   ├── packs/                      ← Pacotes de regras (core-security, core-iac, core-spring, core-persistencia, core-quality, core-frontend, core-corporativo, market-tools, ts-clean-code, ts-clean-code-labs42, core-architecture, e os de adesão opcional core-quarkus, core-vue e core-boas-praticas) e profiles/
@@ -180,7 +182,7 @@ sentinel/
 │   ├── Dockerfile + nginx.conf.template
 │   ├── e2e/                        ← testes ponta a ponta (Playwright)
 │   └── src/
-│       ├── pages/                  ← Overview, Systems, SystemDetail, AuditRun, Ranking, Findings (Achados, Revisão do Claude, Reauditoria), Guide (Guia de código), Reports, Settings
+│       ├── pages/                  ← Overview, Systems, SystemDetail, AuditRun, Ranking, Findings (Achados, resumo da Revisão do Claude, Reauditoria), Claude (área Claude (MCP): visão geral, conectar, decisões, atividade, permissões), Guide (Guia de código), Reports, Settings
 │       ├── components/             ← Layout/AppShell, RiskBadge, ScoreGauge, FindingsTable, InsightsPanel, TrendChart, SuppressModal, EnginePanel, McpPanel, ClaudeReviewPanel, ReauditPanel, StartAuditModal
 │       ├── hooks/                  ← TanStack Query (useSystems, useFindings, useAuditRuns, useLifecycle)
 │       ├── store/                  ← Zustand (filtros, sistema selecionado)

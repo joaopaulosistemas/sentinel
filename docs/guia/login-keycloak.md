@@ -22,6 +22,8 @@ docker compose -f docker-compose.yml -f deploy/keycloak/docker-compose.yml up -d
 | `admin` | `admin` | `sentinel-admin` | tudo |
 | `executor` | `executor` | `sentinel-executor` | consultar tudo e disparar auditorias |
 
+O realm tem proteção contra tentativas erradas (`bruteForceProtected`): depois de algumas senhas erradas seguidas o Keycloak bloqueia o usuário por um tempo e **continua dizendo "Invalid username or password"**, mesmo com a senha certa. Para destravar, entre no console, abra Users → o usuário e desbloqueie, ou espere o prazo passar.
+
 O console do Keycloak (administração de usuários) é outro login: `kcadmin` / `kcadmin` (troque com `KEYCLOAK_ADMIN_PASSWORD`).
 
 ## Papéis
