@@ -68,8 +68,9 @@ docker compose -f docker-compose.yml -f deploy/observabilidade/docker-compose.ym
 
 ## Rastreamento (OpenTelemetry)
 
-Vem **desligado** (`OTEL_SDK_DISABLED=true`) e o overlay o liga. Só o `baggage` é propagado: o `traceparent` recebido não é
-extraído, por causa da CVE-2026-118259 no OpenTelemetry 1.62.0 (ver [LOG](../evolucao/LOG.md)). Cada requisição abre um trace novo.
+Vem **desligado** (`OTEL_SDK_DISABLED=true`) e o overlay o liga. Os propagadores são os padrão (`tracecontext,baggage`):
+quem chama a API com `traceparent` vê a requisição no mesmo trace. Exporta por OTLP/gRPC (porta 4317) e amostra 100% dos
+traces (`OTEL_EXPORTER_OTLP_PROTOCOL` e `OTEL_TRACES_SAMPLER` mudam isso).
 Para apontar para outro coletor: `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
 ## Limites
