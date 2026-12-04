@@ -38,7 +38,7 @@ flowchart TB
         direction LR
         DASH["audit-dashboard\nReact + Carbon"]
         CLI["audit-cli\nJava"]
-        API["audit-api\nQuarkus 3.40 (bytecode Java 21)"]
+        API["audit-api\nQuarkus 4.0 (bytecode Java 21)"]
         DB[("PostgreSQL 16")]
         RULES["audit-rules\npacotes e perfis"]
     end
@@ -143,7 +143,7 @@ flowchart LR
 
 ## 3. Backend `audit-api`
 
-Pacote raiz: `com.sentinel.audit`. Quarkus 3.40, bytecode Java 21 (a imagem compila com o JDK 26 e roda no JRE 25; o CI testa também na JVM da imagem), Hibernate/Panache, Flyway (`db/migration`, V1 a V8), PostgreSQL, CDI (`@ApplicationScoped`), REST (JAX-RS).
+Pacote raiz: `com.sentinel.audit`. Quarkus 4.0 (Jackson 3), bytecode Java 21 (a imagem compila com o JDK 26 e roda no JRE 25; o CI testa também na JVM da imagem), Hibernate/Panache, Flyway (`db/migration`, V1 a V8), PostgreSQL, CDI (`@ApplicationScoped`), REST (JAX-RS).
 
 ### 3.1 Camadas (desenho micro)
 
@@ -695,7 +695,7 @@ O agente só abre PR em `ciclo/*` e roda na máquina de quem o chama; o merge é
 
 | Terceiro | Onde entra | Obrigatório? |
 |---|---|---|
-| Quarkus 3.40, Hibernate/Panache, JAX-RS | Backend | sim |
+| Quarkus 4.0, Hibernate/Panache, JAX-RS | Backend | sim |
 | PostgreSQL 16 | Persistência | sim |
 | React 19, IBM Carbon, TanStack Query, Zustand, React Router, Vite, Vitest, Playwright | Dashboard | sim |
 | Opengrep (ou Semgrep) | `SemgrepAnalyzer` (regras dos pacotes) | recomendado; sem ele a análise de regras fica de fora |

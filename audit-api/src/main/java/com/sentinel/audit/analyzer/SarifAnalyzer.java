@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -58,7 +59,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
 
     private static final Logger LOG = Logger.getLogger(SarifAnalyzer.class);
     private static final String ANALYZER_NAME = "SARIF";
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
     private static final long MAX_SARIF_BYTES = 20L * 1024 * 1024;
     private static final int MAX_FINDINGS_PER_TOOL = 1000;
     private static final int MAX_INPUT_FILES = 50;
@@ -296,7 +297,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
     private boolean collectRun(JsonNode r, ToolSpec spec, Path projectPath, AuditRun run, List<Finding> out) {
         Map<String, JsonNode> rules = new HashMap<>();
         for (JsonNode rule : r.path("tool").path("driver").path("rules")) {
-            rules.put(rule.path("id").asText(""), rule);
+            rules.put(rule.path("id").asString(""), rule);
         }
         for (JsonNode result : r.path("results")) {
             if (out.size() >= MAX_FINDINGS_PER_TOOL) {
@@ -336,12 +337,12 @@ public class SarifAnalyzer implements CodeAnalyzer {
     }
 
     private Finding toFinding(JsonNode result, Map<String, JsonNode> rules, ToolSpec spec, Path projectPath, AuditRun run) {
-        String ruleId = result.path("ruleId").asText(result.path("rule").path("id").asText(""));
+        String ruleId = result.path("ruleId").asString(result.path("rule").path("id").asString(""));
         if (ruleId.isBlank()) {
             return null;
         }
         JsonNode rule = rules.get(ruleId);
-        String message = result.path("message").path("text").asText(ruleId);
+        String message = result.path("message").path("text").asString(ruleId);
         JsonNode phys = result.path("locations").path(0).path("physicalLocation");
 
         Finding f = new Finding();
@@ -350,13 +351,13 @@ public class SarifAnalyzer implements CodeAnalyzer {
         f.setCategory(spec.category());
         f.setSeverity(severity(result, rule, spec));
         f.setRuleId(spec.id() + "-" + ruleId);
-        f.setFilePath(relativeUri(projectPath, phys.path("artifactLocation").path("uri").asText("")));
+        f.setFilePath(relativeUri(projectPath, phys.path("artifactLocation").path("uri").asString("")));
         f.setLineNumber(phys.path("region").path("startLine").asInt(0));
         String title = message.lines().findFirst().orElse(ruleId);
         f.setTitle(title.length() > TITLE_MAX_CHARS ? title.substring(0, TITLE_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : title);
-        String help = rule == null ? "" : rule.path("helpUri").asText("");
+        String help = rule == null ? "" : rule.path("helpUri").asString("");
         f.setDescription(message + (help.isBlank() ? "" : " Detalhes: " + help));
-        String snippet = phys.path("region").path("snippet").path("text").asText("");
+        String snippet = phys.path("region").path("snippet").path("text").asString("");
         if (!snippet.isBlank()) {
             f.setCodeSnippet(snippet);
         }
@@ -365,8 +366,8 @@ public class SarifAnalyzer implements CodeAnalyzer {
 
     /** Severidade: mapa do pacote por nível > {@code security-severity} (convenção do GitHub) > padrão por nível. */
     static Severity severity(JsonNode result, JsonNode rule, ToolSpec spec) {
-        String level = result.path("level").asText(rule == null ? "warning"
-                : rule.path("defaultConfiguration").path("level").asText("warning")).toLowerCase(java.util.Locale.ROOT);
+        String level = result.path("level").asString(rule == null ? "warning"
+                : rule.path("defaultConfiguration").path("level").asString("warning")).toLowerCase(java.util.Locale.ROOT);
         Severity mapped = spec.levelSeverity().get(level);
         if (mapped != null) {
             return mapped;
@@ -392,7 +393,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
         if (sec.isMissingNode()) {
             return null;
         }
-        double score = sec.isNumber() ? sec.asDouble() : parseDouble(sec.asText(""));
+        double score = sec.isNumber() ? sec.asDouble(0.0) : parseDouble(sec.asString(""));
         if (score >= CVSS_CRITICAL_FROM) {
             return Severity.CRITICAL;
         }

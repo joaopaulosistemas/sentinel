@@ -1,5 +1,6 @@
 package com.sentinel.audit.pack;
 
+import com.sentinel.audit.config.JsonMappers;
 import com.sentinel.audit.model.Finding;
 import com.sentinel.audit.model.Severity;
 import com.sentinel.audit.tuning.TuningJson;
@@ -122,7 +123,7 @@ class SystemTuningTest {
         String json = "{\"rules\":[{\"id\":\"Regra-A\",\"severity\":\"high\",\"disabled\":false},{\"id\":\"vazia\"},"
                 + "{\"id\":\"b.*\",\"disabled\":true,\"shadow\":true}],\"thresholds\":{\"max-nesting\":3},"
                 + "\"enablePacks\":[\"p1\"],\"disablePacks\":[],\"disableAnalyzers\":[\"PMD\"]}";
-        SystemTuning t = TuningJson.parse(new com.fasterxml.jackson.databind.ObjectMapper().readTree(json));
+        SystemTuning t = TuningJson.parse(JsonMappers.padrao().readTree(json));
         assertEquals(2, t.rules().size());
         assertEquals(Severity.HIGH, t.rules().get("regra-a").severity());
         assertEquals(t, TuningJson.read(TuningJson.write(t)));
@@ -147,7 +148,7 @@ class SystemTuningTest {
 
     @Test
     void jsonGuardaOsCaminhosIgnoradosNaOrdemDigitada() throws Exception {
-        var m = new com.fasterxml.jackson.databind.ObjectMapper();
+        var m = JsonMappers.padrao();
         SystemTuning t = TuningJson.parse(m.readTree("{\"ignorePaths\":[\"docs/\",\" *.md \",\"\",\"a/**/tests/\"]}"));
         assertEquals(List.of("docs/", "*.md", "a/**/tests/"), List.copyOf(t.ignorePaths()));
         assertEquals(t, TuningJson.read(TuningJson.write(t)));
@@ -156,7 +157,7 @@ class SystemTuningTest {
 
     @Test
     void jsonRecusaCaminhoIgnoradoInvalido() throws Exception {
-        var m = new com.fasterxml.jackson.databind.ObjectMapper();
+        var m = JsonMappers.padrao();
         assertThrows(IllegalArgumentException.class, () -> TuningJson.parse(m.readTree("{\"ignorePaths\":[\"../fora\"]}")));
         assertThrows(IllegalArgumentException.class, () -> TuningJson.parse(m.readTree("{\"ignorePaths\":[\"a\\nb\"]}")));
         String muitos = "{\"ignorePaths\":[" + java.util.stream.IntStream.range(0, 51).mapToObj(i -> "\"p" + i + "/\"").collect(java.util.stream.Collectors.joining(",")) + "]}";
@@ -165,7 +166,7 @@ class SystemTuningTest {
 
     @Test
     void jsonRecusaEntradaInvalida() throws Exception {
-        var m = new com.fasterxml.jackson.databind.ObjectMapper();
+        var m = JsonMappers.padrao();
         for (String bad : List.of(
                 "{\"rules\":[{\"id\":\"a b\",\"disabled\":true}]}",
                 "{\"rules\":[{\"id\":\"a\",\"severity\":\"ENORME\"}]}",

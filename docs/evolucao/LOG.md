@@ -2473,3 +2473,20 @@ Relatório técnico da auditoria #82 (commit 36f0843, nota 93,2): 13 achados ati
   - Stylelint limpo em `acoes.css`.
   - Ciclos entre pacotes conferidos por script (0 de 20 pacotes).
 - **NÃO verificado:** compilação e testes Java (o Maven não resolve as dependências neste ambiente; fica para o CI) e uma nova auditoria completa do Sentinel com a imagem reconstruída.
+
+
+## 12.130.0 (2026-12-04): Quarkus 4.0.1 e Jackson 3 no audit-api
+
+Substitui os PRs #392 e #396 do Dependabot, que trocavam só a versão e quebravam a compilação (`io.quarkus.jackson.ObjectMapperCustomizer` não existe no Quarkus 4).
+
+- **Plataforma:** `quarkus.platform.version` 3.40.1.2 → 4.0.1 (Vert.x 5, Hibernate ORM 8, OpenTelemetry 1.67.0). `quarkus-junit5` → `quarkus-junit`.
+- **Jackson 3 só no audit-api:** pacotes `com.fasterxml.jackson.{core,databind}` → `tools.jackson.*` (as anotações continuam em `com.fasterxml.jackson.annotation`), `JsonProcessingException` → `JacksonException`, dependência `tools.jackson.core:jackson-databind` vinda do BOM do Quarkus. O audit-cli não usa Quarkus e continua no Jackson 2 (`jackson-bom` 2.23.0 da raiz).
+- **Comportamento do Jackson 2 preservado:**
+  - `JsonTimeZoneCustomizer` virou `JsonMapperBuilderCustomizer` e desliga a ordem alfabética dos campos, que o Jackson 3 liga por padrão. As respostas da API mantêm a ordem dos campos.
+  - Novo `config.JsonMappers.padrao()` no lugar de cada `new ObjectMapper()`: ordem declarada dos campos, `null` em primitivo vira padrão, sobra depois do JSON não derruba a leitura, propriedade desconhecida falha (o `InsightsService` continua tolerante), bean vazio falha, datas como números (o formato já gravado no progresso das auditorias).
+  - Em `JsonNode`, as versões sem padrão lançam exceção no Jackson 3. Viraram a versão com padrão explícito: `asText()` → `asString("")`, `asInt()` → `asInt(0)`, `asLong()` → `asLong(0L)`, `asBoolean()` → `asBoolean(false)`. Renomeados: `fields()` → `properties().iterator()`, `isTextual()` → `isString()`, `isContainerNode()` → `isContainer()`. Única diferença: `null` JSON lido como texto vira `""` (antes `"null"`).
+  - Exceções do Jackson 3 não são mais `IOException`. `OsvClient` e `RulePlaygroundService` convertem a falha de leitura em `IOException`, como os chamadores esperam. `McpResource.isInitialize` passou a capturar `JacksonException`.
+- **OpenTelemetry com os padrões do Quarkus 3:** `quarkus.otel.exporter.otlp.protocol=grpc` (o Collector do overlay escuta na 4317), amostragem `parentbased_always_on` (o Quarkus 4 amostraria 10%) e `quarkus.otel.metrics.enabled=false` (as métricas continuam só pelo Micrometer/Prometheus). Os painéis e alertas já usam `http_server_requests_seconds_*`, o nome do Quarkus 4.
+- **Testes novos:** `JsonMappersTest` (8 casos do comportamento do Jackson 2), `Quarkus4CompatTest` (configuração do OpenTelemetry) e um caso no `OffsetDateTimeSerializerTest` para o customizer do Quarkus (ordem dos campos e formato da data).
+- **Pendência:** o Quarkus 4 traz o OpenTelemetry 1.67.0, que corrige a CVE-2026-118259. A mitigação `quarkus.otel.propagators=baggage` (e o `OtelPropagatorsTest`) pode ser revertida num PR à parte.
+- **NÃO verificado aqui:** compilação e testes Java. O Maven Central está bloqueado nesta sessão, e as APIs do Jackson 3.1 e do Quarkus 4.0.1 foram conferidas no código-fonte delas no GitHub. Quem valida é o CI.

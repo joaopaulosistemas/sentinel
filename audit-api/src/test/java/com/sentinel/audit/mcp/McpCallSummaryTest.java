@@ -1,13 +1,14 @@
 package com.sentinel.audit.mcp;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class McpCallSummaryTest {
 
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final ObjectMapper JSON = JsonMappers.padrao();
 
     @Test
     void listaCamposSimplesEMascaraSegredos() throws Exception {

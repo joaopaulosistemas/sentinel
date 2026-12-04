@@ -1,11 +1,12 @@
 package com.sentinel.audit.integration;
 
+import com.sentinel.audit.config.JsonMappers;
 import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.resource.ApiContractCheck;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -31,14 +32,14 @@ class OpenApiContractIntegrationTest {
 
     private static JsonNode document() throws Exception {
         String body = given().get("/q/openapi?format=json").then().statusCode(200).extract().asString();
-        return new ObjectMapper().readTree(body);
+        return JsonMappers.padrao().readTree(body);
     }
 
     /** Guarda o documento do build em target/openapi, de onde o CI valida a estrutura e o publica como artefato. */
     private static void publicar(JsonNode doc) throws Exception {
         java.nio.file.Path destino = java.nio.file.Path.of("target", "openapi", "openapi.json");
         java.nio.file.Files.createDirectories(destino.getParent());
-        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(destino.toFile(), doc);
+        JsonMappers.padrao().writerWithDefaultPrettyPrinter().writeValue(destino.toFile(), doc);
     }
 
     private static Map<String, JsonNode> operations(JsonNode doc) {

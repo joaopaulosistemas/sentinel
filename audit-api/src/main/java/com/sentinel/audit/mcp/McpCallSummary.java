@@ -1,6 +1,6 @@
 package com.sentinel.audit.mcp;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -42,14 +42,14 @@ final class McpCallSummary {
             return "";
         }
         StringBuilder sb = new StringBuilder();
-        Iterator<Map.Entry<String, JsonNode>> it = arguments.fields();
+        Iterator<Map.Entry<String, JsonNode>> it = arguments.properties().iterator();
         while (it.hasNext()) {
             Map.Entry<String, JsonNode> e = it.next();
             JsonNode v = e.getValue();
-            if (v == null || v.isNull() || v.isContainerNode()) {
+            if (v == null || v.isNull() || v.isContainer()) {
                 continue;
             }
-            String text = SECRET.matcher(e.getKey()).find() ? "***" : v.asText().replaceAll("\\s+", " ").strip();
+            String text = SECRET.matcher(e.getKey()).find() ? "***" : v.asString("").replaceAll("\\s+", " ").strip();
             if (text.length() > MAX_VALUE) {
                 text = text.substring(0, MAX_VALUE) + "…";
             }

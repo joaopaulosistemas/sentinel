@@ -1,8 +1,9 @@
 package com.sentinel.audit.resource;
 
+import com.sentinel.audit.config.JsonMappers;
 import jakarta.annotation.security.PermitAll;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditedSystem;
 import com.sentinel.audit.service.WebhookService;
 import jakarta.inject.Inject;
@@ -40,7 +41,7 @@ import java.util.stream.Collectors;
 @Tag(name = "Webhooks", description = "Auditoria automática a cada push")
 public class WebhookResource {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
 
     @Inject
     WebhookService webhookService;

@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -25,7 +26,7 @@ final class SecretReportParser {
 
     private static final int SHORT_SHA_LENGTH = 8;
     private static final int FINGERPRINT_HEX_CHARS = 12;
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
     private static final Logger LOG = Logger.getLogger(SecretReportParser.class);
 
     private SecretReportParser() { }
@@ -44,10 +45,10 @@ final class SecretReportParser {
             String prefix = tool.toLowerCase(java.util.Locale.ROOT) + "-";
             Set<String> seen = new LinkedHashSet<>();
             for (JsonNode n : root) {
-                String rule = n.path("RuleID").asText("secret");
-                String file = ExternalTools.relativize(projectPath, n.path("File").asText(""));
-                String secretHash = shortHash(n.path("Secret").asText(n.path("Match").asText("")));
-                String commit = n.path("Commit").asText("");
+                String rule = n.path("RuleID").asString("secret");
+                String file = ExternalTools.relativize(projectPath, n.path("File").asString(""));
+                String secretHash = shortHash(n.path("Secret").asString(n.path("Match").asString("")));
+                String commit = n.path("Commit").asString("");
                 // mesmo segredo no mesmo arquivo em vários commits: um finding só (o mais recente vem primeiro)
                 if (!seen.add(rule + "\0" + file + "\0" + secretHash)) {
                     continue;
@@ -60,7 +61,7 @@ final class SecretReportParser {
                 f.setRuleId(prefix + rule);
                 f.setFilePath(file);
                 f.setLineNumber(n.path("StartLine").asInt(0));
-                String what = n.path("Description").asText(rule);
+                String what = n.path("Description").asString(rule);
                 f.setTitle("Segredo exposto: " + what);
                 f.setDescription("O " + tool + " detectou " + what + " em " + file
                         + (commit.isBlank() ? "" : " (commit " + commit.substring(0, Math.min(SHORT_SHA_LENGTH, commit.length())) + ")")

@@ -1,8 +1,8 @@
 package com.sentinel.audit.mcp;
 
 import jakarta.annotation.security.PermitAll;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditedSystem;
 import com.sentinel.audit.service.SystemCatalog;
 import jakarta.annotation.PostConstruct;
@@ -134,8 +134,8 @@ public class McpResource {
     /** A mensagem é o "initialize" do protocolo (o Claude Code conectando)? */
     static boolean isInitialize(ObjectMapper mapper, String body) {
         try {
-            return body != null && "initialize".equals(mapper.readTree(body).path("method").asText(""));
-        } catch (java.io.IOException e) {
+            return body != null && "initialize".equals(mapper.readTree(body).path("method").asString(""));
+        } catch (tools.jackson.core.JacksonException e) {
             return false;
         }
     }

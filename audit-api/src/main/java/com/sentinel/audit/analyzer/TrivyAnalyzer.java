@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -37,7 +38,7 @@ public class TrivyAnalyzer implements CodeAnalyzer {
 
     private static final Logger LOG = Logger.getLogger(TrivyAnalyzer.class);
     private static final String ANALYZER_NAME = "Trivy";
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
 
     @ConfigProperty(name = "sentinel.audit.trivy.enabled", defaultValue = "true")
     boolean enabled;
@@ -188,7 +189,7 @@ public class TrivyAnalyzer implements CodeAnalyzer {
                 return out;
             }
             for (JsonNode result : results) {
-                String target = ExternalTools.relativize(projectPath, result.path("Target").asText(""));
+                String target = ExternalTools.relativize(projectPath, result.path("Target").asString(""));
                 for (JsonNode v : result.path("Vulnerabilities")) {
                     out.add(vulnerability(v, target, auditRun));
                 }
@@ -204,39 +205,39 @@ public class TrivyAnalyzer implements CodeAnalyzer {
     }
 
     private Finding vulnerability(JsonNode v, String target, AuditRun run) {
-        String id = v.path("VulnerabilityID").asText("");
-        String pkg = v.path("PkgName").asText("?");
-        String installed = v.path("InstalledVersion").asText("?");
-        String fixed = v.path("FixedVersion").asText("");
-        String title = v.path("Title").asText("");
+        String id = v.path("VulnerabilityID").asString("");
+        String pkg = v.path("PkgName").asString("?");
+        String installed = v.path("InstalledVersion").asString("?");
+        String fixed = v.path("FixedVersion").asString("");
+        String title = v.path("Title").asString("");
 
         Finding f = base(run);
         f.setCategory(Category.DEPENDENCY);
-        f.setSeverity(severity(v.path("Severity").asText("")));
+        f.setSeverity(severity(v.path("Severity").asString("")));
         f.setRuleId(id);                       // identidade: CVE + arquivo (atualizar a versão não cria "novo")
         f.setCveId(id);
         f.setFilePath(target);
         f.setTitle(id + " em " + pkg + " " + installed + (title.isBlank() ? "" : " — " + title));
-        f.setDescription(v.path("Description").asText(title)
+        f.setDescription(v.path("Description").asString(title)
                 + (fixed.isBlank() ? " Ainda não há versão corrigida publicada."
                         : " Atualize " + pkg + " para " + fixed + " (versões corrigidas: " + fixed + ").")
-                + (v.path("PrimaryURL").asText("").isBlank() ? "" : " Detalhes: " + v.path("PrimaryURL").asText()));
+                + (v.path("PrimaryURL").asString("").isBlank() ? "" : " Detalhes: " + v.path("PrimaryURL").asString("")));
         return f;
     }
 
     private Finding misconfiguration(JsonNode m, String target, AuditRun run) {
-        String id = m.path("AVDID").asText(m.path("ID").asText("misconfig"));
-        String message = m.path("Message").asText(m.path("Title").asText(id));
+        String id = m.path("AVDID").asString(m.path("ID").asString("misconfig"));
+        String message = m.path("Message").asString(m.path("Title").asString(id));
 
         Finding f = base(run);
         f.setCategory(Category.SECURITY);
-        f.setSeverity(severity(m.path("Severity").asText("")));
+        f.setSeverity(severity(m.path("Severity").asString("")));
         f.setRuleId("trivy-" + id);
         f.setFilePath(target);
         f.setLineNumber(m.path("CauseMetadata").path("StartLine").asInt(0));
         f.setTitle(message);
-        String resolution = m.path("Resolution").asText("");
-        f.setDescription(m.path("Description").asText(message) + (resolution.isBlank() ? "" : " Como corrigir: " + resolution));
+        String resolution = m.path("Resolution").asString("");
+        f.setDescription(m.path("Description").asString(message) + (resolution.isBlank() ? "" : " Como corrigir: " + resolution));
         return f;
     }
 

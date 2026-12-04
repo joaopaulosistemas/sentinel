@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Finding;
 import com.sentinel.audit.model.Stack;
@@ -45,7 +46,7 @@ public class SemgrepAnalyzer implements CodeAnalyzer {
     private static final String ANALYZER_NAME = SastEngine.TOOL_NAME;
     private static final String DEFAULT_REGISTRY_CONFIG = "p/default";
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper = JsonMappers.padrao();
 
     /** Configs do Semgrep separadas por vírgula (caminhos ou p/...). Vazio = auto-detecção. */
     @ConfigProperty(name = "sentinel.audit.semgrep.config")
@@ -158,7 +159,7 @@ public class SemgrepAnalyzer implements CodeAnalyzer {
      */
     static String problemasNoJson(String json) {
         try {
-            JsonNode errors = new ObjectMapper().readTree(json).path("errors");
+            JsonNode errors = JsonMappers.padrao().readTree(json).path("errors");
             int graves = 0;
             int timeouts = 0;
             String primeiro = null;
@@ -194,15 +195,15 @@ public class SemgrepAnalyzer implements CodeAnalyzer {
     private enum ErrorKind { TIMEOUT, SEVERE, IGNORED }
 
     private static ErrorKind kindOf(JsonNode e) {
-        String type = e.path("type").asText("");
+        String type = e.path("type").asString("");
         if (type.toLowerCase(java.util.Locale.ROOT).contains("timeout")) {
             return ErrorKind.TIMEOUT;
         }
-        return "error".equalsIgnoreCase(e.path("level").asText("")) ? ErrorKind.SEVERE : ErrorKind.IGNORED;
+        return "error".equalsIgnoreCase(e.path("level").asString("")) ? ErrorKind.SEVERE : ErrorKind.IGNORED;
     }
 
     private static String firstMessage(JsonNode e) {
-        String message = e.path("message").asText(e.path("type").asText("")).replaceAll("\\s+", " ");
+        String message = e.path("message").asString(e.path("type").asString("")).replaceAll("\\s+", " ");
         return message.length() > FIRST_LINE_MAX_CHARS ? message.substring(0, FIRST_LINE_MAX_CHARS) + "…" : message;
     }
 

@@ -1,6 +1,6 @@
 package com.sentinel.audit.resource;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -28,10 +28,10 @@ public final class ApiContractCheck {
     /** "GET /api/v1/systems" -> a operação, em ordem estável. */
     public static Map<String, JsonNode> operations(JsonNode document) {
         Map<String, JsonNode> out = new TreeMap<>();
-        Iterator<Map.Entry<String, JsonNode>> paths = document.path("paths").fields();
+        Iterator<Map.Entry<String, JsonNode>> paths = document.path("paths").properties().iterator();
         while (paths.hasNext()) {
             Map.Entry<String, JsonNode> path = paths.next();
-            Iterator<Map.Entry<String, JsonNode>> items = path.getValue().fields();
+            Iterator<Map.Entry<String, JsonNode>> items = path.getValue().properties().iterator();
             while (items.hasNext()) {
                 Map.Entry<String, JsonNode> item = items.next();
                 if (VERBS.contains(item.getKey())) {
@@ -44,12 +44,12 @@ public final class ApiContractCheck {
 
     public static List<String> violations(JsonNode document) {
         List<String> found = new ArrayList<>();
-        Iterator<Map.Entry<String, JsonNode>> paths = document.path("paths").fields();
+        Iterator<Map.Entry<String, JsonNode>> paths = document.path("paths").properties().iterator();
         while (paths.hasNext()) {
             Map.Entry<String, JsonNode> path = paths.next();
             String pathName = path.getKey();
             checkParameters("path " + pathName, path.getValue().path("parameters"), found);
-            Iterator<Map.Entry<String, JsonNode>> items = path.getValue().fields();
+            Iterator<Map.Entry<String, JsonNode>> items = path.getValue().properties().iterator();
             while (items.hasNext()) {
                 Map.Entry<String, JsonNode> item = items.next();
                 if (VERBS.contains(item.getKey())) {
@@ -68,7 +68,7 @@ public final class ApiContractCheck {
         for (Map.Entry<String, JsonNode> route : operations(document).entrySet()) {
             JsonNode schema = route.getValue().path("requestBody").path("content").path(JSON).path("schema");
             JsonNode resolved = resolve(document, schema);
-            Iterator<Map.Entry<String, JsonNode>> properties = resolved.path("properties").fields();
+            Iterator<Map.Entry<String, JsonNode>> properties = resolved.path("properties").properties().iterator();
             while (properties.hasNext()) {
                 Map.Entry<String, JsonNode> property = properties.next();
                 if (blank(property.getValue().path("description")) && !property.getValue().has("$ref")) {
@@ -91,7 +91,7 @@ public final class ApiContractCheck {
     private static void checkResponseSchemas(JsonNode document, List<String> found) {
         java.util.Set<String> visited = new java.util.TreeSet<>();
         for (JsonNode op : operations(document).values()) {
-            Iterator<Map.Entry<String, JsonNode>> responses = op.path("responses").fields();
+            Iterator<Map.Entry<String, JsonNode>> responses = op.path("responses").properties().iterator();
             while (responses.hasNext()) {
                 Map.Entry<String, JsonNode> response = responses.next();
                 if (response.getKey().startsWith("2")) {
@@ -106,14 +106,14 @@ public final class ApiContractCheck {
         if (schema.isMissingNode() || schema.isNull()) {
             return;
         }
-        String ref = schema.path("$ref").asText("");
+        String ref = schema.path("$ref").asString("");
         if (!ref.isEmpty()) {
             if (visited.add(ref)) {
                 walk(document, resolve(document, schema), ref.substring(ref.lastIndexOf('/') + 1), visited, found);
             }
             return;
         }
-        Iterator<Map.Entry<String, JsonNode>> properties = schema.path("properties").fields();
+        Iterator<Map.Entry<String, JsonNode>> properties = schema.path("properties").properties().iterator();
         while (properties.hasNext()) {
             Map.Entry<String, JsonNode> property = properties.next();
             if (blank(property.getValue().path("description")) && !property.getValue().has("$ref")) {
@@ -129,18 +129,18 @@ public final class ApiContractCheck {
     }
 
     private static JsonNode resolve(JsonNode document, JsonNode schema) {
-        String ref = schema.path("$ref").asText("");
+        String ref = schema.path("$ref").asString("");
         return ref.startsWith("#/") ? document.at(ref.substring(1)) : schema;
     }
 
     /** Nenhum exemplo do documento pode parecer um token ou uma chave real. */
     private static void checkExamples(JsonNode node, String where, List<String> found) {
         if (node.isObject()) {
-            Iterator<Map.Entry<String, JsonNode>> it = node.fields();
+            Iterator<Map.Entry<String, JsonNode>> it = node.properties().iterator();
             while (it.hasNext()) {
                 Map.Entry<String, JsonNode> child = it.next();
-                if (child.getKey().equals("example") && child.getValue().isTextual()
-                        && SECRET_LOOKING.matcher(child.getValue().asText()).find()) {
+                if (child.getKey().equals("example") && child.getValue().isString()
+                        && SECRET_LOOKING.matcher(child.getValue().asString("")).find()) {
                     found.add(where + ": exemplo parece um segredo real");
                 }
                 checkExamples(child.getValue(), where + "/" + child.getKey(), found);
@@ -183,7 +183,7 @@ public final class ApiContractCheck {
     /** Toda resposta 2xx devolve conteúdo com tipo de mídia, menos 202 e 204 sem corpo; o JSON traz o esquema. */
     private static void checkSuccess(String route, JsonNode responses, List<String> found) {
         boolean anySuccess = false;
-        Iterator<Map.Entry<String, JsonNode>> it = responses.fields();
+        Iterator<Map.Entry<String, JsonNode>> it = responses.properties().iterator();
         while (it.hasNext()) {
             Map.Entry<String, JsonNode> response = it.next();
             String code = response.getKey();
@@ -214,18 +214,18 @@ public final class ApiContractCheck {
     private static void checkParameters(String where, JsonNode parameters, List<String> found) {
         for (JsonNode parameter : parameters) {
             if (blank(parameter.path("description"))) {
-                found.add(where + ": parâmetro " + parameter.path("name").asText("?") + " sem descrição");
+                found.add(where + ": parâmetro " + parameter.path("name").asString("?") + " sem descrição");
             }
         }
     }
 
     private static boolean isApiError(JsonNode response) {
         JsonNode ref = response.path("content").path(JSON).path("schema").path("$ref");
-        String name = ref.asText("");
+        String name = ref.asString("");
         return name.endsWith("/ApiError") || name.endsWith("/ApiKeyError");
     }
 
     private static boolean blank(JsonNode node) {
-        return !node.isTextual() || node.asText().isBlank();
+        return !node.isString() || node.asString("").isBlank();
     }
 }

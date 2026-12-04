@@ -1,7 +1,8 @@
 package com.sentinel.audit.analyzer.evidence;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sentinel.audit.config.JsonMappers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -20,7 +21,7 @@ final class PlanChecks {
     private static final double MIN_ESTIMATE_ROWS = 10_000;
 
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final ObjectMapper MAPPER = JsonMappers.padrao();
     static final double SLOW_MS = 1000;
     static final double REMOVED_ROWS = 100_000;
     static final double ESTIMATE_FACTOR = 100;
@@ -57,7 +58,7 @@ final class PlanChecks {
     private record Sink(String file, AuditRun run, List<Finding> out) { }
 
     private static void walk(JsonNode node, String file, AuditRun run, List<Finding> out) {
-        Node n = new Node(node, node.path("Node Type").asText(""), node.path("Relation Name").asText(""),
+        Node n = new Node(node, node.path("Node Type").asString(""), node.path("Relation Name").asString(""),
                 Math.max(1, node.path("Actual Loops").asDouble(1)));
         Sink sink = new Sink(file, run, out);
         sequentialScan(n, sink);
@@ -77,7 +78,7 @@ final class PlanChecks {
         AuditRun run = sink.run();
         List<Finding> out = sink.out();
         double removed = node.path("Rows Removed by Filter").asDouble(0) * n.loops();
-        String filter = node.path("Filter").asText("");
+        String filter = node.path("Filter").asString("");
 
         if (type.equals("Seq Scan") && removed >= REMOVED_ROWS) {
             out.add(Ev.finding(run, new Ev.Kind(Category.PERFORMANCE, removed >= HIGH_REMOVED_ROWS ? Severity.HIGH : Severity.MEDIUM, "evidencia-plano-varredura-sequencial"), new Ev.Where(file, 1, filter), "Varredura sequencial em " + relation + " descartou " + Ev.fmt(removed) + " linhas", "O plano lê a tabela " + relation + " inteira e joga fora " + Ev.fmt(removed) + " linhas pelo filtro ("
@@ -91,7 +92,7 @@ final class PlanChecks {
         String file = sink.file();
         AuditRun run = sink.run();
         List<Finding> out = sink.out();
-        String sortMethod = node.path("Sort Method").asText("");
+        String sortMethod = node.path("Sort Method").asString("");
         if (type.equals("Sort") && sortMethod.toLowerCase(java.util.Locale.ROOT).contains("external")) {
             out.add(Ev.finding(run, new Ev.Kind(Category.PERFORMANCE, Severity.MEDIUM, "evidencia-plano-ordenacao-em-disco"), new Ev.Where(file, 1, node.path("Sort Key").toString()), "Ordenação em disco (" + node.path("Sort Space Used").asLong(0) + " kB)", "A ordenação não coube em work_mem e usou disco (" + sortMethod + "). Um índice na ordem pedida, um "
                             + "LIMIT, ou mais work_mem para esta consulta evitam isso."));
@@ -104,7 +105,7 @@ final class PlanChecks {
         AuditRun run = sink.run();
         List<Finding> out = sink.out();
         if (node.path("Hash Batches").asInt(1) > 1) {
-            out.add(Ev.finding(run, new Ev.Kind(Category.PERFORMANCE, Severity.LOW, "evidencia-plano-hash-em-disco"), new Ev.Where(file, 1, null), "Junção por hash dividida em " + node.path("Hash Batches").asInt() + " lotes", "A tabela hash não coube em work_mem e foi dividida em lotes, gravando em disco. Reduza as linhas "
+            out.add(Ev.finding(run, new Ev.Kind(Category.PERFORMANCE, Severity.LOW, "evidencia-plano-hash-em-disco"), new Ev.Where(file, 1, null), "Junção por hash dividida em " + node.path("Hash Batches").asInt(0) + " lotes", "A tabela hash não coube em work_mem e foi dividida em lotes, gravando em disco. Reduza as linhas "
                             + "que entram na junção ou aumente work_mem."));
         }
     }

@@ -1,6 +1,6 @@
 package com.sentinel.audit.analyzer;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
@@ -30,27 +30,27 @@ final class SemgrepMapper {
         finding.setAuditRun(auditRun);
         finding.setToolSource(TOOL);
 
-        String checkId = result.path("check_id").asText("");
+        String checkId = result.path("check_id").asString("");
         finding.setRuleId(checkId);
-        finding.setFilePath(relativize(projectPath, result.path("path").asText("")));
+        finding.setFilePath(relativize(projectPath, result.path("path").asString("")));
         finding.setLineNumber(result.path("start").path("line").asInt(0));
 
         JsonNode extra = result.path("extra");
-        String message = extra.path("message").asText(checkId);
+        String message = extra.path("message").asString(checkId);
         finding.setTitle(message.length() > TITLE_MAX_CHARS ? message.substring(0, TITLE_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : message);
         finding.setDescription(message);
 
         // Sem login, o Semgrep devolve "requires login" no lugar do trecho de código.
-        String codeSnippet = extra.path("lines").asText("");
+        String codeSnippet = extra.path("lines").asString("");
         if (!codeSnippet.isBlank() && !"requires login".equalsIgnoreCase(codeSnippet.strip())) {
             finding.setCodeSnippet(codeSnippet);
         }
 
         JsonNode metadata = extra.path("metadata");
         finding.setCveId(extractCwe(metadata.path("cwe")));
-        finding.setSeverity(mapSeverity(extra.path("severity").asText("WARNING")));
-        finding.setCategory(mapCategory(checkId, metadata.path("category").asText("")));
-        if (isShadowStatus(metadata.path("status").asText(""))) {
+        finding.setSeverity(mapSeverity(extra.path("severity").asString("WARNING")));
+        finding.setCategory(mapCategory(checkId, metadata.path("category").asString("")));
+        if (isShadowStatus(metadata.path("status").asString(""))) {
             finding.setShadow(true);                  // regra em rascunho/experimental: aparece, mas não pesa no score
         }
 
@@ -66,9 +66,9 @@ final class SemgrepMapper {
     static String extractCwe(JsonNode cwe) {
         String raw = "";
         if (cwe.isArray() && !cwe.isEmpty()) {
-            raw = cwe.get(0).asText("");
-        } else if (cwe.isTextual()) {
-            raw = cwe.asText("");
+            raw = cwe.get(0).asString("");
+        } else if (cwe.isString()) {
+            raw = cwe.asString("");
         }
         Matcher m = CWE_PATTERN.matcher(raw);
         return m.find() ? m.group().toUpperCase(Locale.ROOT) : null;
