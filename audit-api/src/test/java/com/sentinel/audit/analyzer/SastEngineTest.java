@@ -68,6 +68,19 @@ class SastEngineTest {
     }
 
     @Test
+    void opengrepSegueOTaintEntreMetodosDoMesmoArquivo(@TempDir Path dir) {
+        // sem --taint-intrafile o Opengrep trata new Test().doSomething(param) como caixa-preta: o valor constante
+        // que o método devolve sai contaminado e vira falso positivo de injeção
+        assertEquals(List.of("--taint-intrafile"), new SastEngine.Engine(dir, true).analysisFlags());
+    }
+
+    @Test
+    void semgrepNaoRecebeTaintIntrafile(@TempDir Path dir) {
+        // o Semgrep CE não tem essa opção (só o motor pago, com outro nome) e sairia com código 2 sem rodar regra
+        assertEquals(List.of(), new SastEngine.Engine(dir, false).analysisFlags());
+    }
+
+    @Test
     void ambienteDoProcessoForcaUtf8ESemTelemetria() {
         Map<String, String> env = new HashMap<>();
         SastEngine.prepare(env);
