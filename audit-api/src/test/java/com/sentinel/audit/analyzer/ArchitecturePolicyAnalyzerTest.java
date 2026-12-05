@@ -101,6 +101,68 @@ class ArchitecturePolicyAnalyzerTest {
     }
 
     @Test
+    void importCuringaDePacoteDeOutraCamadaTambemEhJulgado() throws IOException {
+        // "import app.repository.*;" importa o pacote inteiro: a camada vem do pacote, não de "app/repository.java"
+        Path proj = project(
+                "src/main/java/app/resource/PedidoResource.java",
+                "package app.resource;\n\nimport app.service.*;\nimport app.repository.*;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/app/resource/ClienteResource.java",
+                "package app.resource;\nimport static app.repository.Consultas.*;\n@RolesAllowed(\"x\") class ClienteResource {}\n",
+                "README.md", "x", "docs/a.md", "x");
+
+        List<Finding> fs = analyze(proj, policy(POLICY));
+
+        assertEquals(List.of(
+                "sentinel-arch-layer-resource-repository@src/main/java/app/resource/ClienteResource.java:2",
+                "sentinel-arch-layer-resource-repository@src/main/java/app/resource/PedidoResource.java:4"), rules(fs));
+        assertEquals("import app.repository.*;", fs.stream()
+                .filter(f -> f.getFilePath().endsWith("PedidoResource.java")).findFirst().orElseThrow().getCodeSnippet());
+        assertEquals("import static app.repository.Consultas.*;", fs.stream()
+                .filter(f -> f.getFilePath().endsWith("ClienteResource.java")).findFirst().orElseThrow().getCodeSnippet());
+    }
+
+    @Test
+    void achadosSaemNaOrdemDoCaminhoENaoNaDaListagemDoDisco() throws IOException {
+        // a ordem em que o sistema de arquivos lista as pastas varia de máquina para máquina (ext4 ordena por hash);
+        // o relatório e o corte em MAX_FINDINGS precisam sair iguais em qualquer uma: ordem do caminho relativo
+        List<String> nomes = List.of("Zeta", "Pedido", "Alfa", "Mu", "Beta", "Omega", "Cliente", "Delta", "Kappa", "Gama");
+        String[] arquivos = new String[nomes.size() * 2 + 4];
+        int i = 0;
+        for (String n : nomes) {
+            arquivos[i++] = "src/main/java/app/resource/" + n + "Resource.java";
+            arquivos[i++] = "package app.resource;\nimport app.repository.*;\n@RolesAllowed(\"x\") class " + n + "Resource {}\n";
+        }
+        arquivos[i++] = "README.md";
+        arquivos[i++] = "x";
+        arquivos[i++] = "docs/a.md";
+        arquivos[i] = "x";
+
+        List<String> naOrdemDoRelatorio = analyze(project(arquivos), policy(POLICY)).stream().map(Finding::getFilePath).toList();
+
+        assertEquals(nomes.size(), naOrdemDoRelatorio.size(), naOrdemDoRelatorio.toString());
+        assertEquals(naOrdemDoRelatorio.stream().sorted().toList(), naOrdemDoRelatorio);
+    }
+
+    @Test
+    void importCuringaSoCaiNaCamadaPeloPacoteQueImporta() throws IOException {
+        // por caminho e por pacote: só o pacote importado conta; nome parecido, pacote de fora e mesma camada não reportam
+        String soPorPacote = POLICY.replace("paths: [\"**/repository/**\"], packages:", "paths: [\"nada/**\"], packages:");
+        assertFalse(soPorPacote.equals(POLICY), "a política só por pacote precisa diferir da original");
+        Path proj = project(
+                "src/main/java/app/resource/PedidoResource.java",
+                "package app.resource;\nimport app.repositoryutil.*;\nimport java.util.*;\nimport app.resource.dto.*;\nimport app.service.*;\n"
+                        + "// import app.repository.*;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/app/resource/ClienteResource.java",
+                "package app.resource;\nimport app.repository.*;\n@RolesAllowed(\"x\") class ClienteResource {}\n",
+                "README.md", "x", "docs/a.md", "x");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/app/resource/ClienteResource.java:2"),
+                rules(analyze(proj, policy(POLICY))));
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/app/resource/ClienteResource.java:2"),
+                rules(analyze(proj, policy(soPorPacote))), "a camada também casa só pelo padrão de pacote");
+    }
+
+    @Test
     void camadaDoArquivoTambemVemDoPacoteDeclarado() throws IOException {
         // o arquivo está fora de qualquer pasta de camada, mas declara o pacote do repositório; importa o resource
         Path proj = project("outro/Solto.java", "package app.repository.impl;\nimport app.resource.X;\nclass Solto {}\n",

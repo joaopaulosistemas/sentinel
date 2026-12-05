@@ -25,6 +25,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -55,7 +56,10 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
     private static final int MAX_FILES = 20_000;
     private static final int MAX_FINDINGS = 500;
 
-    private static final Pattern JAVA_IMPORT = Pattern.compile("^\\s*import\\s+(?:static\\s+)?([\\w.]+?)(?:\\.\\*)?\\s*;");
+    /** Grupo 1: {@code static} (se houver); grupo 2: nome importado; grupo 3: {@code .*} do import curinga (se houver). */
+    private static final Pattern JAVA_IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w.]+?)(\\.\\*)?\\s*;");
+    /** Membro fictício do pacote de um import curinga: {@code app.repository.*} é julgado como {@code app.repository.X}. */
+    private static final String WILDCARD_MEMBER = ".X";
     private static final Pattern TS_IMPORT = Pattern.compile(
             "(?:\\b(?:import|export)\\s+(?:type\\s+)?(?:[^'\"\\n;]*?\\s+from\\s+)?|\\brequire\\(\\s*|\\bimport\\(\\s*)['\"]([^'\"\\n]+)['\"]");
     private static final Pattern PACKAGE_DECL = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
@@ -167,7 +171,12 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
         if (java) {
             Matcher m = JAVA_IMPORT.matcher(line);
             if (m.find()) {
-                targets.add(layerOfJavaImport(m.group(1), c));
+                String fqn = m.group(2);
+                boolean packageWildcard = m.group(3) != null && m.group(1) == null;
+                // "import a.b.*;" traz os tipos do pacote a.b (ou os aninhados da classe a.b): primeiro como pacote,
+                // senão como classe. "import static a.b.C.*;" traz os membros da classe a.b.C.
+                String layer = packageWildcard ? layerOfJavaImport(fqn + WILDCARD_MEMBER, c) : null;
+                targets.add(layer != null ? layer : layerOfJavaImport(fqn, c));
             }
         } else {
             Matcher m = TS_IMPORT.matcher(line);
@@ -335,6 +344,9 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
                 return FileVisitResult.CONTINUE;
             }
         });
+        // walkFileTree segue a listagem do disco (no ext4, ordem de hash): sem ordenar, o relatório e o corte em
+        // MAX_FINDINGS mudariam de uma máquina para outra. Ordem do caminho relativo, com '/' em qualquer sistema.
+        files.sort(Comparator.comparing(f -> rel(root, f)));
         return files;
     }
 
