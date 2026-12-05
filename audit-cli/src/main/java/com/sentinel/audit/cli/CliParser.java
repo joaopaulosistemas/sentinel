@@ -15,7 +15,9 @@ final class CliParser {
           + "       [--sarif <arquivo>] [--junit <arquivo>] [--json <arquivo>] [--repo <url> (informativo)]\n"
           + "       [--base-ref <branch-base>  audita só o que mudou em relação a ele (modo PR)]\n"
           + "       [--pr-comment <arquivo.md>  grava o resumo em Markdown para comentar no PR]\n"
-          + "       [--allow-incomplete  aceita auditoria em que algum analisador falhou (padrão: sai com código 4)]";
+          + "       [--allow-incomplete  aceita auditoria em que algum analisador falhou (padrão: sai com código 4)]\n"
+          + "       [--severity-exit-codes  reprovação por achado sai com 10 LOW, 11 MEDIUM, 12 HIGH, 13 CRITICAL (padrão: 1)]\n"
+          + "Códigos de saída: 0 aprovado, 1 gate reprovado, 2 erro/falha, 3 tempo esgotado, 4 incompleto, 10-13 por severidade.";
 
 
     private CliParser() {
@@ -30,8 +32,8 @@ final class CliParser {
         int i = 0;
         while (i < args.length) {
             String flag = args[i];
-            if (flag.equals("--allow-incomplete")) {
-                result.allowIncomplete = true;
+            if (BOOLEAN_FLAGS.containsKey(flag)) {
+                BOOLEAN_FLAGS.get(flag).accept(result);
                 i++;   // opção sem valor: avança só um argumento
                 continue;
             }
@@ -65,6 +67,11 @@ final class CliParser {
         }
         return result;
     }
+
+    /** Opções sem valor (liga/desliga). */
+    private static final Map<String, java.util.function.Consumer<AuditCli.CliArgs>> BOOLEAN_FLAGS = Map.of(
+            "--allow-incomplete", a -> a.allowIncomplete = true,
+            "--severity-exit-codes", a -> a.severityExitCodes = true);
 
     /** Como cada opção grava seu valor nos argumentos. */
     private static final Map<String, BiConsumer<AuditCli.CliArgs, String>> FLAGS = Map.ofEntries(

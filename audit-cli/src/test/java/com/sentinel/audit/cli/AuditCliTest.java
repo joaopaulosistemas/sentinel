@@ -164,6 +164,56 @@ class AuditCliTest {
     }
 
     @Test
+    void severityExitCodesDizASeveridadeMaisGraveQueReprovou() {
+        findingsJson = "[{\"severity\":\"MEDIUM\"},{\"severity\":\"HIGH\"},{\"severity\":\"CRITICAL\",\"shadow\":true}]";
+        assertEquals(1, run("--fail-on", "MEDIUM"));                                   // sem a opção: 1, como sempre
+        assertEquals(12, run("--fail-on", "MEDIUM", "--severity-exit-codes"));         // o CRITICAL em sombra não conta
+        assertEquals(12, run("--fail-on", "HIGH", "--severity-exit-codes"));
+        assertEquals(0, run("--fail-on", "CRITICAL", "--severity-exit-codes"));
+
+        findingsJson = "[{\"severity\":\"LOW\"}]";
+        assertEquals(10, run("--fail-on", "LOW", "--severity-exit-codes"));
+    }
+
+    @Test
+    void severityExitCodesUsaOsNovosEPrevaleceSobreANota() {
+        diffJson = "{\"hasBaseline\":true,\"baseAuditId\":4,\"newFindings\":[{\"severity\":\"CRITICAL\"}],\"persistingCount\":1}";
+        assertEquals(13, run("--fail-on-new", "HIGH", "--severity-exit-codes"));
+        assertEquals(13, run("--fail-on-new", "HIGH", "--fail-on", "HIGH", "--severity-exit-codes"));   // a pior das duas
+        assertEquals(13, run("--fail-on-new", "HIGH", "--fail-below", "90", "--severity-exit-codes"));
+
+        diffJson = "{\"hasBaseline\":true,\"baseAuditId\":4,\"newFindings\":[],\"persistingCount\":1}";
+        assertEquals(1, run("--fail-on-new", "HIGH", "--fail-below", "90", "--severity-exit-codes"));   // só a nota reprovou
+        assertEquals(0, run("--fail-on-new", "HIGH", "--severity-exit-codes"));
+    }
+
+    @Test
+    void comentarioDoPrTerminaComOVereditoDoGate() throws Exception {
+        Path md = tmp.resolve("pr.md");
+        assertEquals(12, run("--fail-on", "HIGH", "--severity-exit-codes", "--pr-comment", md.toString()));
+        String texto = Files.readString(md);
+        assertTrue(texto.contains("| HIGH |"), texto);                                  // a tabela continua lá
+        assertTrue(texto.contains("**Resultado do gate:** ❌ reprovado: o achado mais grave é HIGH (código de saída 12)"), texto);
+        assertTrue(texto.contains("o mais grave é HIGH"), texto);
+
+        assertEquals(0, run("--pr-comment", md.toString()));
+        texto = Files.readString(md);
+        assertTrue(texto.contains("✅ aprovado (código de saída 0)"), texto);
+        assertEquals(1, texto.split("Resultado do gate", -1).length - 1, "o arquivo é reescrito a cada execução");
+    }
+
+    @Test
+    void comentarioDoPrMostraIncompleto() throws Exception {
+        auditJson = auditJson.replace("\"status\":\"COMPLETED\"",
+                "\"status\":\"COMPLETED\",\"incomplete\":true,\"incompleteReasons\":[\"trivy: falhou\"]");
+        Path md = tmp.resolve("pr.md");
+        assertEquals(4, run("--pr-comment", md.toString(), "--severity-exit-codes"));
+        String texto = Files.readString(md);
+        assertTrue(texto.contains("(código de saída 4)"), texto);
+        assertTrue(texto.contains("- trivy: falhou"), texto);
+    }
+
+    @Test
     void auditoriaFailedRetornaDois() {
         auditJson = "{\"id\":5,\"status\":\"FAILED\",\"errorMessage\":\"IllegalStateException: git clone falhou\"}";
         assertEquals(2, run());
