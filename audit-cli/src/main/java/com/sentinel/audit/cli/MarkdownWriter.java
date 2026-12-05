@@ -48,6 +48,26 @@ final class MarkdownWriter {
         return md.toString();
     }
 
+    /**
+     * Rodapé com o veredito do gate (anexado ao comentário depois das verificações).
+     * Os motivos podem trazer texto do servidor ou do repositório auditado: passam pelo mesmo escape das células.
+     */
+    static String verdict(int exitCode, List<String> reasons) {
+        StringBuilder md = new StringBuilder("\n---\n**Resultado do gate:** ");
+        md.append(exitCode == ExitCodes.OK ? "✅ " : "❌ ").append(ExitCodes.describe(exitCode))
+          .append(" (código de saída ").append(exitCode).append(")\n");
+        int shown = 0;
+        for (String reason : reasons) {
+            if (shown == MAX_ROWS) {
+                md.append("- … e mais ").append(reasons.size() - MAX_ROWS).append(" motivo(s) no log.\n");
+                break;
+            }
+            md.append("- ").append(cell(reason)).append('\n');
+            shown++;
+        }
+        return md.toString();
+    }
+
     /** Contagem de críticos e altos e a tabela dos primeiros achados. */
     private static void appendTable(StringBuilder md, List<JsonNode> active) {
         long crit = active.stream().filter(f -> AuditCli.severityRank(f.path("severity").asText("")) >= AuditCli.RANK_CRITICAL).count();
