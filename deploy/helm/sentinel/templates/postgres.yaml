@@ -12,9 +12,16 @@ spec:
     metadata:
       labels: { app: {{ .Release.Name }}-postgres }
     spec:
+      {{- with .Values.database.podSecurityContext }}
+      securityContext: {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: postgres
-          image: docker.io/postgres:16-alpine
+          image: {{ include "sentinel.image" (dict "image" (.Values.database.image | default "docker.io/postgres:16-alpine") "digest" .Values.database.imageDigest "campo" "database.image") | quote }}
+          imagePullPolicy: {{ .Values.database.imagePullPolicy | default "IfNotPresent" }}
+          {{- with .Values.database.securityContext }}
+          securityContext: {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: 5432
           env:
@@ -24,6 +31,18 @@ spec:
             - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
           readinessProbe:
             exec: { command: ["pg_isready", "-U", {{ .Values.database.user | quote }}, "-d", "sentinel_audit"] }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", {{ .Values.database.user | quote }}, "-d", "sentinel_audit"] }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          {{- with .Values.database.resources }}
+          resources: {{- toYaml . | nindent 12 }}
+          {{- end }}
           volumeMounts:
             - { name: data, mountPath: /var/lib/postgresql/data }
   volumeClaimTemplates:
