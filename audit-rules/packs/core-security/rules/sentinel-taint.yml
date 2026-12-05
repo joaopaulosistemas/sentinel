@@ -124,6 +124,44 @@ rules:
               - pattern: $F.toPath().startsWith(...)
               - pattern: $F.getCanonicalPath().startsWith(...)
           - focus-metavariable: $F
+      # Path normalizado e conferido contra a base (`if (!alvo.startsWith(base)) throw ...`); String.startsWith não conta
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: (java.nio.file.Path $F).startsWith(...)
+              - pattern: (Path $F).startsWith(...)
+          - focus-metavariable: $F
+      # validação por lista permitida ou por regex que interrompe o fluxo (throw/return) quando falha (L-002)
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+              - pattern: |
+                  if (!$X.matches($RE)) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches($RE)) { ... return; }
+              - pattern: |
+                  if (!$X.matches($RE)) { ... return $R; }
+              - pattern: if (!$X.matches($RE)) throw $E;
+              - pattern: if (!$X.matches($RE)) return;
+              - pattern: if (!$X.matches($RE)) return $R;
+          - focus-metavariable: $X
+      # valor lido do mapa por uma chave literal que só recebeu um literal: é constante, não dado do cliente (L-002)
+      - patterns:
+          - pattern-either:
+              - pattern: (String) $MAPA.get("$K")
+              - pattern: $MAPA.get("$K")
+          - pattern-inside: |
+              $MAPA.put("$K", "$V");
+              ...
     message: >
       Possível Path Traversal (CWE-22): um dado da requisição (parâmetro, cabeçalho ou cookie) forma o caminho de um arquivo.
       Use só o nome do arquivo (`getFileName()`), normalize e confira que o caminho final continua dentro do diretório permitido.
@@ -213,13 +251,56 @@ rules:
               - pattern: $REQ.getSession(...).putValue($K, $V)
               - pattern: (HttpSession $S).setAttribute($K, $V)
               - pattern: (HttpSession $S).putValue($K, $V)
+              - pattern: (javax.servlet.http.HttpSession $S).setAttribute($K, $V)
+              - pattern: (javax.servlet.http.HttpSession $S).putValue($K, $V)
+              - pattern: (jakarta.servlet.http.HttpSession $S).setAttribute($K, $V)
           - focus-metavariable: [$K, $V]
+    # o valor que entra num mapa continua sendo dado do cliente quando sai dele (map.put / map.get)
+    pattern-propagators:
+      - pattern: $M.put($K, $X)
+        from: $X
+        to: $M
     pattern-sanitizers:
+      # escapar HTML (encodeForHTML, htmlEscape...) não valida o dado: só a conversão para tipo numérico/lógico conta (L-002)
       - patterns:
-          - pattern: $ENC.$F(...)
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean|java\.util\.UUID|UUID)$
           - metavariable-regex:
               metavariable: $F
-              regex: ^(encodeFor(HTML|HTMLAttribute|JavaScript|CSS|URL|XML)|forHtml|escapeHtml4?|htmlEscape|valueOf|parseInt|parseLong)$
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean)|fromString)$
+      # validação por lista permitida ou por regex que interrompe o fluxo (throw/return) quando falha (L-002)
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+              - pattern: |
+                  if (!$X.matches($RE)) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches($RE)) { ... return; }
+              - pattern: |
+                  if (!$X.matches($RE)) { ... return $R; }
+              - pattern: if (!$X.matches($RE)) throw $E;
+              - pattern: if (!$X.matches($RE)) return;
+              - pattern: if (!$X.matches($RE)) return $R;
+          - focus-metavariable: $X
+      # valor lido do mapa por uma chave literal que só recebeu um literal: é constante, não dado do cliente (L-002)
+      - patterns:
+          - pattern-either:
+              - pattern: (String) $MAPA.get("$K")
+              - pattern: $MAPA.get("$K")
+          - pattern-inside: |
+              $MAPA.put("$K", "$V");
+              ...
     message: >
       Violação de fronteira de confiança (CWE-501): um dado não validado da requisição é colocado na sessão.
       Valide (lista permitida, tipo e tamanho) antes de guardar na sessão, e nunca use dado do cliente como chave do atributo.
