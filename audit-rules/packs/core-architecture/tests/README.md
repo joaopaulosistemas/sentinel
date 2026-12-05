@@ -11,3 +11,8 @@ Cada pasta aqui é um **projeto mínimo** auditado sozinho, com o pacote como ú
 
 Os projetos precisam de `README.md` e `.gitignore` (arquivos obrigatórios do pacote), exceto `arquivos-obrigatorios-ausentes`.
 Pastas `test/` e `tests/` não são auditadas, por isso estes casos não geram achado na auto-auditoria do Sentinel.
+
+Na CI, o `ArchitecturePackCasesTest` (`audit-api/src/test/java/com/sentinel/audit/analyzer/`) roda estes casos no
+`mvn verify`: um teste por pasta, em todo pacote com `architecture.yml` e `tests/` (sem `rules/`). Ele também exige que
+cada regra que aparece nos achados receba a remediação do próprio pacote. Para rodar só ele:
+`mvn -pl audit-api test -Dtest=ArchitecturePackCasesTest`.
