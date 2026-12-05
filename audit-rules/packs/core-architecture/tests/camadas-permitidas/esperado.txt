@@ -1,0 +1,2 @@
+# Dependências no sentido resource -> service -> repository -> model: nenhum achado.
+# O teste em src/test fica fora (pastas de teste não são auditadas).
