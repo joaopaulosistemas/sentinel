@@ -7,10 +7,10 @@ import com.sentinel.audit.dto.SuppressRequest;
 import com.sentinel.audit.dto.TrendPoint;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.AuditedSystem;
-import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
 import com.sentinel.audit.model.FindingStatus;
 import com.sentinel.audit.model.FindingSuppression;
+import com.sentinel.audit.model.Severity;
 import com.sentinel.audit.repository.AuditRunRepository;
 import com.sentinel.audit.repository.FindingRepository;
 import com.sentinel.audit.repository.FindingSuppressionRepository;
@@ -77,7 +77,7 @@ public class FindingLifecycleService {
         if (previous == null) {
             return new Baseline(null, Set.of(), suppressed);
         }
-        return new Baseline(previous.getId(), fingerprintsOf(findingRepository.findByAuditRunId(previous.getId())), suppressed);
+        return new Baseline(previous.getId(), NewCodeGate.fingerprints(findingRepository.findByAuditRunId(previous.getId())), suppressed);
     }
 
     /**
@@ -100,25 +100,16 @@ public class FindingLifecycleService {
             String base = Fingerprints.compute(f);
             int ordinal = occurrences.merge(base, 1, Integer::sum) - 1;
             f.setFingerprint(Fingerprints.withOrdinal(base, ordinal));
-            f.setIsNew(baseline.baseAuditId() == null ? null : !existedBefore(f, baseline));
+            f.setIsNew(baseline.baseAuditId() == null ? null : !NewCodeGate.existedBefore(f, baseline.previousFingerprints()));
             if (baseline.suppressedFingerprints().contains(f.getFingerprint())) {
                 f.setStatus(FindingStatus.SUPPRESSED);
             }
         }
     }
 
-    /** Já estava na auditoria anterior? Dependências também são reconhecidas pela identidade do formato antigo. */
-    private static boolean existedBefore(Finding f, Baseline baseline) {
-        return baseline.previousFingerprints().contains(f.getFingerprint())
-                || (f.getCategory() == Category.DEPENDENCY
-                        && baseline.previousFingerprints().contains(Fingerprints.legacyDependency(f)));
-    }
-
     /** Findings que contam para o score (tudo menos os suprimidos). */
     public static List<Finding> active(List<Finding> findings) {
-        return findings.stream()
-                .filter(f -> f.getStatus() != FindingStatus.SUPPRESSED && !Boolean.TRUE.equals(f.getShadow()))
-                .toList();
+        return findings.stream().filter(NewCodeGate::isActive).toList();
     }
 
     // ------------------------------------------------------------------ supressão
@@ -224,16 +215,34 @@ public class FindingLifecycleService {
             return new AuditDiffResponse(auditId, null, false, overall, null, null, List.of(), List.of(), 0);
         }
         List<Finding> current = active(findingRepository.findByAuditRunId(auditId));
-        List<Finding> previous = active(findingRepository.findByAuditRunId(base.getId()));
-        Set<String> currentFps = fingerprintsOf(current);
-        Set<String> previousFps = fingerprintsOf(previous);
+        List<Finding> baseFindings = findingRepository.findByAuditRunId(base.getId());
+        List<Finding> previous = active(baseFindings);
 
-        List<FindingResponse> added = responsesNotIn(current, previousFps);
-        List<FindingResponse> resolved = responsesNotIn(previous, currentFps);
+        // Novo = ausente de toda a base (mesmo critério do isNew e do gate); suprimido ou rascunho lá continua legado.
+        List<FindingResponse> added = NewCodeGate.separate(current, NewCodeGate.fingerprints(baseFindings))
+                .newFindings().stream().map(FindingMapper::toResponse).toList();
+        List<FindingResponse> resolved = responsesNotIn(previous, NewCodeGate.fingerprints(current));
         int persisting = current.size() - added.size();
         Double baseOverall = overallOf(base);
         Double delta = overall == null || baseOverall == null ? null : Math.round((overall - baseOverall) * 100.0) / 100.0;
         return new AuditDiffResponse(auditId, base.getId(), true, overall, baseOverall, delta, added, resolved, persisting);
+    }
+
+    /**
+     * Quality gate por código novo: reprova só pelos achados ativos que apareceram desde a auditoria base (a mesma da
+     * comparação) com severidade igual ou acima de {@code threshold}; os legados nunca reprovam.
+     *
+     * @param threshold severidade mínima que reprova; {@code null} usa {@link NewCodeGate#DEFAULT_THRESHOLD}
+     */
+    @Transactional
+    public NewCodeGate.Verdict newCodeGate(Long auditId, Severity threshold) {
+        AuditRun run = auditRunRepository.findById(auditId);
+        if (run == null) {
+            throw new ResourceNotFoundException("Auditoria não encontrada: " + auditId);
+        }
+        AuditRun base = previousFor(run, auditId);
+        Set<String> baseFingerprints = base == null ? null : NewCodeGate.fingerprints(findingRepository.findByAuditRunId(base.getId()));
+        return NewCodeGate.evaluate(findingRepository.findByAuditRunId(auditId), baseFingerprints, threshold);
     }
 
     private static Double overallOf(AuditRun run) {
@@ -275,14 +284,6 @@ public class FindingLifecycleService {
 
     /** Fingerprint gravado, ou calculado na hora para auditorias antigas (anteriores a este recurso). */
     private static String fingerprintOf(Finding f) {
-        return f.getFingerprint() != null ? f.getFingerprint() : Fingerprints.compute(f);
-    }
-
-    private static Set<String> fingerprintsOf(List<Finding> findings) {
-        Set<String> set = new HashSet<>();
-        for (Finding f : findings) {
-            set.add(fingerprintOf(f));
-        }
-        return set;
+        return NewCodeGate.fingerprintOf(f);
     }
 }

@@ -130,6 +130,30 @@ class ReportWritersTest {
     }
 
     @Test
+    void vereditoDoGateNoRodapeDoComentario() {
+        String aprovado = MarkdownWriter.verdict(0, java.util.List.of());
+        assertTrue(aprovado.contains("**Resultado do gate:** ✅ aprovado (código de saída 0)"), aprovado);
+
+        String reprovado = MarkdownWriter.verdict(12, java.util.List.of("2 finding(s) com severidade HIGH ou maior"));
+        assertTrue(reprovado.contains("❌ reprovado: o achado mais grave é HIGH (código de saída 12)"), reprovado);
+        assertTrue(reprovado.contains("- 2 finding(s) com severidade HIGH ou maior"), reprovado);
+    }
+
+    @Test
+    void vereditoEscapaMotivosVindosDeForaELimitaALista() {
+        String md = MarkdownWriter.verdict(4, java.util.List.of("trivy: <script>x</script> @time [a](b)"));
+        assertFalse(md.contains("<script>"), md);
+        assertFalse(md.contains("@time"), md);
+        assertFalse(md.contains("[a](b)"), md);
+
+        java.util.List<String> muitos = java.util.stream.IntStream.range(0, 30).mapToObj(i -> "motivo " + i).toList();
+        String longo = MarkdownWriter.verdict(1, muitos);
+        assertTrue(longo.contains("motivo 24"), longo);
+        assertFalse(longo.contains("motivo 25"), longo);
+        assertTrue(longo.contains("e mais 5 motivo(s) no log"), longo);
+    }
+
+    @Test
     void baseRefEPrCommentSaoLidosNaLinhaDeComando() {
         AuditCli.CliArgs a = AuditCli.parse(new String[]{"--system-id", "1", "--base-ref", "main", "--pr-comment", "pr.md"});
         assertEquals("main", a.baseRef);

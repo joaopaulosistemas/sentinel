@@ -11,7 +11,9 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -27,29 +29,32 @@ import java.util.Map;
  *     --fail-below 70 \
  *     --fail-on-new HIGH \
  *     --fail-on-score-drop 0 \
- *     --sarif resultado.sarif --junit resultado.xml
+ *     --sarif resultado.sarif --junit resultado.xml \
+ *     --severity-exit-codes
  * </pre>
  *
  * <p>{@code --api-key} é a chave da API do Audit Tool (também lida de {@code AUDIT_API_KEY}),
  * e não o token do Git. O repositório é o cadastrado no sistema ({@code --repo} é apenas informativo).
  *
- * <p>Códigos de saída:
+ * <p>Códigos de saída (contrato completo em {@link ExitCodes}):
  * <ul>
  *   <li>{@code 0} — Auditoria concluída com sucesso (score >= threshold ou threshold não definido)</li>
- *   <li>{@code 1} — Score abaixo de {@code --fail-below}, ou findings que violam {@code --fail-on} /
- *       {@code --fail-on-new}</li>
+ *   <li>{@code 1} — Score abaixo de {@code --fail-below}, queda da nota, meta ISO, ou findings que violam
+ *       {@code --fail-on} / {@code --fail-on-new} (sem {@code --severity-exit-codes})</li>
  *   <li>{@code 2} — Auditoria falhou ou foi cancelada (status FAILED/CANCELLED) ou erro de comunicação</li>
  *   <li>{@code 3} — Timeout aguardando conclusão da auditoria</li>
+ *   <li>{@code 4} — Resultado incompleto sem {@code --allow-incomplete}</li>
+ *   <li>{@code 10..13} — Com {@code --severity-exit-codes}: reprovado por achado; o código diz a severidade
+ *       mais grave que reprovou (10 LOW, 11 MEDIUM, 12 HIGH, 13 CRITICAL). Prevalece sobre o código 1.</li>
  * </ul>
  */
 @SuppressWarnings("PMD.SystemPrintln") // a saída do CLI É o produto: o resultado vai para o terminal e para o log do CI
 public class AuditCli {
 
     private static final int CONNECT_TIMEOUT_SECONDS = 30;
-    private static final int EXIT_TIMEOUT = 3;
-    private static final int EXIT_INCOMPLETE = 4;
     private static final int HTTP_OK = 200;
     private static final int HTTP_ACCEPTED = 202;
+    private static final int HTTP_NOT_FOUND = 404;
     static final int RANK_CRITICAL = 5;
     static final int RANK_HIGH = 4;
     private static final int RANK_MEDIUM = 3;
@@ -88,8 +93,8 @@ public class AuditCli {
      * Executa o fluxo completo: cria auditoria → polling → imprime resumo → retorna exit code.
      *
      * @param args argumentos parseados
-     * @return exit code (0 = sucesso, 1 = abaixo do threshold, 2 = falha, 3 = timeout,
-     *         4 = resultado incompleto: algum analisador falhou e não foi usado {@code --allow-incomplete})
+     * @return exit code conforme {@link ExitCodes} (0 = sucesso, 1 = gate reprovado, 2 = falha, 3 = timeout,
+     *         4 = resultado incompleto, 10..13 = reprovado por achado com {@code --severity-exit-codes})
      */
     public int run(CliArgs args) {
         try {
@@ -103,7 +108,7 @@ public class AuditCli {
 
             if (finalResult == null) {
                 System.err.println("Timeout: auditoria não concluída em " + MAX_WAIT_MINUTES + " minutos.");
-                return EXIT_TIMEOUT;
+                return ExitCodes.TIMEOUT;
             }
             Integer abnormalExit = exitForAbnormalEnd(finalResult);
             if (abnormalExit != null) {
@@ -115,7 +120,7 @@ public class AuditCli {
 
         } catch (Exception e) {
             System.err.println("Erro ao executar auditoria: " + e.getMessage());
-            return 2;
+            return ExitCodes.ERROR;
         }
     }
 
@@ -128,27 +133,66 @@ public class AuditCli {
         }
 
         // Todas as verificações rodam (cada uma explica sua falha); basta uma para reprovar.
-        boolean failed = failedBelowScore(args, finalResult);
-        failed |= failedOnFindings(args, findings);
-        failed |= failedOnNewFindings(args, auditRunId);
-        failed |= failedOnScoreDrop(args, auditRunId);
-        failed |= failedBelowIso(args, auditRunId);
+        List<String> reasons = new ArrayList<>();
+        boolean failed = failedBelowScore(args, finalResult, reasons);
+        String worst = ExitCodes.worse(failedOnFindings(args, findings, reasons),
+                failedOnNewFindings(args, auditRunId, reasons));
+        failed |= worst != null;
+        failed |= failedOnScoreDrop(args, auditRunId, reasons);
+        failed |= failedBelowIso(args, auditRunId, reasons);
+
+        int code = exitCode(args, failed, worst, finalResult);
+        if (code == ExitCodes.INCOMPLETE) {
+            reportIncomplete(finalResult, reasons);
+        } else if (code == ExitCodes.OK) {
+            System.out.println("\nAuditoria concluída com sucesso.");
+        }
+        appendVerdictToComment(args, code, reasons);
+        return code;
+    }
+
+    /**
+     * Decide o código de saída: com {@code --severity-exit-codes}, a reprovação por achado diz a severidade
+     * mais grave (e prevalece sobre o código 1); sem a opção, toda reprovação é 1. Incompleto só conta se nada reprovou.
+     */
+    static int exitCode(CliArgs args, boolean failed, String worstSeverity, JsonNode finalResult) {
+        if (args.severityExitCodes && worstSeverity != null) {
+            return ExitCodes.forSeverity(worstSeverity);
+        }
         if (failed) {
-            return 1;
+            return ExitCodes.GATE_FAILED;
         }
         if (!args.allowIncomplete && finalResult.path("incomplete").asBoolean(false)) {
-            reportIncomplete(finalResult);
-            return EXIT_INCOMPLETE;
+            return ExitCodes.INCOMPLETE;
         }
+        return ExitCodes.OK;
+    }
 
-        System.out.println("\nAuditoria concluída com sucesso.");
-        return 0;
+    /** O comentário do PR termina com o veredito do gate, para quem lê o PR não precisar abrir o log. */
+    private static void appendVerdictToComment(CliArgs args, int code, List<String> reasons) throws Exception {
+        if (args.prCommentFile == null) {
+            return;
+        }
+        Path path = Path.of(args.prCommentFile).toAbsolutePath();
+        if (Files.exists(path)) {
+            Files.writeString(path, MarkdownWriter.verdict(code, reasons), StandardCharsets.UTF_8,
+                    java.nio.file.StandardOpenOption.APPEND);
+        }
+    }
+
+    /** Registra o motivo da reprovação: vai para o log (stderr) e para o comentário do PR. */
+    private static void fail(List<String> reasons, String message) {
+        System.err.println("\nFALHA: " + message);
+        reasons.add(message);
     }
 
     /** A nota de uma auditoria incompleta pode estar otimista: por padrão ela não passa no gate. */
-    private static void reportIncomplete(JsonNode finalResult) {
-        System.err.println("\nFALHA: resultado INCOMPLETO; a nota pode estar mais alta do que a realidade.");
-        finalResult.path("incompleteReasons").forEach(r -> System.err.println("  - " + r.asText()));
+    private static void reportIncomplete(JsonNode finalResult, List<String> reasons) {
+        fail(reasons, "resultado INCOMPLETO; a nota pode estar mais alta do que a realidade.");
+        finalResult.path("incompleteReasons").forEach(r -> {
+            System.err.println("  - " + r.asText());
+            reasons.add(r.asText());
+        });
         System.err.println("Corrija os analisadores ou use --allow-incomplete para aceitar.");
     }
 
@@ -166,12 +210,12 @@ public class AuditCli {
         String status = finalResult.path("status").asText();
         if ("CANCELLED".equals(status)) {
             System.err.println("Auditoria CANCELADA antes de terminar.");
-            return 2;
+            return ExitCodes.ERROR;
         }
         if ("FAILED".equals(status)) {
             String reason = finalResult.path("errorMessage").asText("");
             System.err.println("Auditoria FALHOU." + (reason.isBlank() ? "" : " Motivo: " + reason));
-            return 2;
+            return ExitCodes.ERROR;
         }
         return null;
     }
@@ -182,51 +226,86 @@ public class AuditCli {
                 || args.prCommentFile != null;
     }
 
-    private static boolean failedBelowScore(CliArgs args, JsonNode finalResult) {
+    private static boolean failedBelowScore(CliArgs args, JsonNode finalResult, List<String> reasons) {
         if (args.failBelow == null) {
             return false;
         }
         double overall = finalResult.path("riskScore").path("overall").asDouble(-1);
         if (overall >= 0 && overall < args.failBelow) {
-            System.err.printf("%nFALHA: score %.2f está abaixo do threshold %.2f%n", overall, args.failBelow);
+            fail(reasons, String.format("score %.2f está abaixo do threshold %.2f", overall, args.failBelow));
             return true;
         }
         return false;
     }
 
-    private static boolean failedOnFindings(CliArgs args, JsonNode findings) {
+    /** {@code --fail-on}: devolve a severidade mais grave que reprovou, ou {@code null}. */
+    private static String failedOnFindings(CliArgs args, JsonNode findings, List<String> reasons) {
         if (args.failOn == null) {
-            return false;
+            return null;
         }
         long count = countAtLeast(findings, args.failOn);
         if (count > 0) {
-            System.err.printf("%nFALHA: %d finding(s) com severidade %s ou maior (--fail-on %s)%n",
-                    count, args.failOn, args.failOn);
-            return true;
+            String worst = ExitCodes.worstAtLeast(findings, args.failOn);
+            fail(reasons, String.format("%d finding(s) com severidade %s ou maior (--fail-on %s); o mais grave é %s",
+                    count, args.failOn, args.failOn, worst));
+            return worst;
         }
-        return false;
+        return null;
     }
 
-    private boolean failedOnNewFindings(CliArgs args, long auditRunId) throws Exception {
+    /**
+     * {@code --fail-on-new}: devolve a severidade mais grave entre os achados novos que reprovaram, ou {@code null}.
+     * Usa o veredito do servidor ({@code GET /audits/{id}/new-code-gate}), para o CI e a tela dizerem a mesma coisa;
+     * com servidor antigo, sem a rota (HTTP 404), recai na comparação ({@code /diff}) e decide aqui, como antes.
+     */
+    private String failedOnNewFindings(CliArgs args, long auditRunId, List<String> reasons) throws Exception {
         if (args.failOnNew == null) {
-            return false;
+            return null;
         }
+        JsonNode gate = fetchJsonOrNull(args, "/api/v1/audits/" + auditRunId + "/new-code-gate?threshold="
+                + java.net.URLEncoder.encode(args.failOnNew, StandardCharsets.UTF_8));
+        return gate == null ? failedOnNewFindingsByDiff(args, auditRunId, reasons) : failedOnServerGate(args, gate, reasons);
+    }
+
+    /** O veredito do gate de código novo calculado pelo servidor: reprova só se ele reprovou. */
+    static String failedOnServerGate(CliArgs args, JsonNode gate, List<String> reasons) {
+        String result = gate.path("result").asText("");
+        if ("SEM_BASE".equals(result)) {
+            System.out.println("\n--fail-on-new ignorado: primeira auditoria desta branch (sem base de comparação).");
+            return null;
+        }
+        if (!"REPROVADO".equals(result)) {
+            return null;
+        }
+        JsonNode blocking = gate.path("blocking");
+        String threshold = gate.path("threshold").asText(args.failOnNew);
+        String worst = ExitCodes.worstAtLeast(blocking, threshold);
+        fail(reasons, String.format("%d finding(s) NOVO(S) com severidade %s ou maior (gate de código novo: %d novo(s), %d legado(s)); o mais grave é %s",
+                blocking.size(), threshold, gate.path("newCount").asInt(), gate.path("legacyCount").asInt(), worst));
+        // Reprovado sem achado legível (resposta inesperada): reprova assim mesmo, pelo pedido.
+        return worst != null ? worst : threshold;
+    }
+
+    /** Servidor antigo, sem a rota do gate: decide pela comparação com a auditoria anterior. */
+    private String failedOnNewFindingsByDiff(CliArgs args, long auditRunId, List<String> reasons) throws Exception {
         JsonNode diff = fetchJson(args, "/api/v1/audits/" + auditRunId + "/diff");
         if (!diff.path("hasBaseline").asBoolean(false)) {
             System.out.println("\n--fail-on-new ignorado: primeira auditoria desta branch (sem base de comparação).");
-            return false;
+            return null;
         }
-        long count = countAtLeast(diff.path("newFindings"), args.failOnNew);
+        JsonNode newFindings = diff.path("newFindings");
+        long count = countAtLeast(newFindings, args.failOnNew);
         if (count > 0) {
-            System.err.printf("%nFALHA: %d finding(s) NOVO(S) com severidade %s ou maior desde a auditoria #%d%n",
-                    count, args.failOnNew, diff.path("baseAuditId").asLong());
-            return true;
+            String worst = ExitCodes.worstAtLeast(newFindings, args.failOnNew);
+            fail(reasons, String.format("%d finding(s) NOVO(S) com severidade %s ou maior desde a auditoria #%d; o mais grave é %s",
+                    count, args.failOnNew, diff.path("baseAuditId").asLong(), worst));
+            return worst;
         }
-        return false;
+        return null;
     }
 
     /** Metas por característica da ISO/IEC 25010: reprova se alguma nota ficou abaixo da meta pedida. */
-    private boolean failedBelowIso(CliArgs args, long auditRunId) throws Exception {
+    private boolean failedBelowIso(CliArgs args, long auditRunId, List<String> reasons) throws Exception {
         if (args.failBelowIso == null || args.failBelowIso.isBlank()) {
             return false;
         }
@@ -236,8 +315,8 @@ public class AuditCli {
         boolean failed = false;
         for (JsonNode c : iso.path("caracteristicas")) {
             if (c.path("atingiu").isBoolean() && !c.path("atingiu").asBoolean()) {
-                System.err.printf("%nFALHA: %s (ISO/IEC 25010) com nota %.1f, abaixo da meta %.1f (--fail-below-iso)%n",
-                        c.path("nome").asText(c.path("id").asText()), c.path("nota").asDouble(), c.path("meta").asDouble());
+                fail(reasons, String.format("%s (ISO/IEC 25010) com nota %.1f, abaixo da meta %.1f (--fail-below-iso)",
+                        c.path("nome").asText(c.path("id").asText()), c.path("nota").asDouble(), c.path("meta").asDouble()));
                 failed = true;
             }
         }
@@ -245,7 +324,7 @@ public class AuditCli {
     }
 
     /** Catraca da nota: reprova se ela caiu mais que o permitido em relação à auditoria anterior. */
-    private boolean failedOnScoreDrop(CliArgs args, long auditRunId) throws Exception {
+    private boolean failedOnScoreDrop(CliArgs args, long auditRunId, List<String> reasons) throws Exception {
         if (args.failOnScoreDrop == null) {
             return false;
         }
@@ -257,8 +336,8 @@ public class AuditCli {
         }
         double drop = -delta.asDouble();
         if (drop > args.failOnScoreDrop) {
-            System.err.printf("%nFALHA: a nota caiu %.2f ponto(s) desde a auditoria #%d (permitido: %.2f)%n",
-                    drop, diff.path("baseAuditId").asLong(), args.failOnScoreDrop);
+            fail(reasons, String.format("a nota caiu %.2f ponto(s) desde a auditoria #%d (permitido: %.2f)",
+                    drop, diff.path("baseAuditId").asLong(), args.failOnScoreDrop));
             return true;
         }
         return false;
@@ -268,6 +347,20 @@ public class AuditCli {
         HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(args.apiUrl + path)).GET();
         addAuth(builder, args.token);
         HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != HTTP_OK) {
+            throw new IllegalStateException("Falha ao consultar " + path + " (HTTP " + response.statusCode() + ")");
+        }
+        return objectMapper.readTree(response.body());
+    }
+
+    /** Como {@link #fetchJson}, mas devolve {@code null} quando a rota não existe (HTTP 404: servidor antigo). */
+    private JsonNode fetchJsonOrNull(CliArgs args, String path) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(args.apiUrl + path)).GET();
+        addAuth(builder, args.token);
+        HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == HTTP_NOT_FOUND) {
+            return null;
+        }
         if (response.statusCode() != HTTP_OK) {
             throw new IllegalStateException("Falha ao consultar " + path + " (HTTP " + response.statusCode() + ")");
         }
@@ -308,16 +401,17 @@ public class AuditCli {
         long count = 0;
         if (findings != null) {
             for (JsonNode f : findings) {
-                // modo sombra e suprimidos não derrubam o pipeline (também não pesam no score)
-                if (f.path("shadow").asBoolean(false) || "SUPPRESSED".equals(f.path("status").asText(""))) {
-                    continue;
-                }
-                if (severityRank(f.path("severity").asText("")) >= min) {
+                if (counts(f) && severityRank(f.path("severity").asText("")) >= min) {
                     count++;
                 }
             }
         }
         return count;
+    }
+
+    /** Modo sombra e suprimidos não derrubam o pipeline (também não pesam no score). */
+    static boolean counts(JsonNode finding) {
+        return !finding.path("shadow").asBoolean(false) && !"SUPPRESSED".equals(finding.path("status").asText(""));
     }
 
     static int severityRank(String severity) {
@@ -450,7 +544,7 @@ public class AuditCli {
         } catch (IllegalArgumentException e) {
             System.err.println(e.getMessage());
             System.err.println(CliParser.USAGE);
-            System.exit(2);
+            System.exit(ExitCodes.ERROR);
             return null; // inalcançável
         }
     }
@@ -481,5 +575,6 @@ public class AuditCli {
         String baseRef;
         String prCommentFile;
         boolean allowIncomplete;
+        boolean severityExitCodes;
     }
 }
