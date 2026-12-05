@@ -432,7 +432,7 @@ class ArchitecturePolicyAnalyzerTest {
         List<Finding> fs = analyze(proj, policy(MODULES));
 
         assertEquals(1, fs.size(), rules(fs).toString());
-        assertEquals("sentinel-arch-module-cycle", fs.get(0).getRuleId());
+        assertEquals("sentinel-arch-module-cycle-modulos", fs.get(0).getRuleId());
         assertEquals(Severity.HIGH, fs.get(0).getSeverity());
         assertTrue(fs.get(0).getDescription().contains("cliente") && fs.get(0).getDescription().contains("pedido"));
         assertFalse(fs.get(0).getDescription().contains("relatorio"));
@@ -447,7 +447,7 @@ class ArchitecturePolicyAnalyzerTest {
 
         List<Finding> fs = analyze(proj, policy(MODULES));
 
-        assertEquals(List.of("sentinel-arch-module-internal@src/com/acme/pedido/P.java:2"), rules(fs));
+        assertEquals(List.of("sentinel-arch-module-internal-modulos@src/com/acme/pedido/P.java:2"), rules(fs));
         assertEquals("import com.acme.cliente.internal.Repo;", fs.get(0).getCodeSnippet());
     }
 
@@ -580,7 +580,7 @@ class ArchitecturePolicyAnalyzerTest {
 
         List<String> ids = ruleIds(analyze(proj, AuditPolicy.defaults(List.of(pack))));
 
-        assertEquals(List.of("sentinel-arch-module-cycle", "sentinel-arch-module-internal"), ids);
+        assertEquals(List.of("sentinel-arch-module-cycle-modulos", "sentinel-arch-module-internal-modulos"), ids);
     }
 
     private static final String TS_MODULES = """
@@ -599,9 +599,9 @@ class ArchitecturePolicyAnalyzerTest {
         List<Finding> fs = analyze(proj, policy(TS_MODULES));
 
         assertEquals(List.of(
-                "sentinel-arch-module-cross@src/features/carrinho/ui/Carrinho.tsx:1",
-                "sentinel-arch-module-cross@src/features/login/ui/Login.tsx:1",
-                "sentinel-arch-module-cycle@src/features/carrinho/ui/Carrinho.tsx:1"), rules(fs).stream().filter(x -> !x.contains("internal")).toList());
+                "sentinel-arch-module-cross-fatias@src/features/carrinho/ui/Carrinho.tsx:1",
+                "sentinel-arch-module-cross-fatias@src/features/login/ui/Login.tsx:1",
+                "sentinel-arch-module-cycle-fatias@src/features/carrinho/ui/Carrinho.tsx:1"), rules(fs).stream().filter(x -> !x.contains("internal")).toList());
     }
 
     @Test
@@ -627,7 +627,7 @@ class ArchitecturePolicyAnalyzerTest {
                 "src/features/login/index.ts", "import { c } from '@/features/carrinho';\nexport const l = 1;\n",
                 "src/features/carrinho/index.ts", "export const c = 1;\n");
 
-        assertEquals(List.of("sentinel-arch-module-cross"), ruleIds(analyze(proj, builtin("arq-frontend-fsd"))));
+        assertEquals(List.of("sentinel-arch-module-cross-fatias-features"), ruleIds(analyze(proj, builtin("arq-frontend-fsd"))));
     }
 
     @Test
@@ -642,7 +642,7 @@ class ArchitecturePolicyAnalyzerTest {
         List<String> ids = ruleIds(analyze(proj, builtin("arq-angular-nx")));
 
         assertEquals(List.of("sentinel-arch-conv-componente-standalone", "sentinel-arch-conv-ui-sem-acesso-a-dados",
-                "sentinel-arch-layer-nx-ui-nx-feature", "sentinel-arch-layer-nx-util-nx-app", "sentinel-arch-module-cycle"), ids);
+                "sentinel-arch-layer-nx-ui-nx-feature", "sentinel-arch-layer-nx-util-nx-app", "sentinel-arch-module-cycle-escopos"), ids);
     }
 
     @Test
@@ -664,6 +664,47 @@ class ArchitecturePolicyAnalyzerTest {
                 "package app.application.domain.service;\nimport jakarta.transaction.Transactional;\n@Transactional\nclass SendMoneyService {}\n");
 
         assertEquals(List.of(), rules(analyze(proj, builtin("arq-hexagonal"))));
+    }
+
+    /** Resumo da orientação que o catálogo global (todos os pacotes embutidos) dá a cada achado. */
+    private static List<String> orientacoes(List<Finding> fs) {
+        com.sentinel.audit.pack.TestPacks.registry();
+        return fs.stream().map(f -> {
+            com.sentinel.audit.pack.RemediationDto r = com.sentinel.audit.pack.RemediationCatalog.forFinding(f);
+            return f.getRuleId() + " => " + (r == null ? null : r.summary());
+        }).toList();
+    }
+
+    @Test
+    void achadosDeModuloRecebemAOrientacaoDoProprioPacoteComTodosOsPacotesCarregados() throws IOException {
+        // Antes, o ciclo do Nx e o do monólito tinham o mesmo id e a mesma chave: valia a orientação do último pacote
+        // carregado (Spring Modulith para o Nx) e a orientação Java de 'internal' caía nas fatias do FSD.
+        Path nx = project(
+                "libs/loja/feature-carrinho/src/c.ts", "import { x } from '@org/estoque/feature-itens';\n",
+                "libs/estoque/feature-itens/src/d.ts", "import { y } from '@org/loja/feature-carrinho';\n");
+        assertEquals(List.of("sentinel-arch-module-cycle-escopos"), ruleIds(analyze(nx, builtin("arq-angular-nx"))));
+        String cicloNx = orientacoes(analyze(nx, builtin("arq-angular-nx"))).get(0);
+        assertTrue(cicloNx.contains("escopo") && !cicloNx.contains("evento em vez de chamar o outro módulo"), cicloNx);
+
+        Path java = project(
+                "a/A.java", "package com.example.a;\nimport com.example.b.internal.X;\nclass A {}\n",
+                "b/B.java", "package com.example.b;\nimport com.example.a.api.Y;\nclass B {}\n");
+        List<String> mono = orientacoes(analyze(java, AuditPolicy.defaults(List.of(
+                PackLoader.load(com.sentinel.audit.pack.TestPacks.builtinRoot().resolve("arq-monolito-modular")))))).stream().sorted().toList();
+        assertEquals(2, mono.size(), mono.toString());
+        assertTrue(mono.get(0).startsWith("sentinel-arch-module-cycle-modulos => Quebre o ciclo: publique um evento"), mono.toString());
+        assertTrue(mono.get(1).startsWith("sentinel-arch-module-internal-modulos => Use só a API pública do módulo (pacote api/spi/event"), mono.toString());
+
+        Path fsd = project(
+                "src/features/login/index.ts", "import { C } from '@/features/carrinho/ui/Carrinho';\nexport const l = 1;\n",
+                "src/features/carrinho/index.ts", "export const c = 1;\n");
+        List<Finding> fs = analyze(fsd, builtin("arq-frontend-fsd")).stream()
+                .filter(f -> f.getRuleId().startsWith("sentinel-arch-module-")).toList();
+        assertEquals(List.of("sentinel-arch-module-cross-fatias-features", "sentinel-arch-module-internal-fatias-features"), ruleIds(fs));
+        for (String o : orientacoes(fs)) {
+            assertTrue(o.contains("Feature-Sliced") || o.contains("index.ts"), o);
+            assertFalse(o.contains("api/spi/event"), "orientação Java do monólito caiu na fatia do FSD: " + o);
+        }
     }
 
     @Test

@@ -1,11 +1,14 @@
-- key: "sentinel-arch-module-cycle"
+# O id do achado de módulo termina com o id da regra em architecture.yml ("modulos"): as chaves são só deste pacote e
+# não caem sobre o ciclo entre escopos do Nx nem sobre as fatias do Feature-Sliced Design (o catálogo de remediação é
+# global). Se você renomear o id da regra, renomeie também as chaves.
+- key: "sentinel-arch-module-cycle-modulos"
   summary: "Quebre o ciclo: publique um evento em vez de chamar o outro módulo, mova o código comum para um módulo base, ou crie uma interface no módulo dono e implemente-a no outro."
   before: "// pedido -> cliente e cliente -> pedido"
   after: "// pedido publica PedidoCriado; cliente escuta o evento (só cliente -> pedido.event)"
   refs:
     - "https://docs.spring.io/spring-modulith/reference/verification.html"
 
-- key: "sentinel-arch-module-internal"
+- key: "sentinel-arch-module-internal-modulos"
   summary: "Use só a API pública do módulo (pacote api/spi/event ou a classe da raiz). Se falta algo, exponha na API em vez de importar o interior."
   before: "import com.example.cliente.internal.ClienteRepository;"
   after: "import com.example.cliente.api.ClienteApi;"
