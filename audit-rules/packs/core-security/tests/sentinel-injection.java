@@ -187,6 +187,106 @@ class PropagacaoEmColecoes {
     }
 }
 
+// exec com ambiente, ProcessBuilder.command(...) e ProcessBuilder.environment(): só em receptor Runtime/ProcessBuilder.
+class CmdiExecAmbienteECommand {
+    interface Comando {
+        void exec(String linha);
+        Comando command(String nome);
+    }
+
+    void execTextoComAmbiente(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String bar = request.getParameter("e");
+        String[] argsEnv = {bar};
+        Runtime r = Runtime.getRuntime();
+        // ruleid: sentinel-command-injection-requisicao
+        r.exec("/bin/ls", argsEnv, new java.io.File("/tmp"));
+    }
+
+    void execAmbienteConstante(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String[] argsEnv = {"Foo=bar"};
+        Runtime r = Runtime.getRuntime();
+        // ok: sentinel-command-injection-requisicao
+        r.exec("/bin/ls", argsEnv);
+    }
+
+    void commandComLista(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String bar = request.getHeader("X-Cmd");
+        java.util.List<String> argList = new java.util.ArrayList<String>();
+        argList.add("sh");
+        argList.add("-c");
+        argList.add("echo " + bar);
+        ProcessBuilder pb = new ProcessBuilder();
+        // ruleid: sentinel-command-injection-requisicao
+        pb.command(argList);
+        pb.start();
+    }
+
+    void commandComVetor(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String bar = request.getParameter("c");
+        String[] args = {"sh", "-c", "echo " + bar};
+        ProcessBuilder pb = new ProcessBuilder();
+        // ruleid: sentinel-command-injection-requisicao
+        pb.command(args);
+    }
+
+    void ambienteDoProcessBuilder(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String bar = request.getParameter("lib");
+        ProcessBuilder pb = new ProcessBuilder("/usr/bin/relatorio");
+        // ruleid: sentinel-command-injection-requisicao
+        pb.environment().put("LD_PRELOAD", bar);
+        java.util.Map<String, String> env = pb.environment();
+        // ruleid: sentinel-command-injection-requisicao
+        env.put("PATH", bar);
+        // ok: sentinel-command-injection-requisicao
+        env.put("LANG", "C.UTF-8");
+        pb.start();
+    }
+
+    void receptorQueNaoEProcesso(javax.servlet.http.HttpServletRequest request, Comando cli) throws Exception {
+        String bar = request.getParameter("c");
+        // ok: sentinel-command-injection-requisicao
+        cli.exec(bar);
+        // ok: sentinel-command-injection-requisicao
+        cli.command(bar);
+        java.util.Map<String, String> filtros = new java.util.HashMap<String, String>();
+        // ok: sentinel-command-injection-requisicao
+        filtros.put("nome", bar);
+    }
+
+    void mapaLidoPelaChaveConstante(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        java.util.HashMap<String, Object> map = new java.util.HashMap<String, Object>();
+        map.put("keyA", "a_Value");
+        map.put("keyB", param);
+        String bar = (String) map.get("keyA");
+        String[] env = {bar};
+        // ok: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(new String[] {"/bin/ls"}, env);
+    }
+
+    void mapaLidoPelaChaveDoUsuario(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        java.util.HashMap<String, Object> map = new java.util.HashMap<String, Object>();
+        map.put("keyA", "a_Value");
+        map.put("keyB", param);
+        String bar = (String) map.get("keyB");
+        String[] env = {bar};
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(new String[] {"/bin/ls"}, env);
+    }
+
+    void mapaChaveConstanteSobrescrita(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        java.util.HashMap<String, Object> map = new java.util.HashMap<String, Object>();
+        map.put("keyA", "a_Value");
+        map.put("keyA", param);
+        String bar = (String) map.get("keyA");
+        String[] env = {bar};
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(new String[] {"/bin/ls"}, env);
+    }
+}
+
 class InjecaoComShellEmVariavel {
 
     void shellPorSistemaOperacional(String comando, boolean windows) throws Exception {
