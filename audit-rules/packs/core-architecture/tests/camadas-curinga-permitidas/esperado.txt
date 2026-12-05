@@ -1,0 +1,1 @@
+# Imports curinga no sentido permitido, de pacote com nome parecido ou de fora das camadas: nenhum achado.
