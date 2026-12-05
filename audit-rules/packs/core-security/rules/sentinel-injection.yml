@@ -133,18 +133,51 @@ rules:
       - pattern: $M.put($K, $X)
         from: $X
         to: $M
+    # Só receptor Runtime/ProcessBuilder: exec(...) e command(...) também existem em CLIs, executores e serviços de domínio.
     pattern-sinks:
       - patterns:
           - pattern-either:
-              - pattern: $R.exec($CMD, ...)
+              - pattern: Runtime.getRuntime().exec($CMD, ...)
+              - pattern: (Runtime $R).exec($CMD, ...)
+              - pattern: (java.lang.Runtime $R).exec($CMD, ...)
               - pattern: new ProcessBuilder($CMD, ...)
-              - pattern: $PB.command($CMD, ...)
+              - pattern: new java.lang.ProcessBuilder($CMD, ...)
+              # ProcessBuilder criado vazio e preenchido depois: pb.command(lista) / pb.command(vetor)
+              - pattern: (ProcessBuilder $PB).command($CMD, ...)
+              - pattern: (java.lang.ProcessBuilder $PB).command($CMD, ...)
+              - pattern: new ProcessBuilder(...).command($CMD, ...)
           - focus-metavariable: $CMD
-      # variáveis de ambiente do processo (LD_PRELOAD, PATH...) também executam código do atacante
+      # variáveis de ambiente do processo (LD_PRELOAD, PATH...) também executam código do atacante:
+      # exec(cmd, env[, dir]) e o mapa devolvido por ProcessBuilder.environment()
       - patterns:
-          - pattern: $R.exec($CMD, $ENV, ...)
+          - pattern-either:
+              - pattern: Runtime.getRuntime().exec($CMD, $ENV, ...)
+              - pattern: (Runtime $R).exec($CMD, $ENV, ...)
+              - pattern: (java.lang.Runtime $R).exec($CMD, $ENV, ...)
+          - focus-metavariable: $ENV
+      - patterns:
+          - pattern-either:
+              - pattern: (ProcessBuilder $PB).environment().put($K, $ENV)
+              - pattern: (java.lang.ProcessBuilder $PB).environment().put($K, $ENV)
+              - patterns:
+                  - pattern-inside: |
+                      $E = (ProcessBuilder $PB).environment();
+                      ...
+                  - pattern: $E.put($K, $ENV)
           - focus-metavariable: $ENV
     pattern-sanitizers:
+      # Leitura de um mapa pela mesma chave constante em que só se guardou texto constante: o valor é constante,
+      # mesmo que outra chave do mapa guarde dado da requisição (o propagador de map.put marca o mapa inteiro).
+      - patterns:
+          - pattern-inside: |
+              $MAP.put("$CHAVE", "$VALOR");
+              ...
+          - pattern-not-inside: |
+              $MAP.put("$CHAVE", "$VALOR");
+              ...
+              $MAP.put("$CHAVE", $OUTRO);
+              ...
+          - pattern: $MAP.get("$CHAVE")
       - patterns:
           - pattern: $ENC.$F(...)
           - metavariable-regex:
