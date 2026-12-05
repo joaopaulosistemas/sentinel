@@ -7,6 +7,7 @@ import com.sentinel.audit.model.Category;
 import com.sentinel.audit.model.Finding;
 import com.sentinel.audit.model.Severity;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -51,6 +52,21 @@ class SemgrepAnalyzerTest {
         assertEquals(Severity.MEDIUM, god.getSeverity());
         assertEquals(Category.QUALITY, god.getCategory());
         assertEquals("class Big {", god.getCodeSnippet());
+    }
+
+    @Test
+    void comandoDoOpengrepLigaOTaintEntreMetodosDoMesmoArquivo(@TempDir Path projeto) {
+        List<String> cmd = SemgrepAnalyzer.buildCommand(
+                new SastEngine.Engine(Path.of("/opt/opengrep"), true), projeto, List.of("/regras"));
+        assertTrue(cmd.contains("--taint-intrafile"), cmd.toString());
+        assertEquals(projeto.toString(), cmd.get(cmd.size() - 1), "a pasta analisada continua sendo o último argumento");
+    }
+
+    @Test
+    void comandoDoSemgrepNaoRecebeTaintIntrafile(@TempDir Path projeto) {
+        List<String> cmd = SemgrepAnalyzer.buildCommand(
+                new SastEngine.Engine(Path.of("/usr/bin/semgrep"), false), projeto, List.of("/regras"));
+        assertFalse(cmd.contains("--taint-intrafile"), cmd.toString());
     }
 
     @Test

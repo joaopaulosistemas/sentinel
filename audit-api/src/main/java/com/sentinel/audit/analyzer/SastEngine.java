@@ -17,6 +17,10 @@ import java.util.Optional;
  * arquivos de regra com a codificação do ambiente (sem {@code LC_ALL} em UTF-8 ele falha nas regras com acento).
  * Este ponto único concentra essas diferenças para o analisador, o laboratório de regras e os testes.
  * <p>
+ * O Opengrep roda com {@value #TAINT_INTRAFILE}: as regras de taint seguem o dado entre métodos do mesmo arquivo
+ * ({@code new Test().doSomething(param)}, método privado, classe interna) em vez de tratar a chamada como caixa-preta
+ * que devolve sempre valor contaminado. O Semgrep (CE) não tem essa opção e roda só dentro de cada método.
+ * <p>
  * A variável {@value #ENV_ENGINE} força um motor: {@code opengrep}, {@code semgrep} ou, vazia, o primeiro que
  * estiver no PATH (Opengrep antes de Semgrep).
  */
@@ -32,6 +36,9 @@ public final class SastEngine {
     public static final String TOOL_NAME = "Opengrep";
 
     private static final String NOME_ANTIGO = "Semgrep";
+
+    /** Opção do Opengrep que liga o taint interprocedural dentro de cada arquivo. */
+    public static final String TAINT_INTRAFILE = "--taint-intrafile";
 
     /** {@code true} para o nome atual ({@value #TOOL_NAME}) e para o antigo, que bancos antigos ainda podem ter. */
     public static boolean isSastTool(String name) {
@@ -61,6 +68,14 @@ public final class SastEngine {
             return opengrep
                     ? List.of("--disable-version-check")
                     : List.of("--metrics=off", "--disable-version-check");
+        }
+
+        /**
+         * Opções de análise: no Opengrep, o taint segue o dado pelas chamadas a métodos do mesmo arquivo
+         * ({@value SastEngine#TAINT_INTRAFILE}). O Semgrep recusaria a opção (código 2, nenhuma regra executada).
+         */
+        public List<String> analysisFlags() {
+            return opengrep ? List.of(TAINT_INTRAFILE) : List.of();
         }
     }
 
