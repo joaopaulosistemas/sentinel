@@ -1,10 +1,16 @@
 package com.sentinel.audit.resource;
 
 import com.sentinel.audit.dto.AuditDiffResponse;
+import com.sentinel.audit.dto.FindingMapper;
+import com.sentinel.audit.dto.FindingResponse;
 import com.sentinel.audit.dto.FixPlanDto;
 import com.sentinel.audit.dto.IsoQualityDto;
 import com.sentinel.audit.dto.ScoreExplanationDto;
 import com.sentinel.audit.insights.AuditInsights;
+import com.sentinel.audit.model.Severity;
+import com.sentinel.audit.service.FindingLifecycleService;
+import com.sentinel.audit.service.InvalidInputException;
+import com.sentinel.audit.service.NewCodeGate;
 import jakarta.annotation.security.PermitAll;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -14,10 +20,17 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
+
+import java.util.List;
+import java.util.Locale;
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-/** Leituras analíticas de uma auditoria: comparação com a anterior, insights, explicação da nota e plano de correção. */
+/**
+ * Leituras analíticas de uma auditoria: comparação com a anterior, quality gate de código novo, insights, explicação da
+ * nota e plano de correção.
+ */
 // Acesso: ApiKeyFilter (API_KEY) ou http.auth.permission do perfil oidc protegem /api/*; sem papéis adicionais por endpoint.
 @PermitAll
 @Path("/api/v1/audits")
@@ -32,6 +45,37 @@ public class AuditAnalysisResource {
     @Inject
     AuditStatusViews statusViews;
 
+    @Inject
+    FindingLifecycleService lifecycle;
+
+    /**
+     * Veredito do quality gate de código novo.
+     *
+     * @param auditId     auditoria avaliada
+     * @param result      APROVADO, REPROVADO ou SEM_BASE (primeira auditoria da branch: não reprova)
+     * @param passed      {@code false} só quando reprovado
+     * @param hasBaseline havia auditoria anterior (mesmo sistema e branch) para comparar
+     * @param threshold   severidade mínima que reprova (a pedida, ou HIGH)
+     * @param newCount    achados ativos novos desde a base
+     * @param legacyCount achados ativos que já existiam na base (nunca reprovam)
+     * @param blocking    achados novos com severidade igual ou acima do limite: os que reprovam
+     */
+    public record NewCodeGateResponse(
+            @Schema(description = "Auditoria avaliada.") Long auditId,
+            @Schema(description = "APROVADO, REPROVADO ou SEM_BASE (primeira auditoria da branch: não há com o que comparar e não reprova).") NewCodeGate.Result result,
+            @Schema(description = "Falso só quando o gate reprovou.") boolean passed,
+            @Schema(description = "Havia auditoria anterior do mesmo sistema e branch para comparar.") boolean hasBaseline,
+            @Schema(description = "Severidade mínima que reprova: a pedida em ?threshold, ou HIGH.") Severity threshold,
+            @Schema(description = "Quantos achados ativos são novos desde a auditoria base.") int newCount,
+            @Schema(description = "Quantos achados ativos já existiam na auditoria base (nunca reprovam).") int legacyCount,
+            @Schema(description = "Achados novos com severidade igual ou acima do limite: os que reprovam.") List<FindingResponse> blocking) {
+
+        static NewCodeGateResponse of(Long auditId, NewCodeGate.Verdict v) {
+            return new NewCodeGateResponse(auditId, v.result(), v.passed(), v.result() != NewCodeGate.Result.SEM_BASE,
+                    v.threshold(), v.newCount(), v.legacyCount(), v.blocking().stream().map(FindingMapper::toResponse).toList());
+        }
+    }
+
 
     /**
      * Compara a auditoria com a anterior do mesmo sistema/branch: o que é novo, o que foi corrigido.
@@ -42,6 +86,33 @@ public class AuditAnalysisResource {
             description = "Findings novos e corrigidos desde a auditoria anterior (mesmo sistema e branch)")
     public AuditDiffResponse getDiff(@PathParam("id") Long id) {
         return reports.diff(id);
+    }
+
+    /**
+     * Quality gate por código novo: reprova só pelos achados ativos que apareceram desde a auditoria anterior (a mesma
+     * da comparação) com severidade igual ou acima de {@code threshold}; os legados nunca reprovam. É o veredito que o
+     * {@code audit-cli --fail-on-new} usa, para a tela, o CI e o relatório dizerem a mesma coisa.
+     */
+    @GET
+    @Path("/{id}/new-code-gate")
+    @Operation(summary = "Quality gate de código novo",
+            description = "Aprova ou reprova a auditoria só pelos findings novos desde a anterior (mesmo sistema e branch); "
+                    + "?threshold=CRITICAL|HIGH|MEDIUM|LOW|INFO, padrão HIGH. Sem auditoria anterior o resultado é SEM_BASE e não reprova.")
+    public NewCodeGateResponse getNewCodeGate(@PathParam("id") Long id, @QueryParam("threshold") String threshold) {
+        return NewCodeGateResponse.of(id, lifecycle.newCodeGate(id, parseThreshold(threshold)));
+    }
+
+    /** Severidade do parâmetro, sem diferenciar maiúsculas; ausente ou em branco devolve {@code null} (o serviço usa HIGH). */
+    static Severity parseThreshold(String threshold) {
+        if (threshold == null || threshold.isBlank()) {
+            return null;
+        }
+        try {
+            return Severity.valueOf(threshold.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new InvalidInputException("Severidade inválida em threshold: '" + threshold.trim()
+                    + "'. Use CRITICAL, HIGH, MEDIUM, LOW, INFO.", e);
+        }
     }
 
     /**

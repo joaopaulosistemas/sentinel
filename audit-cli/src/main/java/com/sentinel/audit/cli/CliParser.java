@@ -8,7 +8,8 @@ final class CliParser {
     static final String USAGE =
             "Uso: java -jar sentinel-audit-cli.jar --system-id <id> [--branch <branch>] [--api-url <url>]\n"
           + "       [--api-key <chave> | env AUDIT_API_KEY] [--fail-below <score>]\n"
-          + "       [--fail-on <CRITICAL|HIGH|MEDIUM|LOW>] [--fail-on-new <CRITICAL|HIGH|MEDIUM|LOW>]\n"
+          + "       [--fail-on <CRITICAL|HIGH|MEDIUM|LOW>]\n"
+          + "       [--fail-on-new <CRITICAL|HIGH|MEDIUM|LOW>  reprova só pelos achados novos (gate de código novo do servidor)]\n"
           + "       [--fail-on-score-drop <pontos>  reprova se a nota cair mais que isso desde a auditoria anterior]\n"
           + "       [--fail-below-iso <caracteristica:nota,...>  ex.: security:90,maintainability:75 (ISO/IEC 25010)]\n"
           + "       [--iso-profile <padrao|financeiro|interno>  pesos da nota ISO ponderada]\n"

@@ -54,6 +54,7 @@ public class AuditCli {
     private static final int CONNECT_TIMEOUT_SECONDS = 30;
     private static final int HTTP_OK = 200;
     private static final int HTTP_ACCEPTED = 202;
+    private static final int HTTP_NOT_FOUND = 404;
     static final int RANK_CRITICAL = 5;
     static final int RANK_HIGH = 4;
     private static final int RANK_MEDIUM = 3;
@@ -252,11 +253,41 @@ public class AuditCli {
         return null;
     }
 
-    /** {@code --fail-on-new}: devolve a severidade mais grave entre os achados novos que reprovaram, ou {@code null}. */
+    /**
+     * {@code --fail-on-new}: devolve a severidade mais grave entre os achados novos que reprovaram, ou {@code null}.
+     * Usa o veredito do servidor ({@code GET /audits/{id}/new-code-gate}), para o CI e a tela dizerem a mesma coisa;
+     * com servidor antigo, sem a rota (HTTP 404), recai na comparação ({@code /diff}) e decide aqui, como antes.
+     */
     private String failedOnNewFindings(CliArgs args, long auditRunId, List<String> reasons) throws Exception {
         if (args.failOnNew == null) {
             return null;
         }
+        JsonNode gate = fetchJsonOrNull(args, "/api/v1/audits/" + auditRunId + "/new-code-gate?threshold="
+                + java.net.URLEncoder.encode(args.failOnNew, StandardCharsets.UTF_8));
+        return gate == null ? failedOnNewFindingsByDiff(args, auditRunId, reasons) : failedOnServerGate(args, gate, reasons);
+    }
+
+    /** O veredito do gate de código novo calculado pelo servidor: reprova só se ele reprovou. */
+    static String failedOnServerGate(CliArgs args, JsonNode gate, List<String> reasons) {
+        String result = gate.path("result").asText("");
+        if ("SEM_BASE".equals(result)) {
+            System.out.println("\n--fail-on-new ignorado: primeira auditoria desta branch (sem base de comparação).");
+            return null;
+        }
+        if (!"REPROVADO".equals(result)) {
+            return null;
+        }
+        JsonNode blocking = gate.path("blocking");
+        String threshold = gate.path("threshold").asText(args.failOnNew);
+        String worst = ExitCodes.worstAtLeast(blocking, threshold);
+        fail(reasons, String.format("%d finding(s) NOVO(S) com severidade %s ou maior (gate de código novo: %d novo(s), %d legado(s)); o mais grave é %s",
+                blocking.size(), threshold, gate.path("newCount").asInt(), gate.path("legacyCount").asInt(), worst));
+        // Reprovado sem achado legível (resposta inesperada): reprova assim mesmo, pelo pedido.
+        return worst != null ? worst : threshold;
+    }
+
+    /** Servidor antigo, sem a rota do gate: decide pela comparação com a auditoria anterior. */
+    private String failedOnNewFindingsByDiff(CliArgs args, long auditRunId, List<String> reasons) throws Exception {
         JsonNode diff = fetchJson(args, "/api/v1/audits/" + auditRunId + "/diff");
         if (!diff.path("hasBaseline").asBoolean(false)) {
             System.out.println("\n--fail-on-new ignorado: primeira auditoria desta branch (sem base de comparação).");
@@ -316,6 +347,20 @@ public class AuditCli {
         HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(args.apiUrl + path)).GET();
         addAuth(builder, args.token);
         HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() != HTTP_OK) {
+            throw new IllegalStateException("Falha ao consultar " + path + " (HTTP " + response.statusCode() + ")");
+        }
+        return objectMapper.readTree(response.body());
+    }
+
+    /** Como {@link #fetchJson}, mas devolve {@code null} quando a rota não existe (HTTP 404: servidor antigo). */
+    private JsonNode fetchJsonOrNull(CliArgs args, String path) throws Exception {
+        HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(args.apiUrl + path)).GET();
+        addAuth(builder, args.token);
+        HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == HTTP_NOT_FOUND) {
+            return null;
+        }
         if (response.statusCode() != HTTP_OK) {
             throw new IllegalStateException("Falha ao consultar " + path + " (HTTP " + response.statusCode() + ")");
         }

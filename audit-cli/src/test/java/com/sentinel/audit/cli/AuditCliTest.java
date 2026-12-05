@@ -31,10 +31,16 @@ class AuditCliTest {
     private volatile String diffJson;
     private volatile String isoJson;
     private volatile int createStatus;
+    /** Rota do gate de código novo: 404 simula o servidor antigo, que ainda não a tem. */
+    private volatile int gateStatus;
+    private volatile String gateJson;
+    private final List<String> requests = new ArrayList<>();
 
     @BeforeEach
     void start() throws IOException {
         createStatus = 202;
+        gateStatus = 404;
+        gateJson = "";
         auditJson = "{\"id\":5,\"systemName\":\"Portal\",\"branch\":\"main\",\"status\":\"COMPLETED\","
                 + "\"riskScore\":{\"overall\":80.0,\"security\":70.0,\"quality\":90.0,\"architecture\":90.0,\"dependencies\":90.0,\"observability\":90.0},"
                 + "\"findingsSummary\":{\"CRITICAL\":0,\"HIGH\":1,\"MEDIUM\":0,\"LOW\":0,\"INFO\":0}}";
@@ -46,12 +52,15 @@ class AuditCliTest {
         server.createContext("/api/v1/audits", ex -> {
             authHeaders.add(ex.getRequestHeaders().getFirst("X-API-Key") + "|" + ex.getRequestHeaders().getFirst("Authorization"));
             String path = ex.getRequestURI().getPath();
+            requests.add(ex.getRequestMethod() + " " + ex.getRequestURI());
             if (ex.getRequestMethod().equals("POST")) {
                 reply(ex, createStatus, createStatus == 202 ? "{\"id\":5}" : "{\"message\":\"nao\"}");
             } else if (path.endsWith("/findings")) {
                 reply(ex, 200, findingsJson);
             } else if (path.endsWith("/iso25010")) {
                 reply(ex, 200, isoJson);
+            } else if (path.endsWith("/new-code-gate")) {
+                reply(ex, gateStatus, gateJson);
             } else if (path.endsWith("/diff")) {
                 reply(ex, 200, diffJson);
             } else {
@@ -135,6 +144,45 @@ class AuditCliTest {
 
         diffJson = "{\"hasBaseline\":false,\"newFindings\":[],\"persistingCount\":0}";
         assertEquals(0, run("--fail-on-new", "LOW"));            // sem base: não dá para dizer o que é novo
+    }
+
+    private static String gate(String result, String threshold, String blocking) {
+        return "{\"auditId\":5,\"result\":\"" + result + "\",\"passed\":" + !"REPROVADO".equals(result)
+                + ",\"hasBaseline\":" + !"SEM_BASE".equals(result) + ",\"threshold\":\"" + threshold
+                + "\",\"newCount\":2,\"legacyCount\":7,\"blocking\":" + blocking + "}";
+    }
+
+    @Test
+    void failOnNewUsaOVereditoDoServidorQuandoARotaExiste() {
+        gateStatus = 200;
+        gateJson = gate("REPROVADO", "HIGH", "[{\"severity\":\"CRITICAL\",\"ruleId\":\"sqli\"},{\"severity\":\"HIGH\"}]");
+        assertEquals(1, run("--fail-on-new", "HIGH"));
+        assertTrue(requests.contains("GET /api/v1/audits/5/new-code-gate?threshold=HIGH"), requests.toString());
+        assertTrue(requests.stream().noneMatch(r -> r.contains("/diff")), "com o veredito do servidor o diff não é consultado: " + requests);
+        assertEquals(13, run("--fail-on-new", "HIGH", "--severity-exit-codes"));   // o mais grave dos que barram
+
+        // O servidor é quem decide: aprovado lá é aprovado aqui, mesmo que o diff tenha um novo HIGH.
+        diffJson = "{\"hasBaseline\":true,\"baseAuditId\":4,\"newFindings\":[{\"severity\":\"CRITICAL\"}],\"persistingCount\":1}";
+        gateJson = gate("APROVADO", "HIGH", "[]");
+        assertEquals(0, run("--fail-on-new", "HIGH", "--severity-exit-codes"));
+
+        gateJson = gate("SEM_BASE", "LOW", "[]");
+        assertEquals(0, run("--fail-on-new", "LOW"));                                // primeira auditoria: não reprova
+    }
+
+    @Test
+    void failOnNewComServidorAntigoRecaiNoDiff() {
+        diffJson = "{\"hasBaseline\":true,\"baseAuditId\":4,\"newFindings\":[{\"severity\":\"CRITICAL\"}],\"persistingCount\":1}";
+        assertEquals(13, run("--fail-on-new", "MEDIUM", "--severity-exit-codes"));   // gate responde 404: rota não existe
+        assertTrue(requests.contains("GET /api/v1/audits/5/new-code-gate?threshold=MEDIUM"), requests.toString());
+        assertTrue(requests.contains("GET /api/v1/audits/5/diff"), requests.toString());
+    }
+
+    @Test
+    void failOnNewComErroNoGateDoServidorSaiComDois() {
+        gateStatus = 500;
+        gateJson = "{\"message\":\"falhou\"}";
+        assertEquals(2, run("--fail-on-new", "HIGH"));                               // erro não vira aprovação silenciosa
     }
 
     @Test

@@ -169,6 +169,7 @@ public class SentinelOpenApiFilter implements OASFilter {
             Map.entry("perfil", "Perfil de pesos da nota ISO: padrao, financeiro ou interno."),
             Map.entry("metas", "Notas mínimas por característica, no formato security:90,maintainability:75."),
             Map.entry("without", "Itens a deixar de fora da resposta."),
+            Map.entry("threshold", "Severidade mínima que reprova o gate: CRITICAL, HIGH, MEDIUM, LOW ou INFO (padrão HIGH)."),
             Map.entry("X-Hub-Signature-256", "Assinatura HMAC do corpo, calculada com o segredo do webhook do sistema."),
             Map.entry("X-Gitlab-Token", "Token do webhook configurado no GitLab."),
             Map.entry("X-GitHub-Event", "Tipo do evento enviado pelo GitHub (ping, push...)."),
