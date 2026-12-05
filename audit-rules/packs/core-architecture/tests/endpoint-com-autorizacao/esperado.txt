@@ -1,0 +1,2 @@
+# Controle de acesso declarado (Jakarta/Quarkus/Spring, na classe ou no método), endpoint de health excluído
+# e classes de apoio do pacote controller (DTO, mapper, @RestControllerAdvice): nenhum achado.

@@ -22,6 +22,79 @@ class DependencyCyclesTest {
     }
 
     @Test
+    void importCuringaDePacoteDoProjetoCriaArestaEFechaCiclo() {
+        List<Src> java = List.of(
+                new Src("a/A.java", "package app.a;\nimport app.b.*;\nclass A {}"),
+                new Src("b/B.java", "package app.b;\nimport app.a.A;\nclass B {}"));
+
+        assertEquals(List.of(List.of("app.a", "app.b")), DependencyCycles.javaPackages(java));
+    }
+
+    @Test
+    void cicloSoDeCuringasTambemAparece() {
+        List<Src> java = List.of(
+                new Src("a/A.java", "package com.x.model;\nimport com.x.service.*;\nclass A {}"),
+                new Src("b/S.java", "package com.x.service;\nimport com.x.repo.*;\nclass S {}"),
+                new Src("c/R.java", "package com.x.repo;\nimport com.x.model.*;\nclass R {}"));
+
+        assertEquals(List.of(List.of("com.x.model", "com.x.repo", "com.x.service")), DependencyCycles.javaPackages(java));
+    }
+
+    @Test
+    void curingaDeSubpacoteNaoViraArestaParaOPacotePai() {
+        // app.a importa app.b.*; isso não é dependência de "app". Se o curinga subisse para o pai, app.a -> app -> app.a
+        // fecharia um ciclo que não existe.
+        List<Src> java = List.of(
+                new Src("App.java", "package app;\nimport app.a.A;\nclass App {}"),
+                new Src("a/A.java", "package app.a;\nimport app.b.*;\nclass A {}"),
+                new Src("b/B.java", "package app.b;\nclass B {}"));
+
+        assertTrue(DependencyCycles.javaPackages(java).isEmpty());
+    }
+
+    @Test
+    void curingaDeBibliotecaOuDePacoteForaDoFonteNaoCriaNo() {
+        // com.acme.gerado não está nas fontes (código gerado, outra lib): não vira nó nem sobe para com.acme.
+        List<Src> java = List.of(
+                new Src("Raiz.java", "package com.acme;\nimport com.acme.api.Api;\nclass Raiz {}"),
+                new Src("api/Api.java", "package com.acme.api;\nimport com.acme.gerado.*;\nimport java.util.*;\n"
+                        + "import org.springframework.data.repository.*;\nclass Api {}"));
+
+        assertTrue(DependencyCycles.javaPackages(java).isEmpty());
+    }
+
+    @Test
+    void importStaticCuringaApontaParaOPacoteDaClasse() {
+        // import static a.b.C.* importa membros da classe C: a dependência é do pacote a.b, não de um pacote "a.b.C".
+        List<Src> java = List.of(
+                new Src("m/A.java", "package com.x.model;\nimport static com.x.util.Const.*;\n"
+                        + "import static org.junit.jupiter.api.Assertions.*;\nclass A {}"),
+                new Src("u/Const.java", "package com.x.util;\nimport com.x.model.A;\nclass Const {}"));
+
+        assertEquals(List.of(List.of("com.x.model", "com.x.util")), DependencyCycles.javaPackages(java));
+    }
+
+    @Test
+    void importStaticCuringaDeClasseNaRaizDoProjetoNaoInventaCiclo() {
+        // import static app.Const.* é a classe app.Const; app não depende de nada, então não há ciclo.
+        List<Src> java = List.of(
+                new Src("Const.java", "package app;\nclass Const {}"),
+                new Src("a/A.java", "package app.a;\nimport static app.Const.*;\nclass A {}"));
+
+        assertTrue(DependencyCycles.javaPackages(java).isEmpty());
+    }
+
+    @Test
+    void curingaDeClasseAninhadaApontaParaOPacoteDaClasse() {
+        // import app.b.Externa.*; importa as classes aninhadas de Externa, que mora em app.b.
+        List<Src> java = List.of(
+                new Src("a/A.java", "package app.a;\nimport app.b.Externa.*;\nclass A {}"),
+                new Src("b/Externa.java", "package app.b;\nimport app.a.A;\nclass Externa {}"));
+
+        assertEquals(List.of(List.of("app.a", "app.b")), DependencyCycles.javaPackages(java));
+    }
+
+    @Test
     void semCicloNaoDevolveNada() {
         List<Src> java = List.of(
                 new Src("a/A.java", "package com.x.model;\nclass A {}"),

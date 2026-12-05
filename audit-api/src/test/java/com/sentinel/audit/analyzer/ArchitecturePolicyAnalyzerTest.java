@@ -101,6 +101,68 @@ class ArchitecturePolicyAnalyzerTest {
     }
 
     @Test
+    void importCuringaDePacoteDeOutraCamadaTambemEhJulgado() throws IOException {
+        // "import app.repository.*;" importa o pacote inteiro: a camada vem do pacote, não de "app/repository.java"
+        Path proj = project(
+                "src/main/java/app/resource/PedidoResource.java",
+                "package app.resource;\n\nimport app.service.*;\nimport app.repository.*;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/app/resource/ClienteResource.java",
+                "package app.resource;\nimport static app.repository.Consultas.*;\n@RolesAllowed(\"x\") class ClienteResource {}\n",
+                "README.md", "x", "docs/a.md", "x");
+
+        List<Finding> fs = analyze(proj, policy(POLICY));
+
+        assertEquals(List.of(
+                "sentinel-arch-layer-resource-repository@src/main/java/app/resource/ClienteResource.java:2",
+                "sentinel-arch-layer-resource-repository@src/main/java/app/resource/PedidoResource.java:4"), rules(fs));
+        assertEquals("import app.repository.*;", fs.stream()
+                .filter(f -> f.getFilePath().endsWith("PedidoResource.java")).findFirst().orElseThrow().getCodeSnippet());
+        assertEquals("import static app.repository.Consultas.*;", fs.stream()
+                .filter(f -> f.getFilePath().endsWith("ClienteResource.java")).findFirst().orElseThrow().getCodeSnippet());
+    }
+
+    @Test
+    void achadosSaemNaOrdemDoCaminhoENaoNaDaListagemDoDisco() throws IOException {
+        // a ordem em que o sistema de arquivos lista as pastas varia de máquina para máquina (ext4 ordena por hash);
+        // o relatório e o corte em MAX_FINDINGS precisam sair iguais em qualquer uma: ordem do caminho relativo
+        List<String> nomes = List.of("Zeta", "Pedido", "Alfa", "Mu", "Beta", "Omega", "Cliente", "Delta", "Kappa", "Gama");
+        String[] arquivos = new String[nomes.size() * 2 + 4];
+        int i = 0;
+        for (String n : nomes) {
+            arquivos[i++] = "src/main/java/app/resource/" + n + "Resource.java";
+            arquivos[i++] = "package app.resource;\nimport app.repository.*;\n@RolesAllowed(\"x\") class " + n + "Resource {}\n";
+        }
+        arquivos[i++] = "README.md";
+        arquivos[i++] = "x";
+        arquivos[i++] = "docs/a.md";
+        arquivos[i] = "x";
+
+        List<String> naOrdemDoRelatorio = analyze(project(arquivos), policy(POLICY)).stream().map(Finding::getFilePath).toList();
+
+        assertEquals(nomes.size(), naOrdemDoRelatorio.size(), naOrdemDoRelatorio.toString());
+        assertEquals(naOrdemDoRelatorio.stream().sorted().toList(), naOrdemDoRelatorio);
+    }
+
+    @Test
+    void importCuringaSoCaiNaCamadaPeloPacoteQueImporta() throws IOException {
+        // por caminho e por pacote: só o pacote importado conta; nome parecido, pacote de fora e mesma camada não reportam
+        String soPorPacote = POLICY.replace("paths: [\"**/repository/**\"], packages:", "paths: [\"nada/**\"], packages:");
+        assertFalse(soPorPacote.equals(POLICY), "a política só por pacote precisa diferir da original");
+        Path proj = project(
+                "src/main/java/app/resource/PedidoResource.java",
+                "package app.resource;\nimport app.repositoryutil.*;\nimport java.util.*;\nimport app.resource.dto.*;\nimport app.service.*;\n"
+                        + "// import app.repository.*;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/app/resource/ClienteResource.java",
+                "package app.resource;\nimport app.repository.*;\n@RolesAllowed(\"x\") class ClienteResource {}\n",
+                "README.md", "x", "docs/a.md", "x");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/app/resource/ClienteResource.java:2"),
+                rules(analyze(proj, policy(POLICY))));
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/app/resource/ClienteResource.java:2"),
+                rules(analyze(proj, policy(soPorPacote))), "a camada também casa só pelo padrão de pacote");
+    }
+
+    @Test
     void camadaDoArquivoTambemVemDoPacoteDeclarado() throws IOException {
         // o arquivo está fora de qualquer pasta de camada, mas declara o pacote do repositório; importa o resource
         Path proj = project("outro/Solto.java", "package app.repository.impl;\nimport app.resource.X;\nclass Solto {}\n",
@@ -124,6 +186,100 @@ class ArchitecturePolicyAnalyzerTest {
 
         assertEquals(List.of("sentinel-arch-layer-ui-api@src/ui/Tela.tsx:2", "sentinel-arch-layer-ui-api@src/ui/Tela.tsx:3"), rules(fs));
         assertEquals(Severity.MEDIUM, fs.get(0).getSeverity(), "sem severidade declarada: padrão do carregador");
+    }
+
+    // ------------------------------------------------------------ L-022: biblioteca não é camada do projeto
+
+    private static List<String> camadas(Path proj) {
+        RulePack arq = PackLoader.load(com.sentinel.audit.pack.TestPacks.builtinRoot().resolve("core-architecture"));
+        return analyze(proj, AuditPolicy.defaults(List.of(arq))).stream()
+                .filter(f -> f.getRuleId().startsWith("sentinel-arch-layer-"))
+                .map(f -> f.getRuleId() + "@" + f.getFilePath() + ":" + f.getLineNumber()).sorted().toList();
+    }
+
+    @Test
+    void importDeBibliotecaComPastaRepositoryNaoViraCamadaDoProjeto() throws IOException {
+        // org.springframework.data.repository.* casaria com o glob **/repository/** se fosse lido como caminho do projeto
+        Path proj = project(
+                "src/main/java/br/com/acme/pedidos/resource/PedidoResource.java",
+                "package br.com.acme.pedidos.resource;\nimport org.springframework.data.repository.CrudRepository;\n"
+                        + "import org.springframework.data.repository.*;\nimport static org.springframework.data.repository.query.Param.X;\n"
+                        + "import jakarta.data.repository.Repository;\nimport br.com.acme.pedidos.service.PedidoService;\n"
+                        + "@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/br/com/acme/pedidos/service/PedidoService.java",
+                "package br.com.acme.pedidos.service;\nimport br.com.acme.pedidos.repository.PedidoRepository;\nclass PedidoService {}\n",
+                "src/main/java/br/com/acme/pedidos/repository/PedidoRepository.java",
+                "package br.com.acme.pedidos.repository;\nimport org.springframework.data.repository.CrudRepository;\n"
+                        + "interface PedidoRepository extends CrudRepository<Object, Long> {}\n");
+
+        assertEquals(List.of(), camadas(proj));
+    }
+
+    @Test
+    void importDeCamadaDoProjetoContinuaViolandoMesmoComImportDeBibliotecaAoLado() throws IOException {
+        Path proj = project(
+                "src/main/java/br/com/acme/pedidos/resource/PedidoResource.java",
+                "package br.com.acme.pedidos.resource;\nimport org.springframework.data.repository.CrudRepository;\n"
+                        + "import br.com.acme.pedidos.repository.PedidoRepository;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/br/com/acme/pedidos/repository/PedidoRepository.java",
+                "package br.com.acme.pedidos.repository;\ninterface PedidoRepository {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/br/com/acme/pedidos/resource/PedidoResource.java:3"),
+                camadas(proj));
+    }
+
+    @Test
+    void camadaDoProjetoSemFonteNaPastaAuditadaAindaContaPelaRaizDoProjeto() throws IOException {
+        // auditoria parcial: o repositório não está na árvore, mas o pacote é da mesma raiz do projeto (br.com.acme.pedidos)
+        Path proj = project(
+                "src/main/java/br/com/acme/pedidos/resource/PedidoResource.java",
+                "package br.com.acme.pedidos.resource;\nimport br.com.acme.pedidos.repository.PedidoRepository;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/br/com/acme/pedidos/service/PedidoService.java", "package br.com.acme.pedidos.service;\nclass PedidoService {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/br/com/acme/pedidos/resource/PedidoResource.java:2"),
+                camadas(proj));
+    }
+
+    @Test
+    void projetoDentroDoPacoteDoFrameworkSeparaOProjetoDaBiblioteca() throws IOException {
+        // estilo spring-petclinic: o projeto mora em org.springframework.samples.petclinic; uma lista fixa de prefixos
+        // de biblioteca (org.springframework.) esconderia a violação real, e a raiz do projeto não esconde
+        Path proj = project(
+                "src/main/java/org/springframework/samples/petclinic/controller/OwnerController.java",
+                "package org.springframework.samples.petclinic.controller;\nimport org.springframework.data.repository.Repository;\n"
+                        + "import org.springframework.samples.petclinic.repository.OwnerRepository;\nclass OwnerController {}\n",
+                "src/main/java/org/springframework/samples/petclinic/repository/OwnerRepository.java",
+                "package org.springframework.samples.petclinic.repository;\nimport org.springframework.data.repository.Repository;\n"
+                        + "interface OwnerRepository extends Repository<Object, Integer> {}\n",
+                "src/main/java/org/springframework/samples/petclinic/model/Owner.java",
+                "package org.springframework.samples.petclinic.model;\nclass Owner {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/org/springframework/samples/petclinic/controller/OwnerController.java:3"),
+                camadas(proj));
+    }
+
+    @Test
+    void raizesDoProjetoVemDosPacotesDeclarados() {
+        List<String> roots = ArchitecturePolicyAnalyzer.ProjectRoots.fromPackages(List.of(
+                "org.springframework.samples.petclinic.owner", "org.springframework.samples.petclinic.vet",
+                "br.com.acme.pedidos.resource", "app", "com.exemplo.api.service"));
+
+        assertEquals(List.of("app", "br.com.acme.pedidos", "com.exemplo.api", "org.springframework.samples.petclinic"), roots);
+        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "br.com.acme.pedidos.repository.PedidoRepository"));
+        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "app"));
+        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "org.springframework.data.repository.CrudRepository"));
+        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "br.com.acme.pedidosx.repository.X"), "prefixo só conta em fronteira de pacote");
+        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "jakarta.data.repository.Repository"));
+        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(List.of(), "org.springframework.data.repository.CrudRepository"),
+                "sem pacotes declarados, tudo conta como do projeto (comportamento anterior)");
+    }
+
+    @Test
+    void semPacoteDeclaradoMantemAClassificacaoPorCaminho() throws IOException {
+        // sem 'package' nos fontes não há como separar projeto de biblioteca: fica o comportamento anterior
+        Path proj = project("a/resource/X.java", "import a.repository.Y;\n@RolesAllowed(\"x\") class X {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@a/resource/X.java:1"), camadas(proj));
     }
 
     @Test
@@ -276,7 +432,7 @@ class ArchitecturePolicyAnalyzerTest {
         List<Finding> fs = analyze(proj, policy(MODULES));
 
         assertEquals(1, fs.size(), rules(fs).toString());
-        assertEquals("sentinel-arch-module-cycle", fs.get(0).getRuleId());
+        assertEquals("sentinel-arch-module-cycle-modulos", fs.get(0).getRuleId());
         assertEquals(Severity.HIGH, fs.get(0).getSeverity());
         assertTrue(fs.get(0).getDescription().contains("cliente") && fs.get(0).getDescription().contains("pedido"));
         assertFalse(fs.get(0).getDescription().contains("relatorio"));
@@ -291,7 +447,7 @@ class ArchitecturePolicyAnalyzerTest {
 
         List<Finding> fs = analyze(proj, policy(MODULES));
 
-        assertEquals(List.of("sentinel-arch-module-internal@src/com/acme/pedido/P.java:2"), rules(fs));
+        assertEquals(List.of("sentinel-arch-module-internal-modulos@src/com/acme/pedido/P.java:2"), rules(fs));
         assertEquals("import com.acme.cliente.internal.Repo;", fs.get(0).getCodeSnippet());
     }
 
@@ -424,7 +580,7 @@ class ArchitecturePolicyAnalyzerTest {
 
         List<String> ids = ruleIds(analyze(proj, AuditPolicy.defaults(List.of(pack))));
 
-        assertEquals(List.of("sentinel-arch-module-cycle", "sentinel-arch-module-internal"), ids);
+        assertEquals(List.of("sentinel-arch-module-cycle-modulos", "sentinel-arch-module-internal-modulos"), ids);
     }
 
     private static final String TS_MODULES = """
@@ -443,9 +599,9 @@ class ArchitecturePolicyAnalyzerTest {
         List<Finding> fs = analyze(proj, policy(TS_MODULES));
 
         assertEquals(List.of(
-                "sentinel-arch-module-cross@src/features/carrinho/ui/Carrinho.tsx:1",
-                "sentinel-arch-module-cross@src/features/login/ui/Login.tsx:1",
-                "sentinel-arch-module-cycle@src/features/carrinho/ui/Carrinho.tsx:1"), rules(fs).stream().filter(x -> !x.contains("internal")).toList());
+                "sentinel-arch-module-cross-fatias@src/features/carrinho/ui/Carrinho.tsx:1",
+                "sentinel-arch-module-cross-fatias@src/features/login/ui/Login.tsx:1",
+                "sentinel-arch-module-cycle-fatias@src/features/carrinho/ui/Carrinho.tsx:1"), rules(fs).stream().filter(x -> !x.contains("internal")).toList());
     }
 
     @Test
@@ -471,7 +627,7 @@ class ArchitecturePolicyAnalyzerTest {
                 "src/features/login/index.ts", "import { c } from '@/features/carrinho';\nexport const l = 1;\n",
                 "src/features/carrinho/index.ts", "export const c = 1;\n");
 
-        assertEquals(List.of("sentinel-arch-module-cross"), ruleIds(analyze(proj, builtin("arq-frontend-fsd"))));
+        assertEquals(List.of("sentinel-arch-module-cross-fatias-features"), ruleIds(analyze(proj, builtin("arq-frontend-fsd"))));
     }
 
     @Test
@@ -486,7 +642,7 @@ class ArchitecturePolicyAnalyzerTest {
         List<String> ids = ruleIds(analyze(proj, builtin("arq-angular-nx")));
 
         assertEquals(List.of("sentinel-arch-conv-componente-standalone", "sentinel-arch-conv-ui-sem-acesso-a-dados",
-                "sentinel-arch-layer-nx-ui-nx-feature", "sentinel-arch-layer-nx-util-nx-app", "sentinel-arch-module-cycle"), ids);
+                "sentinel-arch-layer-nx-ui-nx-feature", "sentinel-arch-layer-nx-util-nx-app", "sentinel-arch-module-cycle-escopos"), ids);
     }
 
     @Test
@@ -508,6 +664,47 @@ class ArchitecturePolicyAnalyzerTest {
                 "package app.application.domain.service;\nimport jakarta.transaction.Transactional;\n@Transactional\nclass SendMoneyService {}\n");
 
         assertEquals(List.of(), rules(analyze(proj, builtin("arq-hexagonal"))));
+    }
+
+    /** Resumo da orientação que o catálogo global (todos os pacotes embutidos) dá a cada achado. */
+    private static List<String> orientacoes(List<Finding> fs) {
+        com.sentinel.audit.pack.TestPacks.registry();
+        return fs.stream().map(f -> {
+            com.sentinel.audit.pack.RemediationDto r = com.sentinel.audit.pack.RemediationCatalog.forFinding(f);
+            return f.getRuleId() + " => " + (r == null ? null : r.summary());
+        }).toList();
+    }
+
+    @Test
+    void achadosDeModuloRecebemAOrientacaoDoProprioPacoteComTodosOsPacotesCarregados() throws IOException {
+        // Antes, o ciclo do Nx e o do monólito tinham o mesmo id e a mesma chave: valia a orientação do último pacote
+        // carregado (Spring Modulith para o Nx) e a orientação Java de 'internal' caía nas fatias do FSD.
+        Path nx = project(
+                "libs/loja/feature-carrinho/src/c.ts", "import { x } from '@org/estoque/feature-itens';\n",
+                "libs/estoque/feature-itens/src/d.ts", "import { y } from '@org/loja/feature-carrinho';\n");
+        assertEquals(List.of("sentinel-arch-module-cycle-escopos"), ruleIds(analyze(nx, builtin("arq-angular-nx"))));
+        String cicloNx = orientacoes(analyze(nx, builtin("arq-angular-nx"))).get(0);
+        assertTrue(cicloNx.contains("escopo") && !cicloNx.contains("evento em vez de chamar o outro módulo"), cicloNx);
+
+        Path java = project(
+                "a/A.java", "package com.example.a;\nimport com.example.b.internal.X;\nclass A {}\n",
+                "b/B.java", "package com.example.b;\nimport com.example.a.api.Y;\nclass B {}\n");
+        List<String> mono = orientacoes(analyze(java, AuditPolicy.defaults(List.of(
+                PackLoader.load(com.sentinel.audit.pack.TestPacks.builtinRoot().resolve("arq-monolito-modular")))))).stream().sorted().toList();
+        assertEquals(2, mono.size(), mono.toString());
+        assertTrue(mono.get(0).startsWith("sentinel-arch-module-cycle-modulos => Quebre o ciclo: publique um evento"), mono.toString());
+        assertTrue(mono.get(1).startsWith("sentinel-arch-module-internal-modulos => Use só a API pública do módulo (pacote api/spi/event"), mono.toString());
+
+        Path fsd = project(
+                "src/features/login/index.ts", "import { C } from '@/features/carrinho/ui/Carrinho';\nexport const l = 1;\n",
+                "src/features/carrinho/index.ts", "export const c = 1;\n");
+        List<Finding> fs = analyze(fsd, builtin("arq-frontend-fsd")).stream()
+                .filter(f -> f.getRuleId().startsWith("sentinel-arch-module-")).toList();
+        assertEquals(List.of("sentinel-arch-module-cross-fatias-features", "sentinel-arch-module-internal-fatias-features"), ruleIds(fs));
+        for (String o : orientacoes(fs)) {
+            assertTrue(o.contains("Feature-Sliced") || o.contains("index.ts"), o);
+            assertFalse(o.contains("api/spi/event"), "orientação Java do monólito caiu na fatia do FSD: " + o);
+        }
     }
 
     @Test

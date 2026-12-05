@@ -152,13 +152,22 @@ final class ModuleChecks {
         }
     }
 
+    /**
+     * Id do achado: {@code sentinel-arch-module-<verificação>-<id da regra de módulo>}. O id da regra entra no id do
+     * achado para que cada pacote dê a própria orientação de correção (o catálogo de remediação é global e casa pelo id):
+     * sem ele, o ciclo entre escopos do Nx e o ciclo entre módulos Java tinham o mesmo id e um pacote sobrescrevia o outro.
+     */
+    static String ruleId(String check, ModuleRule r) {
+        return "sentinel-arch-module-" + check + "-" + r.id();
+    }
+
     private static void internalAccess(ModuleRule r, List<Edge> es, AuditRun run, List<Finding> out) {
         for (Edge e : es) {
             if (e.subpackage() == null || (!r.isPath() && r.publicApi().contains(e.subpackage()))) {
                 continue;
             }
             out.add(ArchitecturePolicyAnalyzer.archFinding(run, new ArchPlace(e.file(), e.line(), e.snippet()), new ArchRule(
-                    "sentinel-arch-module-internal", r.severity(), Category.ARCHITECTURE,
+                    ruleId("internal", r), r.severity(), Category.ARCHITECTURE,
                     "Módulo '" + e.from() + "' usa o interior do módulo '" + e.to() + "'",
                     r.message() != null ? r.message() : r.isPath()
                             ? "Importe '" + e.to() + "' pelo index (API pública), não por '" + e.subpackage() + "'."
@@ -170,7 +179,7 @@ final class ModuleChecks {
     private static void crossImports(ModuleRule r, List<Edge> es, AuditRun run, List<Finding> out) {
         for (Edge e : es) {
             out.add(ArchitecturePolicyAnalyzer.archFinding(run, new ArchPlace(e.file(), e.line(), e.snippet()), new ArchRule(
-                    "sentinel-arch-module-cross", r.severity(), Category.ARCHITECTURE,
+                    ruleId("cross", r), r.severity(), Category.ARCHITECTURE,
                     "Fatia '" + e.from() + "' importa a fatia irmã '" + e.to() + "'",
                     r.message() != null ? r.message() : "Fatias do mesmo nível não devem se importar. Suba o código compartilhado para uma camada abaixo ou componha as duas em uma camada acima.")));
         }
@@ -192,7 +201,7 @@ final class ModuleChecks {
                     .orElseThrow();
             String names = String.join(" -> ", new TreeSet<>(group)) + " -> ...";
             out.add(ArchitecturePolicyAnalyzer.archFinding(run, new ArchPlace(first.file(), first.line(), first.snippet()), new ArchRule(
-                    "sentinel-arch-module-cycle", r.severity(), Category.ARCHITECTURE,
+                    ruleId("cycle", r), r.severity(), Category.ARCHITECTURE,
                     "Dependência circular entre módulos: " + String.join(", ", new TreeSet<>(group)),
                     r.message() != null ? r.message() : "Os módulos dependem uns dos outros em círculo (" + names
                             + "). Quebre o ciclo com um evento, uma interface no módulo dono ou movendo o código comum.")));

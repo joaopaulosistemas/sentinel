@@ -1,5 +1,78 @@
-- key: "sentinel-arch-layer"
-  summary: "Em Feature-Sliced Design cada camada só importa das de baixo (app > pages > widgets > features > entities > shared). Mova o código para a camada que o enxerga ou passe-o por propriedade."
+# Chaves específicas deste pacote: o catálogo de remediação é global (vale a chave mais longa contida no id do achado
+# e, em chave repetida, vence o pacote carregado depois). A chave genérica "sentinel-arch-layer" daqui era a mesma do
+# core-architecture, que a sobrescrevia com a orientação resource/service/repository do Java.
+# Camadas: uma chave por camada de origem (sentinel-arch-layer-<de>-<para>). Fatias: o id do achado de módulo termina
+# com o id da regra em architecture.yml (fatias-pages, fatias-widgets...), então "...-fatias" cobre as quatro.
+
+- key: "sentinel-arch-layer-pages"
+  summary: "Em Feature-Sliced Design a página só importa de widgets, features, entities e shared. O que a página pega de 'app' (provedor, store, roteador) deve chegar por contexto/injeção montado em 'app', não por import direto."
+  before: "// pages/home/ui/Home.tsx\nimport { store } from '@/app/store';"
+  after: "// pages/home/ui/Home.tsx\nimport { useCarrinho } from '@/features/carrinho';   // 'app' monta o provider em volta das páginas"
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://feature-sliced.design/docs/reference/layers"
+
+- key: "sentinel-arch-layer-widgets"
+  summary: "Em Feature-Sliced Design um widget é um bloco de UI composto de features e entities; ele não conhece a página onde é usado nem o 'app'. Receba da página o que varia (props, slots, callbacks) em vez de importá-la."
+  before: "// widgets/header/ui/Header.tsx\nimport { HomePage } from '@/pages/home';"
+  after: "// widgets/header/ui/Header.tsx\nexport function Header({ acoes }: { acoes: ReactNode }) { ... }\n// pages/home monta <Header acoes={...} />"
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://feature-sliced.design/docs/reference/layers"
+
+- key: "sentinel-arch-layer-features"
+  summary: "Em Feature-Sliced Design uma feature é uma ação do usuário e só usa entities e shared. Se ela precisa de algo de widget, página ou app, a composição está invertida: quem está acima combina a feature com o resto, ou o código comum desce para entities/shared."
+  before: "// features/login/ui/LoginForm.tsx\nimport { Header } from '@/widgets/header';"
+  after: "// widgets/header/ui/Header.tsx\nimport { LoginForm } from '@/features/login';   // o widget compõe a feature"
+  effort: M
+  regression-risk: LOW
+  refs:
+    - "https://feature-sliced.design/docs/reference/layers"
+
+- key: "sentinel-arch-layer-entities"
+  summary: "Em Feature-Sliced Design uma entidade é o modelo de negócio (tipos, dados, UI de leitura) e só importa de shared. Ação do usuário que mexe na entidade fica em features; a entidade expõe dados e funções puras que a feature usa."
+  before: "// entities/usuario/model/usuario.ts\nimport { logout } from '@/features/auth';"
+  after: "// features/auth/model/logout.ts\nimport { limparUsuario } from '@/entities/usuario';"
+  effort: M
+  regression-risk: LOW
+  refs:
+    - "https://feature-sliced.design/docs/reference/layers"
+
+- key: "sentinel-arch-layer-shared"
+  summary: "Em Feature-Sliced Design a camada shared é a base: UI genérica, cliente HTTP, utilitários e config, sem saber de nenhuma camada de cima. Se shared precisa de algo de negócio, receba por parâmetro ou mova o código para a camada que conhece o negócio."
+  before: "// shared/api/http.ts\nimport { usuarioAtual } from '@/entities/usuario';"
+  after: "// shared/api/http.ts\nexport function criarHttp(token: () => string | undefined) { ... }\n// app injeta: criarHttp(() => usuarioAtual()?.token)"
+  effort: M
+  regression-risk: MEDIUM
+  refs:
+    - "https://feature-sliced.design/docs/reference/layers"
+
+- key: "sentinel-arch-module-internal-fatias"
+  summary: "Importe a outra fatia pelo index.ts (API pública), não por um arquivo interno. Se falta algo no index, exporte-o lá: a fatia pode mudar por dentro sem quebrar quem usa."
+  before: "import { Carrinho } from '@/features/carrinho/ui/Carrinho';"
+  after: "// features/carrinho/index.ts\nexport { Carrinho } from './ui/Carrinho';\n// quem usa\nimport { Carrinho } from '@/features/carrinho';"
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://feature-sliced.design/docs/reference/public-api"
+
+- key: "sentinel-arch-module-cross-fatias"
+  summary: "Em Feature-Sliced Design fatias da mesma camada não se importam. Componha as duas numa camada acima (a página ou o widget usa as duas) ou desça o que elas compartilham para uma camada abaixo (entities ou shared)."
+  before: "// features/login/ui/LoginForm.tsx\nimport { Carrinho } from '@/features/carrinho';"
+  after: "// widgets/topo/ui/Topo.tsx\nimport { LoginForm } from '@/features/login';\nimport { Carrinho } from '@/features/carrinho';"
+  effort: M
+  regression-risk: LOW
+  refs:
+    - "https://feature-sliced.design/docs/reference/layers"
+
+- key: "sentinel-arch-module-cycle-fatias"
+  summary: "Fatias que se importam em círculo deixam de ser independentes. Mova o que as duas usam para uma camada abaixo (entities ou shared) ou junte-as numa só fatia, se forem de fato o mesmo assunto."
+  before: "// features/login importa features/carrinho e features/carrinho importa features/login"
+  after: "// o tipo comum vai para entities/sessao; login e carrinho importam só '@/entities/sessao'"
+  effort: M
+  regression-risk: MEDIUM
   refs:
     - "https://feature-sliced.design/docs/reference/layers"
 

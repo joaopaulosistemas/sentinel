@@ -190,7 +190,7 @@ jobs:
         run: |
           mkdir -p /tmp/regras-bench
           for p in core-security core-persistencia core-spring core-quality; do cp audit-rules/packs/$p/rules/*.yml /tmp/regras-bench/; done
-          cd /tmp/BenchmarkJava && opengrep --disable-version-check --config /tmp/regras-bench --json -o /tmp/benchmark-achados.json src/main/java/org/owasp/benchmark/testcode > /dev/null 2>&1 || true
+          cd /tmp/BenchmarkJava && opengrep --disable-version-check --taint-intrafile --config /tmp/regras-bench --json -o /tmp/benchmark-achados.json src/main/java/org/owasp/benchmark/testcode > /dev/null 2>&1 || true
       - name: Medir e comparar com a linha de base
         run: |
           for c in treino validacao todos; do
@@ -222,7 +222,7 @@ jobs:
           git clone --depth 1 https://github.com/OWASP-Benchmark/BenchmarkJava /tmp/BenchmarkJava
           mkdir -p /tmp/regras-bench
           for p in core-security core-persistencia core-spring core-quality; do cp audit-rules/packs/$p/rules/*.yml /tmp/regras-bench/; done
-          (cd /tmp/BenchmarkJava && opengrep --disable-version-check --config /tmp/regras-bench --json -o /tmp/benchmark-achados.json src/main/java/org/owasp/benchmark/testcode > /dev/null 2>&1 || true)
+          (cd /tmp/BenchmarkJava && opengrep --disable-version-check --taint-intrafile --config /tmp/regras-bench --json -o /tmp/benchmark-achados.json src/main/java/org/owasp/benchmark/testcode > /dev/null 2>&1 || true)
           python3 -I scripts/benchmark-owasp.py /tmp/benchmark-achados.json --conjunto validacao --json /tmp/benchmark-validacao.json > /dev/null
       - name: Arquivos alterados
         run: |

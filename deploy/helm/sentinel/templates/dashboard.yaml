@@ -10,19 +10,20 @@ spec:
     metadata:
       labels: { app: {{ .Release.Name }}-dashboard }
     spec:
+      {{- with .Values.dashboard.podSecurityContext }}
+      securityContext: {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: dashboard
-          image: {{ .Values.dashboard.image | quote }}
+          image: {{ include "sentinel.image" (dict "image" .Values.dashboard.image "digest" .Values.dashboard.imageDigest "campo" "dashboard.image") | quote }}
+          imagePullPolicy: {{ .Values.dashboard.imagePullPolicy | default "IfNotPresent" }}
+          {{- with .Values.dashboard.securityContext }}
+          securityContext: {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: 8080
-          readinessProbe:
-            httpGet: { path: /index.html, port: 8080 }
-            initialDelaySeconds: 3
-            periodSeconds: 10
-          livenessProbe:
-            httpGet: { path: /index.html, port: 8080 }
-            initialDelaySeconds: 10
-            periodSeconds: 20
+          readinessProbe: {{- toYaml (required "dashboard.probes.readiness é obrigatório" .Values.dashboard.probes.readiness) | nindent 12 }}
+          livenessProbe: {{- toYaml (required "dashboard.probes.liveness é obrigatório" .Values.dashboard.probes.liveness) | nindent 12 }}
           resources: {{- toYaml .Values.dashboard.resources | nindent 12 }}
           env:
             - { name: API_UPSTREAM, value: "http://{{ .Release.Name }}-api:8080" }

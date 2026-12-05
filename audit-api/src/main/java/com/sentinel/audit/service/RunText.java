@@ -2,6 +2,10 @@ package com.sentinel.audit.service;
 
 import com.sentinel.audit.model.Finding;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Set;
+
 /** Textos que vão para o banco ou para a tela: cortados ao tamanho da coluna e sem segredo nem stack trace. */
 final class RunText {
 
@@ -22,10 +26,14 @@ final class RunText {
     private RunText() {
     }
 
-    /** Resume a causa raiz da exceção em uma frase curta, sem stack trace nem segredos. */
+    /**
+     * Resume a causa raiz da exceção em uma frase curta, sem stack trace nem segredos. A JVM aceita causas em ciclo
+     * (A causada por B, B causada por A): para no primeiro repetido, senão a auditoria nunca seria marcada como falha.
+     */
     static String describe(Throwable error) {
         Throwable root = error;
-        while (root.getCause() != null && !root.equals(root.getCause())) {
+        Set<Throwable> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        while (root.getCause() != null && seen.add(root)) {
             root = root.getCause();
         }
         String message = root.getMessage() != null ? root.getMessage() : root.getClass().getSimpleName();

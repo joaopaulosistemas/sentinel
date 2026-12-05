@@ -220,6 +220,85 @@ class FindingLifecycleServiceTest {
         assertEquals(1, diff.resolvedFindings().size());           // o do baseline sumiu
     }
 
+    @Test
+    void diffNaoTrataComoNovoOQueEstavaSuprimidoNaBase() {
+        Finding naBase = finding(10, "pwd", "C.java", "s", Severity.CRITICAL);
+        run(1, "main", AuditStatus.COMPLETED, naBase);
+        naBase.setStatus(FindingStatus.SUPPRESSED);                // supressão que depois venceu
+        run(2, "main", AuditStatus.COMPLETED, finding(20, "pwd", "C.java", "s", Severity.CRITICAL));
+
+        AuditDiffResponse diff = service.diff(2L);
+
+        assertTrue(diff.newFindings().isEmpty(), "o achado já existia: é legado, não novo");
+        assertEquals(1, diff.persistingCount());
+    }
+
+    @Test
+    void diffNaoTrataComoNovoOQueEraRegraEmRascunhoNaBase() {
+        Finding sombra = finding(10, "sql", "A.java", "q", Severity.HIGH);
+        run(1, "main", AuditStatus.COMPLETED, sombra);
+        sombra.setShadow(true);                                    // a regra saiu do rascunho depois
+        run(2, "main", AuditStatus.COMPLETED, finding(20, "sql", "A.java", "q", Severity.HIGH));
+
+        assertTrue(service.diff(2L).newFindings().isEmpty());
+    }
+
+    @Test
+    void diffReconheceDependenciaGravadaNoFormatoAntigo() {
+        Finding antiga = finding(10, "osv-g:lib", "pom.xml", null, Severity.HIGH);
+        antiga.setCategory(Category.DEPENDENCY);
+        run(1, "main", AuditStatus.COMPLETED, antiga);             // sem trecho: identidade = regra + arquivo
+        Finding atual = finding(20, "osv-g:lib", "pom.xml", "CVE-1", Severity.HIGH);
+        atual.setCategory(Category.DEPENDENCY);
+        run(2, "main", AuditStatus.COMPLETED, atual);
+
+        assertTrue(service.diff(2L).newFindings().isEmpty(), "diff e isNew usam o mesmo critério");
+    }
+
+    // ------------------------------------------------------------------ gate por código novo
+
+    @Test
+    void gatePorCodigoNovoReprovaSoPeloQueApareceuDesdeABase() {
+        run(1, "main", AuditStatus.COMPLETED, finding(10, "pwd", "C.java", "s", Severity.CRITICAL));
+        run(2, "main", AuditStatus.COMPLETED, finding(20, "pwd", "C.java", "s", Severity.CRITICAL));
+        run(3, "main", AuditStatus.COMPLETED,
+                finding(30, "pwd", "C.java", "s", Severity.CRITICAL),
+                finding(31, "sql", "A.java", "q", Severity.HIGH));
+
+        NewCodeGate.Verdict soLegado = service.newCodeGate(2L, Severity.HIGH);
+        assertEquals(NewCodeGate.Result.APROVADO, soLegado.result());
+        assertEquals(1, soLegado.legacyCount());
+
+        NewCodeGate.Verdict comNovo = service.newCodeGate(3L, Severity.HIGH);
+        assertEquals(NewCodeGate.Result.REPROVADO, comNovo.result());
+        assertEquals(List.of(31L), comNovo.blocking().stream().map(Finding::getId).toList());
+        assertEquals(1, comNovo.legacyCount());
+    }
+
+    @Test
+    void gateDaPrimeiraAuditoriaFicaSemBaseEAuditoriaInexistenteFalha() {
+        run(1, "main", AuditStatus.COMPLETED, finding(10, "pwd", "C.java", "s", Severity.CRITICAL));
+
+        assertEquals(NewCodeGate.Result.SEM_BASE, service.newCodeGate(1L, Severity.LOW).result());
+        assertThrows(ResourceNotFoundException.class, () -> service.newCodeGate(99L, Severity.HIGH));
+    }
+
+    @Test
+    void gateEDiffConcordamSobreQuemEhNovo() {
+        run(1, "main", AuditStatus.COMPLETED, finding(10, "a", "A.java", "1", Severity.HIGH));
+        run(2, "main", AuditStatus.COMPLETED,
+                finding(20, "a", "A.java", "1", Severity.HIGH),
+                finding(21, "b", "B.java", "2", Severity.LOW),
+                finding(22, "c", "C.java", "3", Severity.CRITICAL));
+
+        Set<Long> doDiff = new HashSet<>(service.diff(2L).newFindings().stream().map(f -> f.id()).toList());
+        Set<Long> doGate = new HashSet<>(NewCodeGate.separate(findingsByRun.get(2L),
+                NewCodeGate.fingerprints(findingsByRun.get(1L))).newFindings().stream().map(Finding::getId).toList());
+        assertEquals(Set.of(21L, 22L), doDiff);
+        assertEquals(doDiff, doGate);
+        assertEquals(List.of(22L), service.newCodeGate(2L, Severity.HIGH).blocking().stream().map(Finding::getId).toList());
+    }
+
     // ------------------------------------------------------------------ suprimir / reabrir
 
     @Test

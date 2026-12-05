@@ -59,13 +59,64 @@ rules:
       - pattern: java.nio.file.Path.of(...)
       - pattern: new java.io.FileInputStream(...)
       - pattern: new java.io.FileOutputStream(...)
-      - pattern: (java.nio.file.Path $D).resolve($ARG)
-      - pattern: (Path $D).resolve($ARG)
+      # base.resolve(nome).normalize() é o primeiro passo da defesa: o resultado continua contaminado até a conferência
+      # do prefixo e é achado onde for usado (Files.*, File, FileInputStream...)
+      - patterns:
+          - pattern-either:
+              - pattern: (java.nio.file.Path $D).resolve($ARG)
+              - pattern: (Path $D).resolve($ARG)
+          - pattern-not-inside: $D.resolve($ARG).normalize()
+      - patterns:
+          - pattern-either:
+              - pattern: java.nio.file.Files.$OP($P, ...)
+              - pattern: Files.$OP($P, ...)
+          - metavariable-regex:
+              metavariable: $OP
+              regex: ^(newInputStream|newOutputStream|newBufferedReader|newBufferedWriter|newByteChannel|readAllBytes|readAllLines|readString|lines|write|writeString|delete|deleteIfExists|createFile|list|walk)$
+          - focus-metavariable: $P
     pattern-sanitizers:
-      - pattern: $X.normalize()
+      # normalize() sozinho não contém o caminho ("/dados/../../etc/passwd" normalizado é "/etc/passwd"); vale
+      # normalize + conferência do prefixo: `if (!alvo.startsWith(base)) throw ...` (L-002)
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: (java.nio.file.Path $F).startsWith(...)
+              - pattern: (Path $F).startsWith(...)
+          - focus-metavariable: $F
       - pattern: $X.getFileName()
       - pattern: org.apache.commons.io.FilenameUtils.getName(...)
       - pattern: FilenameUtils.getName(...)
+      # validação por lista permitida ou por regex que interrompe o fluxo (throw/return) quando falha (L-002)
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+              - pattern: |
+                  if (!$X.matches($RE)) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches($RE)) { ... return; }
+              - pattern: |
+                  if (!$X.matches($RE)) { ... return $R; }
+              - pattern: if (!$X.matches($RE)) throw $E;
+              - pattern: if (!$X.matches($RE)) return;
+              - pattern: if (!$X.matches($RE)) return $R;
+          - focus-metavariable: $X
+      # valor lido do mapa por uma chave literal que só recebeu um literal: é constante, não dado do cliente (L-002)
+      - patterns:
+          - pattern-either:
+              - pattern: (String) $MAPA.get("$K")
+              - pattern: $MAPA.get("$K")
+          - pattern-inside: |
+              $MAPA.put("$K", "$V");
+              ...
     message: >
       Possível Path Traversal: um parâmetro da requisição forma um caminho de arquivo. Normalize o caminho,
       confira que continua dentro do diretório permitido (startsWith) ou use apenas o nome do arquivo.

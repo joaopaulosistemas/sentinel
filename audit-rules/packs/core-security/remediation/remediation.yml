@@ -321,7 +321,7 @@
   regression-risk: LOW
 
 - key: "sentinel-command-injection-requisicao"
-  summary: "Não passe dado da requisição ao sistema operacional. Valide contra lista permitida e use argumentos separados no ProcessBuilder."
+  summary: "Não passe dado da requisição ao sistema operacional. Valide contra lista permitida e use argumentos separados no ProcessBuilder. Variáveis de ambiente do processo (exec(cmd, env), ProcessBuilder.environment()) só com nomes e valores fixos ou validados: LD_PRELOAD e PATH também executam código."
   before: "Runtime.getRuntime().exec(request.getParameter(\"host\"));"
   after: |-
     if (!host.matches("[A-Za-z0-9.-]{1,253}")) throw new IllegalArgumentException();

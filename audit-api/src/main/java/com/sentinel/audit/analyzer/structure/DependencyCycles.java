@@ -28,7 +28,9 @@ public final class DependencyCycles {
     private DependencyCycles() {}
 
     private static final Pattern JAVA_PACKAGE = Pattern.compile("(?m)^\\s*package\\s+([\\w.]+)\\s*;");
-    private static final Pattern JAVA_IMPORT = Pattern.compile("(?m)^\\s*import\\s+(?:static\\s+)?([\\w.]+?)(?:\\.\\*)?\\s*;");
+    /** Grupo 1: "static" (se houver); grupo 2: o nome importado; grupo 3: ".*" (se for curinga). */
+    private static final Pattern JAVA_IMPORT =
+            Pattern.compile("(?m)^\\s*import\\s+(static\\s+)?([\\w.]+?)\\s*(\\.\\s*\\*)?\\s*;");
     /** import/export de TypeScript; "import type" e "export type" não existem em tempo de execução e ficam de fora. */
     private static final Pattern TS_IMPORT = Pattern.compile(
             "(?m)^\\s*(?:import|export)\\s+(type\\s+)?(?:[^'\";]*?\\s+from\\s+)?['\"]([^'\"\\n]+)['\"]");
@@ -54,7 +56,7 @@ public final class DependencyCycles {
             graph.computeIfAbsent(own, k -> new TreeSet<>());
             Matcher m = JAVA_IMPORT.matcher(f.text());
             while (m.find()) {
-                String target = owningPackage(m.group(1), known);
+                String target = importTarget(m.group(2), m.group(1) != null, m.group(3) != null, known);
                 if (target != null && !target.equals(own)) {
                     graph.get(own).add(target);
                 }
@@ -97,6 +99,26 @@ public final class DependencyCycles {
             }
         }
         return components(graph);
+    }
+
+    /**
+     * O pacote do projeto de que o import depende, ou nulo se for de fora. {@code import a.b.C;}, {@code import static
+     * a.b.C.m;} e {@code import static a.b.C.*;} dependem do pacote da classe C. Já {@code import a.b.*;} depende do
+     * próprio pacote a.b: ele só vira aresta se a.b estiver nas fontes, sem subir para o pai (a.b fora das fontes é
+     * biblioteca ou código gerado). Curinga cujo último nome começa com maiúscula ({@code import a.b.Externa.*;}) é de
+     * classes aninhadas e volta para o pacote da classe.
+     */
+    static String importTarget(String name, boolean isStatic, boolean wildcard, Set<String> known) {
+        if (wildcard && !isStatic) {
+            if (known.contains(name)) {
+                return name;
+            }
+            String last = name.substring(name.lastIndexOf('.') + 1);
+            if (last.isEmpty() || !Character.isUpperCase(last.charAt(0))) {
+                return null;
+            }
+        }
+        return owningPackage(name, known);
     }
 
     /** O pacote do projeto a que pertence a classe importada (o mais longo que seja prefixo), ou nulo se for de fora. */

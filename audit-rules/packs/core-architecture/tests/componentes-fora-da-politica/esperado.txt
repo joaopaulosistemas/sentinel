@@ -1,0 +1,7 @@
+# Achado de componente fica na linha 0; depois do # vem o trecho (biblioteca:versão).
+sentinel-comp-forbidden@pom.xml:0#log4j:log4j:1.2.17
+sentinel-comp-forbidden@pom.xml:0#commons-collections:commons-collections:3.2.1
+sentinel-comp-min-version@pom.xml:0#org.apache.logging.log4j:log4j-core:2.17.0
+sentinel-comp-min-version@pom.xml:0#com.fasterxml.jackson.core:jackson-databind:2.13.4.1
+sentinel-comp-min-version@pom.xml:0#org.apache.commons:commons-collections4:4.0
+sentinel-comp-forbidden@package.json:0#moment:2.29.4

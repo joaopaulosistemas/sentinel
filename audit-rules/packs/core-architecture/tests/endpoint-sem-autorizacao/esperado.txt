@@ -1,0 +1,5 @@
+# Achado da convenção `require` fica na linha 1 do arquivo.
+sentinel-arch-conv-endpoint-sem-autorizacao@src/main/java/app/resource/PedidoResource.java:1
+sentinel-arch-conv-endpoint-sem-autorizacao@src/main/java/app/controller/PedidoController.java:1
+sentinel-arch-conv-endpoint-sem-autorizacao@src/main/java/app/controller/UsuarioController.java:1
+sentinel-arch-conv-endpoint-sem-autorizacao@src/main/java/app/controller/RelatorioController.java:1

@@ -152,10 +152,21 @@ public class RulePlaygroundService {
         return parse(out, job.code(), warnings, millis(t0));
     }
 
-    private JsonNode execute(SastEngine.Engine semgrep, Path rule, Path file, Path work) throws IOException, InterruptedException {
-        List<String> cmd = new ArrayList<>(List.of(semgrep.executable().toString(), "--config", rule.toString(), "--json", "--quiet"));
-        cmd.addAll(semgrep.quietFlags());
+    /**
+     * Linha de comando do laboratório. Usa as mesmas opções de análise da auditoria
+     * ({@link SastEngine.Engine#analysisFlags()}, como o {@code SemgrepAnalyzer}): no Opengrep o taint segue o dado
+     * pelos métodos do mesmo arquivo, e o que o autor vê aqui é o que a auditoria vai achar.
+     */
+    static List<String> command(SastEngine.Engine engine, Path rule, Path file) {
+        List<String> cmd = new ArrayList<>(List.of(engine.executable().toString(), "--config", rule.toString(), "--json", "--quiet"));
+        cmd.addAll(engine.quietFlags());
+        cmd.addAll(engine.analysisFlags());
         cmd.addAll(List.of("--no-git-ignore", "--timeout", "5", "--max-memory", "1000", file.toString()));
+        return cmd;
+    }
+
+    private JsonNode execute(SastEngine.Engine semgrep, Path rule, Path file, Path work) throws IOException, InterruptedException {
+        List<String> cmd = command(semgrep, rule, file);
         Path outFile = work.resolve("out.json");
         ProcessBuilder pb = new ProcessBuilder(cmd);
         pb.directory(work.toFile());

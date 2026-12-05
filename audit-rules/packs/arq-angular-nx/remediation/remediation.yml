@@ -15,7 +15,13 @@
   refs:
     - "https://angular.dev/guide/components"
 
-- key: "sentinel-arch-module-cycle"
-  summary: "Quebre o ciclo entre escopos: extraia o que é comum para um escopo compartilhado ou comunique por evento."
+# O id do achado de ciclo termina com o id da regra em architecture.yml ("escopos"): a chave é só deste pacote e não
+# se confunde com o ciclo entre módulos Java do arq-monolito-modular (o catálogo de remediação é global).
+- key: "sentinel-arch-module-cycle-escopos"
+  summary: "Quebre o ciclo entre escopos: extraia o que os dois usam para uma biblioteca de um escopo compartilhado (ex.: libs/shared/util-*), ou faça um escopo só reagir ao outro por evento/estado em vez de importá-lo."
+  before: "// libs/loja/feature-carrinho importa @org/estoque/data-access-itens\n// libs/estoque/data-access-itens importa @org/loja/util-formato"
+  after: "// o formato vai para libs/shared/util-formato\n// loja e estoque importam só @org/shared/util-formato"
+  effort: M
+  regression-risk: MEDIUM
   refs:
     - "https://nx.dev/docs/features/enforce-module-boundaries"

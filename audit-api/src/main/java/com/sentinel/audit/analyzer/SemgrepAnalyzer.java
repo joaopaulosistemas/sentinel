@@ -248,8 +248,11 @@ public class SemgrepAnalyzer implements CodeAnalyzer {
         }
     }
 
-    /** Linha de comando do motor: configs, exclusões de terceiros, formato JSON e a pasta a analisar. */
-    private static List<String> buildCommand(SastEngine.Engine engine, Path projectPath, List<String> configs) {
+    /**
+     * Linha de comando do motor: configs, exclusões de terceiros, formato JSON, opções de análise (taint entre
+     * métodos do mesmo arquivo no Opengrep, ver {@link SastEngine.Engine#analysisFlags()}) e a pasta a analisar.
+     */
+    static List<String> buildCommand(SastEngine.Engine engine, Path projectPath, List<String> configs) {
         List<String> command = new ArrayList<>();
         command.add(engine.executable().toString());
         for (String config : configs) {
@@ -267,6 +270,7 @@ public class SemgrepAnalyzer implements CodeAnalyzer {
         command.add("--json");
         command.add("--quiet");
         command.addAll(engine.quietFlags());
+        command.addAll(engine.analysisFlags());
         command.add("--timeout");
         command.add("60");
         command.add(projectPath.toString());

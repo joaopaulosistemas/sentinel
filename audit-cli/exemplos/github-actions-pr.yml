@@ -1,0 +1,116 @@
+# Exemplo: auditoria do Sentinel em pull request com veredito por severidade e comentário no PR.
+# Copie para .github/workflows/sentinel-pr.yml do projeto AUDITADO (não é um workflow do próprio Sentinel).
+#
+# Requer:
+#   - segredos SENTINEL_API_URL e SENTINEL_API_KEY (chave da API do Sentinel, não o token do Git);
+#   - variável SENTINEL_SYSTEM_ID com o id do sistema já cadastrado no Sentinel;
+#   - o jar do CLI (sentinel-audit-cli.jar, do zip da release) num endereço que o runner alcance.
+# Não precisa de checkout: quem clona o repositório e calcula o diff contra --base-ref é o servidor do Sentinel.
+# PRs vindos de fork não recebem segredos: nesse caso a auditoria não roda (o passo "Conferir segredos" avisa).
+#
+# Códigos de saída do CLI com --severity-exit-codes (veja ExitCodes.java):
+#   0 aprovado | 1 nota/queda/meta ISO | 2 erro ou auditoria falhou | 3 tempo esgotado | 4 incompleto
+#   10 LOW | 11 MEDIUM | 12 HIGH | 13 CRITICAL  (severidade mais grave entre os achados que reprovaram)
+# A política abaixo bloqueia o merge em HIGH/CRITICAL novos e só avisa em MEDIUM/LOW; ajuste em "Aplicar a política".
+name: Sentinel (PR)
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: sentinel-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auditoria:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Conferir segredos
+        id: segredos
+        env:
+          SENTINEL_API_URL: ${{ secrets.SENTINEL_API_URL }}
+          SENTINEL_API_KEY: ${{ secrets.SENTINEL_API_KEY }}
+        run: |
+          if [ -z "$SENTINEL_API_URL" ] || [ -z "$SENTINEL_API_KEY" ]; then
+            echo "::warning::Segredos do Sentinel ausentes (PR de fork?): auditoria não executada."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.segredos.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Baixar o CLI
+        if: steps.segredos.outputs.ok == 'true'
+        env:
+          SENTINEL_CLI_URL: ${{ vars.SENTINEL_CLI_URL }}
+        run: |
+          # Ajuste SENTINEL_CLI_URL para onde você publica o jar (repositório de artefatos ou asset da release).
+          curl -fsSL -o sentinel-cli.jar "$SENTINEL_CLI_URL"
+
+      - name: Auditar
+        id: auditar
+        if: steps.segredos.outputs.ok == 'true'
+        env:
+          # valores externos entram por variável de ambiente, nunca direto no script (evita injeção de comando)
+          SENTINEL_API_URL: ${{ secrets.SENTINEL_API_URL }}
+          AUDIT_API_KEY: ${{ secrets.SENTINEL_API_KEY }}
+          SENTINEL_SYSTEM_ID: ${{ vars.SENTINEL_SYSTEM_ID }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set +e
+          java -jar sentinel-cli.jar \
+            --api-url "$SENTINEL_API_URL" \
+            --system-id "$SENTINEL_SYSTEM_ID" \
+            --branch "$HEAD_REF" \
+            --base-ref "origin/$BASE_REF" \
+            --fail-on-new LOW \
+            --severity-exit-codes \
+            --pr-comment sentinel-comentario.md
+          codigo=$?
+          set -e
+          echo "codigo=$codigo" >> "$GITHUB_OUTPUT"
+          echo "Código de saída do Sentinel: $codigo"
+
+      - name: Garantir um comentário mesmo se o CLI não gerou o resumo
+        if: always() && steps.auditar.outcome != 'skipped' && hashFiles('sentinel-comentario.md') == ''
+        env:
+          CODIGO: ${{ steps.auditar.outputs.codigo }}
+        run: |
+          case "$CODIGO" in
+            2) motivo="a auditoria falhou, foi cancelada ou a API não respondeu" ;;
+            3) motivo="tempo esgotado esperando a auditoria" ;;
+            *) motivo="o CLI terminou sem gravar o resumo (código ${CODIGO:-desconhecido})" ;;
+          esac
+          printf '### Sentinel Audit\n\n**Resultado do gate:** ❌ %s. Veja o log do job.\n' "$motivo" > sentinel-comentario.md
+
+      - name: Comentar no PR
+        if: always() && hashFiles('sentinel-comentario.md') != ''
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: sentinel
+          path: sentinel-comentario.md
+
+      - name: Aplicar a política
+        if: always() && steps.auditar.outcome != 'skipped'
+        env:
+          CODIGO: ${{ steps.auditar.outputs.codigo }}
+        run: |
+          case "$CODIGO" in
+            0)     echo "Aprovado." ;;
+            10|11) echo "::warning::Achados novos LOW/MEDIUM (código $CODIGO): não bloqueiam o merge." ;;
+            12|13) echo "::error::Achados novos HIGH/CRITICAL (código $CODIGO): merge bloqueado."; exit 1 ;;
+            1)     echo "::error::Nota, queda da nota ou meta ISO reprovou (código 1)."; exit 1 ;;
+            4)     echo "::error::Resultado incompleto (código 4): algum analisador falhou."; exit 1 ;;
+            *)     echo "::error::Auditoria não concluiu (código ${CODIGO:-desconhecido})."; exit 1 ;;
+          esac
