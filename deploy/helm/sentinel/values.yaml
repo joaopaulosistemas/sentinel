@@ -1,19 +1,74 @@
 # Valores padrão do chart Sentinel. Sobrescreva com -f meus-valores.yaml ou --set.
+# Imagens: "repositorio:tag" com tag fixa (nunca :latest). Para fixar por digest, preencha imageDigest (sha256:<64 hex>):
+# a referência vira repositorio:tag@sha256:..., e o Kubernetes baixa exatamente aquele conteúdo (a tag fica só como rótulo).
+# Pegue o digest com: docker buildx imagetools inspect <registry>/sentinel-audit-api:<tag>  (ou crane digest).
+# O chart recusa renderizar imagem sem tag ou com :latest quando não há digest, e digest fora do formato.
+
 api:
   image: sentinel-audit-api:12.132.0        # tag fixa (nunca :latest); publique a imagem no seu registry com esta tag
+  imageDigest: ""                         # opcional: sha256:<64 hex>; fixa a imagem por conteúdo
+  imagePullPolicy: IfNotPresent
   replicas: 1                             # >1 exige o agendador desligado em todas menos uma réplica (ver README)
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: "2", memory: 3Gi }     # sem limite de CPU, as ferramentas externas de uma auditoria podem tomar o nó todo
   cloneVolumeSize: 5Gi
   env: {}                                 # variáveis extras (OSV_ENABLED, TRIVY_ENABLED, CLEANCODE_*, ...)
+  probes:
+    # A API roda o Flyway e carrega os pacotes de regras no start: a startup dá até 5 min (30 x 10 s)
+    # antes de a liveness valer, sem atrasar a readiness de quem sobe rápido.
+    startup:
+      httpGet: { path: /api/v1/health, port: 8080 }
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 30
+    readiness:
+      httpGet: { path: /api/v1/health, port: 8080 }
+      periodSeconds: 10
+      timeoutSeconds: 5
+      failureThreshold: 3
+    liveness:
+      httpGet: { path: /api/v1/health, port: 8080 }
+      periodSeconds: 20
+      timeoutSeconds: 5
+      failureThreshold: 3
+  # A imagem roda como o usuário "audit" (nome, sem UID fixo); o Kubernetes só confere runAsNonRoot com UID numérico.
+  # Sabendo o UID da sua imagem (docker run --rm --entrypoint id <imagem> -u), acrescente runAsUser e runAsNonRoot: true.
+  podSecurityContext:
+    seccompProfile: { type: RuntimeDefault }
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities: { drop: [ALL] }
 
 dashboard:
   image: sentinel-audit-dashboard:12.132.0   # idem; a imagem roda como usuário sem privilégios na porta 8080
+  imageDigest: ""
+  imagePullPolicy: IfNotPresent
   replicas: 1
   resources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 250m, memory: 128Mi }
+  probes:
+    readiness:
+      httpGet: { path: /index.html, port: 8080 }
+      initialDelaySeconds: 3
+      periodSeconds: 10
+      timeoutSeconds: 3
+      failureThreshold: 3
+    liveness:
+      httpGet: { path: /index.html, port: 8080 }
+      initialDelaySeconds: 10
+      periodSeconds: 20
+      timeoutSeconds: 3
+      failureThreshold: 3
+  podSecurityContext:                       # nginx-unprivileged: UID/GID 101
+    runAsNonRoot: true
+    runAsUser: 101
+    runAsGroup: 101
+    seccompProfile: { type: RuntimeDefault }
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities: { drop: [ALL] }
 
 # Segredos. Prefira existingSecret (criado por você/External Secrets) a colocar valores aqui.
 secrets:
@@ -28,6 +83,21 @@ database:
   url: ""                                 # jdbc:postgresql://host:5432/sentinel_audit (obrigatório se internal=false)
   user: sentinel_audit
   storage: 10Gi
+  image: docker.io/postgres:16-alpine
+  imageDigest: ""                         # opcional: sha256:<64 hex>
+  imagePullPolicy: IfNotPresent
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  podSecurityContext:                       # postgres:*-alpine: usuário postgres = UID/GID 70; fsGroup deixa o volume gravável
+    runAsNonRoot: true
+    runAsUser: 70
+    runAsGroup: 70
+    fsGroup: 70
+    seccompProfile: { type: RuntimeDefault }
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities: { drop: [ALL] }
 
 # Pacotes de regras
 packs:
@@ -60,6 +130,3 @@ ingress:
   className: ""
   host: sentinel.exemplo.com
   tls: { enabled: false, secretName: "" }
-
-securityContext:
-  runAsNonRoot: true
