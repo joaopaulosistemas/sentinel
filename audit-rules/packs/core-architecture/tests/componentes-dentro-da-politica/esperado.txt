@@ -1,0 +1,1 @@
+# Versões no limite mínimo (>=), substitutos das bibliotecas proibidas e versão não resolvida: nenhum achado.

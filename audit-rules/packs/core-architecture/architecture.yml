@@ -24,22 +24,28 @@ forbid:
     message: "Repositório não depende da camada web."
 
 conventions:
+  # Só classes de endpoint (*Resource / *Controller): DTO, mapper e @RestControllerAdvice no mesmo pacote não são endpoints.
+  # Vale a anotação de controle de acesso do Jakarta (RolesAllowed, PermitAll, DenyAll), do Quarkus (Authenticated,
+  # PermissionsAllowed) ou do Spring Security (PreAuthorize, PostAuthorize, Secured), na classe ou no método; o \b evita
+  # que uma anotação própria como @AuthenticatedUser passe por controle de acesso, e o lookbehind ignora a anotação
+  # comentada (// ou bloco /* */ e Javadoc).
   - id: endpoint-sem-autorizacao
     title: "Endpoint sem controle de acesso declarado"
-    files: ["**/resource/**/*Resource.java", "**/controller/**/*.java"]
-    exclude: ["**/*Test.java", "**/HealthResource.java"]
-    require: "@(RolesAllowed|Authenticated|PermitAll|PreAuthorize|Secured)"
+    files: ["**/resource/**/*Resource.java", "**/controller/**/*Controller.java"]
+    exclude: ["**/*Test.java", "**/test/**", "**/HealthResource.java"]
+    require: '@(?:RolesAllowed|PermitAll|DenyAll|Authenticated|PermissionsAllowed|PreAuthorize|PostAuthorize|Secured)\b(?<!//[^\n]{0,300}@\w{1,40})(?<!^[ \t]{0,40}(?:/\*|\*)[^\n]{0,300}@\w{1,40})'
     severity: medium
     category: security
-    message: "Declare o controle de acesso do endpoint (@RolesAllowed, @Authenticated ou @PermitAll de forma explícita)."
+    message: "Declare o controle de acesso do endpoint: @RolesAllowed, @Authenticated, @PermissionsAllowed ou @PermitAll/@DenyAll explícitos (Jakarta/Quarkus); @PreAuthorize (Spring Security, com @EnableMethodSecurity)."
+  # System.out/err em linha de comentário ou Javadoc não roda: não conta.
   - id: sem-system-out
     title: "System.out/err em código de produção"
     files: ["**/*.java"]
     exclude: ["**/*Test.java", "**/test/**", "**/cli/**"]
-    forbid: "System\\.(out|err)\\.print"
+    forbid: 'System\.(?:out|err)\.print(?<!//[^\n]{0,300}System\.\w{3}\.print)(?<!^[ \t]{0,40}(?:/\*|\*)[^\n]{0,300}System\.\w{3}\.print)'
     severity: low
     category: observability
-    message: "Use o logger da aplicação em vez de System.out/err."
+    message: "Use o logger da aplicação (SLF4J, JBoss Logging, java.util.logging) em vez de System.out/err: ele tem nível, formato e destino configuráveis."
 
 required-files:
   - path: README.md
@@ -51,19 +57,24 @@ required-files:
 components:
   forbidden:
     - dep: "log4j:log4j"
-      reason: "Log4j 1.x está descontinuado e tem vulnerabilidades sem correção; migre para SLF4J + Logback/Log4j 2."
+      reason: "Log4j 1.x chegou ao fim de vida em 2015 e tem vulnerabilidades sem correção (ex.: CVE-2019-17571); migre para SLF4J + Logback ou Log4j 2 (ou reload4j como ponte)."
       severity: high
     - dep: "commons-collections:commons-collections"
-      reason: "Versão 3.x tem gadget de desserialização conhecido; use commons-collections4."
+      reason: "Até 3.2.1 as classes do pacote functor servem de gadget de desserialização (CVE-2015-7501); a 3.2.2 só bloqueia por padrão e a linha 3.x não evolui. Use org.apache.commons:commons-collections4 4.1 ou superior."
       severity: high
     - dep: "moment"
-      reason: "Biblioteca em modo manutenção; prefira date-fns, Luxon ou Temporal."
+      reason: "Projeto em modo manutenção (sem funcionalidade nova); prefira date-fns, Luxon ou Day.js."
       severity: low
   min-version:
     - dep: "org.apache.logging.log4j:log4j-core"
       version: ">=2.17.1"
-      reason: "Versões anteriores têm Log4Shell (CVE-2021-44228)."
+      reason: "Abaixo de 2.17.1 há Log4Shell (CVE-2021-44228) e as falhas que vieram depois (CVE-2021-45046, CVE-2021-45105, CVE-2021-44832)."
       severity: critical
     - dep: "com.fasterxml.jackson.core:jackson-databind"
-      version: ">=2.13.0"
+      version: ">=2.13.4.2"
+      reason: "Da 2.13.0 à 2.13.4.1 há negação de serviço por arrays aninhados (CVE-2022-42003, GHSA-jjjh-jjxp-wpff), corrigida na 2.13.4.2 (na linha 2.12, na 2.12.7.1)."
       severity: medium
+    - dep: "org.apache.commons:commons-collections4"
+      version: ">=4.1"
+      reason: "A 4.0 ainda desserializa as classes inseguras do pacote functor; a 4.1 removeu esse suporte."
+      severity: high

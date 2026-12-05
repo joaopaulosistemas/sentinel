@@ -1,0 +1,3 @@
+sentinel-arch-conv-sem-system-out@src/main/java/app/service/Relatorio.java:6
+sentinel-arch-conv-sem-system-out@src/main/java/app/service/Relatorio.java:8
+sentinel-arch-conv-sem-system-out@src/main/java/app/service/Relatorio.java:10
