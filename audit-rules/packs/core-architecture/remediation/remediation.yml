@@ -1,25 +1,161 @@
-- key: "sentinel-arch-layer"
-  summary: "Respeite o sentido das dependências entre camadas: resource -> service -> repository. Mova a lógica para o serviço ou crie uma interface na camada correta."
-  before: "// UsuarioResource\nimport com.app.repository.UsuarioRepository;"
-  after: "// UsuarioResource\nimport com.app.service.UsuarioService;"
+# Chaves específicas por par de camadas: o catálogo de remediação é global (a chave mais longa contida no id vence e,
+# em chave repetida, vence o pacote carregado depois). Uma chave genérica "sentinel-arch-layer" aqui sobrescrevia a do
+# arq-frontend-fsd (carregado antes) e dava a orientação de resource/service/repository para violação de Feature-Sliced Design.
+- key: "sentinel-arch-layer-resource-repository"
+  summary: "O resource/controller só traduz HTTP: chama um método do serviço, e o serviço usa o repositório. Assim a transação (@Transactional no serviço) e a regra de negócio ficam num lugar só e valem para qualquer entrada (REST, fila, agendamento)."
+  before: |
+    // controller/PedidoController.java
+    import app.repository.PedidoRepository;
+
+    @GetMapping("/pedidos/{id}")
+    PedidoDto buscar(@PathVariable Long id) {
+        return PedidoDto.de(repository.findById(id).orElseThrow());
+    }
+  after: |
+    // controller/PedidoController.java
+    import app.service.PedidoService;
+
+    @GetMapping("/pedidos/{id}")
+    PedidoDto buscar(@PathVariable Long id) {
+        return PedidoDto.de(pedidoService.buscar(id));
+    }
+
+    // service/PedidoService.java
+    @Transactional(readOnly = true)
+    public Pedido buscar(Long id) {
+        return repository.findById(id).orElseThrow(() -> new PedidoNaoEncontrado(id));
+    }
+  effort: S
+  regression-risk: LOW
   refs:
     - "https://martinfowler.com/bliki/PresentationDomainDataLayering.html"
+    - "https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html"
+
+- key: "sentinel-arch-layer-model-service"
+  summary: "A entidade não chama serviço: deixe nela só a regra que depende do próprio estado e mova a orquestração para o serviço. Se a entidade precisa avisar outra parte do sistema, registre um evento de domínio e deixe um listener na camada de serviço reagir."
+  before: |
+    // model/Pedido.java
+    import app.service.NotificacaoService;
+
+    public void fechar() {
+        this.status = Status.FECHADO;
+        NotificacaoService.avisarCliente(this);
+    }
+  after: |
+    // model/Pedido.java (sem import de service)
+    public class Pedido extends AbstractAggregateRoot<Pedido> {
+        public void fechar() {
+            this.status = Status.FECHADO;
+            registerEvent(new PedidoFechado(id));   // o Spring Data publica no save()
+        }
+    }
+
+    // service/NotificacaoListener.java
+    @TransactionalEventListener
+    void aoFechar(PedidoFechado e) { notificacao.avisarCliente(e.pedidoId()); }
+
+    // service/PedidoService.java
+    @Transactional
+    public void fechar(Long id) {
+        Pedido p = repository.findById(id).orElseThrow();
+        p.fechar();
+        repository.save(p);
+    }
+  effort: M
+  regression-risk: MEDIUM
+  refs:
+    - "https://martinfowler.com/bliki/PresentationDomainDataLayering.html"
+    - "https://docs.spring.io/spring-data/commons/reference/repositories/core-domain-events.html"
+
+- key: "sentinel-arch-layer-repository-resource"
+  summary: "O repositório não conhece tipos da camada web (DTO de resposta, Response, recursos). Devolva a entidade ou uma projeção da própria camada de dados e faça o mapeamento para o DTO no resource ou no serviço."
+  before: |
+    // repository/PedidoRepository.java
+    import app.resource.dto.PedidoResposta;
+
+    List<PedidoResposta> findByCliente(Long clienteId);
+  after: |
+    // repository/PedidoRepository.java
+    interface PedidoResumo { Long getId(); BigDecimal getTotal(); }   // projeção da camada de dados
+    List<PedidoResumo> findByClienteId(Long clienteId);
+
+    // resource/PedidoResource.java
+    return service.porCliente(id).stream().map(PedidoResposta::de).toList();
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://docs.spring.io/spring-data/jpa/reference/repositories/projections.html"
 
 - key: "sentinel-arch-conv-endpoint-sem-autorizacao"
-  summary: "Declare explicitamente quem pode chamar o endpoint; o padrão aberto esconde exposições acidentais."
-  before: "@Path(\"/pedidos\") public class PedidoResource { ... }"
-  after: "@Path(\"/pedidos\") @RolesAllowed(\"auditor\") public class PedidoResource { ... }"
+  summary: "Declare na classe ou no método quem pode chamar o endpoint; deixar sem anotação esconde exposições acidentais. Endpoint público deve dizer isso com @PermitAll. No Spring, @PreAuthorize só vale com @EnableMethodSecurity (@Secured pede securedEnabled = true; @RolesAllowed/@PermitAll/@DenyAll pedem jsr250Enabled = true). No Quarkus, quarkus.security.jaxrs.deny-unannotated-endpoints=true nega por padrão o que ficou sem anotação. Se o controle de acesso é central (SecurityFilterChain com authorizeHttpRequests ou permissões HTTP do Quarkus), desligue esta convenção no perfil do sistema em vez de anotar endpoint por endpoint."
+  before: |
+    @Path("/pedidos")
+    public class PedidoResource { ... }
+
+    @RestController
+    public class PedidoController { ... }
+  after: |
+    // Jakarta REST / Quarkus
+    @Path("/pedidos")
+    @RolesAllowed("auditor")
+    public class PedidoResource { ... }
+
+    // Spring (com @EnableMethodSecurity numa classe @Configuration)
+    @RestController
+    @PreAuthorize("hasRole('AUDITOR')")
+    public class PedidoController { ... }
+  effort: S
+  regression-risk: MEDIUM
   refs:
-    - "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+    - "https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/"
+    - "https://docs.spring.io/spring-security/reference/servlet/authorization/method-security.html"
+    - "https://quarkus.io/guides/security-authorize-web-endpoints-reference"
+
+- key: "sentinel-arch-conv-sem-system-out"
+  summary: "Troque System.out/err pelo logger da aplicação, com o nível certo (info, warn, error). O log respeita a configuração do ambiente (formato, destino, nível por pacote) e não perde a pilha da exceção. Para erro, passe a exceção ao logger em vez de imprimir a mensagem."
+  before: |
+    System.out.println("processando pedido " + id);
+    System.err.println("falhou: " + e.getMessage());
+  after: |
+    private static final Logger LOG = LoggerFactory.getLogger(PedidoService.class);   // SLF4J (Spring Boot: Logback)
+    LOG.info("processando pedido {}", id);
+    LOG.error("falha ao processar o pedido {}", id, e);
+    // Quarkus: org.jboss.logging.Logger ou io.quarkus.logging.Log.info(...)
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://docs.spring.io/spring-boot/reference/features/logging.html"
+    - "https://quarkus.io/guides/logging"
 
 - key: "sentinel-arch-required-file"
-  summary: "Adicione o arquivo exigido pela política do projeto."
+  summary: "Adicione o arquivo exigido pela política do projeto. O README diz o que o sistema faz, como rodar localmente, como testar e como contribuir; o .gitignore impede que build (target/, dist/), dependências (node_modules/) e configuração local entrem no repositório."
+  effort: S
+  regression-risk: LOW
 
 - key: "sentinel-comp-forbidden"
-  summary: "Troque a biblioteca por uma alternativa mantida e remova-a do manifesto, inclusive como dependência transitiva (mvn dependency:tree / npm ls)."
+  summary: "Troque a biblioteca pela alternativa indicada no achado e remova-a do manifesto, inclusive quando vem como dependência transitiva: descubra quem a traz (mvn dependency:tree -Dincludes=grupo:artefato, npm ls <pacote>) e exclua no Maven (<exclusions>) ou atualize quem a traz."
+  before: |
+    <dependency><groupId>log4j</groupId><artifactId>log4j</artifactId><version>1.2.17</version></dependency>
+  after: |
+    <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
+    <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId></dependency>
+  effort: M
+  regression-risk: MEDIUM
+  refs:
+    - "https://maven.apache.org/guides/introduction/introduction-to-optional-and-excludes-dependencies.html"
+    - "https://docs.npmjs.com/cli/commands/npm-ls"
 
 - key: "sentinel-comp-min-version"
-  summary: "Atualize para a versão mínima exigida (ou superior) e rode os testes; em Maven, fixe pela seção dependencyManagement para valer também nas transitivas."
+  summary: "Atualize para a versão mínima exigida (ou superior) e rode os testes. No Maven, fixe a versão em dependencyManagement (ou importe o BOM do projeto, ex.: jackson-bom, log4j-bom) para valer também nas transitivas; no npm, use overrides."
+  before: |
+    <dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-core</artifactId><version>2.14.1</version></dependency>
+  after: |
+    <dependencyManagement><dependencies>
+      <dependency><groupId>org.apache.logging.log4j</groupId><artifactId>log4j-bom</artifactId>
+        <version>2.24.3</version><type>pom</type><scope>import</scope></dependency>
+    </dependencies></dependencyManagement>
+  effort: S
+  regression-risk: MEDIUM
   refs:
     - "https://maven.apache.org/guides/introduction/introduction-to-dependency-mechanism.html"
 

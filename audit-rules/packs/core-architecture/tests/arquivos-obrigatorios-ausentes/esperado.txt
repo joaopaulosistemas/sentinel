@@ -1,0 +1,2 @@
+sentinel-arch-required-file@README.md:0
+sentinel-arch-required-file@.gitignore:0

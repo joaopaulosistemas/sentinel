@@ -1,6 +1,6 @@
 id: core-architecture
 name: "Arquitetura em camadas e política de componentes (exemplo)"
-version: 1.0.0
+version: 1.1.0
 description: "Modelo de política declarativa: camadas resource -> service -> repository, convenções de endpoint e bibliotecas proibidas. Copie e ajuste para a arquitetura do seu sistema."
 author: Sentinel
 languages: [java, typescript]

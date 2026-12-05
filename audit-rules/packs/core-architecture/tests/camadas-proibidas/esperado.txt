@@ -1,0 +1,7 @@
+# ruleId@arquivo:linha de cada achado esperado (achado a mais ou a menos reprova o caso)
+sentinel-arch-layer-resource-repository@src/main/java/app/resource/PedidoResource.java:7
+sentinel-arch-layer-resource-repository@src/main/java/app/controller/ClienteController.java:4
+sentinel-arch-layer-model-service@src/main/java/app/model/Pedido.java:4
+sentinel-arch-layer-model-service@src/main/java/app/entity/Cliente.java:4
+sentinel-arch-layer-repository-resource@src/main/java/app/repository/PedidoRepository.java:5
+sentinel-arch-layer-resource-repository@web/src/controller/pedido.controller.ts:2
