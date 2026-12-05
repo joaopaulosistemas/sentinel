@@ -126,6 +126,100 @@ class ArchitecturePolicyAnalyzerTest {
         assertEquals(Severity.MEDIUM, fs.get(0).getSeverity(), "sem severidade declarada: padrão do carregador");
     }
 
+    // ------------------------------------------------------------ L-022: biblioteca não é camada do projeto
+
+    private static List<String> camadas(Path proj) {
+        RulePack arq = PackLoader.load(com.sentinel.audit.pack.TestPacks.builtinRoot().resolve("core-architecture"));
+        return analyze(proj, AuditPolicy.defaults(List.of(arq))).stream()
+                .filter(f -> f.getRuleId().startsWith("sentinel-arch-layer-"))
+                .map(f -> f.getRuleId() + "@" + f.getFilePath() + ":" + f.getLineNumber()).sorted().toList();
+    }
+
+    @Test
+    void importDeBibliotecaComPastaRepositoryNaoViraCamadaDoProjeto() throws IOException {
+        // org.springframework.data.repository.* casaria com o glob **/repository/** se fosse lido como caminho do projeto
+        Path proj = project(
+                "src/main/java/br/com/acme/pedidos/resource/PedidoResource.java",
+                "package br.com.acme.pedidos.resource;\nimport org.springframework.data.repository.CrudRepository;\n"
+                        + "import org.springframework.data.repository.*;\nimport static org.springframework.data.repository.query.Param.X;\n"
+                        + "import jakarta.data.repository.Repository;\nimport br.com.acme.pedidos.service.PedidoService;\n"
+                        + "@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/br/com/acme/pedidos/service/PedidoService.java",
+                "package br.com.acme.pedidos.service;\nimport br.com.acme.pedidos.repository.PedidoRepository;\nclass PedidoService {}\n",
+                "src/main/java/br/com/acme/pedidos/repository/PedidoRepository.java",
+                "package br.com.acme.pedidos.repository;\nimport org.springframework.data.repository.CrudRepository;\n"
+                        + "interface PedidoRepository extends CrudRepository<Object, Long> {}\n");
+
+        assertEquals(List.of(), camadas(proj));
+    }
+
+    @Test
+    void importDeCamadaDoProjetoContinuaViolandoMesmoComImportDeBibliotecaAoLado() throws IOException {
+        Path proj = project(
+                "src/main/java/br/com/acme/pedidos/resource/PedidoResource.java",
+                "package br.com.acme.pedidos.resource;\nimport org.springframework.data.repository.CrudRepository;\n"
+                        + "import br.com.acme.pedidos.repository.PedidoRepository;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/br/com/acme/pedidos/repository/PedidoRepository.java",
+                "package br.com.acme.pedidos.repository;\ninterface PedidoRepository {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/br/com/acme/pedidos/resource/PedidoResource.java:3"),
+                camadas(proj));
+    }
+
+    @Test
+    void camadaDoProjetoSemFonteNaPastaAuditadaAindaContaPelaRaizDoProjeto() throws IOException {
+        // auditoria parcial: o repositório não está na árvore, mas o pacote é da mesma raiz do projeto (br.com.acme.pedidos)
+        Path proj = project(
+                "src/main/java/br/com/acme/pedidos/resource/PedidoResource.java",
+                "package br.com.acme.pedidos.resource;\nimport br.com.acme.pedidos.repository.PedidoRepository;\n@RolesAllowed(\"x\") class PedidoResource {}\n",
+                "src/main/java/br/com/acme/pedidos/service/PedidoService.java", "package br.com.acme.pedidos.service;\nclass PedidoService {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/br/com/acme/pedidos/resource/PedidoResource.java:2"),
+                camadas(proj));
+    }
+
+    @Test
+    void projetoDentroDoPacoteDoFrameworkSeparaOProjetoDaBiblioteca() throws IOException {
+        // estilo spring-petclinic: o projeto mora em org.springframework.samples.petclinic; uma lista fixa de prefixos
+        // de biblioteca (org.springframework.) esconderia a violação real, e a raiz do projeto não esconde
+        Path proj = project(
+                "src/main/java/org/springframework/samples/petclinic/controller/OwnerController.java",
+                "package org.springframework.samples.petclinic.controller;\nimport org.springframework.data.repository.Repository;\n"
+                        + "import org.springframework.samples.petclinic.repository.OwnerRepository;\nclass OwnerController {}\n",
+                "src/main/java/org/springframework/samples/petclinic/repository/OwnerRepository.java",
+                "package org.springframework.samples.petclinic.repository;\nimport org.springframework.data.repository.Repository;\n"
+                        + "interface OwnerRepository extends Repository<Object, Integer> {}\n",
+                "src/main/java/org/springframework/samples/petclinic/model/Owner.java",
+                "package org.springframework.samples.petclinic.model;\nclass Owner {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@src/main/java/org/springframework/samples/petclinic/controller/OwnerController.java:3"),
+                camadas(proj));
+    }
+
+    @Test
+    void raizesDoProjetoVemDosPacotesDeclarados() {
+        List<String> roots = ArchitecturePolicyAnalyzer.ProjectRoots.fromPackages(List.of(
+                "org.springframework.samples.petclinic.owner", "org.springframework.samples.petclinic.vet",
+                "br.com.acme.pedidos.resource", "app", "com.exemplo.api.service"));
+
+        assertEquals(List.of("app", "br.com.acme.pedidos", "com.exemplo.api", "org.springframework.samples.petclinic"), roots);
+        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "br.com.acme.pedidos.repository.PedidoRepository"));
+        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "app"));
+        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "org.springframework.data.repository.CrudRepository"));
+        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "br.com.acme.pedidosx.repository.X"), "prefixo só conta em fronteira de pacote");
+        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "jakarta.data.repository.Repository"));
+        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(List.of(), "org.springframework.data.repository.CrudRepository"),
+                "sem pacotes declarados, tudo conta como do projeto (comportamento anterior)");
+    }
+
+    @Test
+    void semPacoteDeclaradoMantemAClassificacaoPorCaminho() throws IOException {
+        // sem 'package' nos fontes não há como separar projeto de biblioteca: fica o comportamento anterior
+        Path proj = project("a/resource/X.java", "import a.repository.Y;\n@RolesAllowed(\"x\") class X {}\n");
+
+        assertEquals(List.of("sentinel-arch-layer-resource-repository@a/resource/X.java:1"), camadas(proj));
+    }
+
     @Test
     void modoEstritoSoAceitaDependenciasListadasEmAllow() throws IOException {
         String yaml = """
