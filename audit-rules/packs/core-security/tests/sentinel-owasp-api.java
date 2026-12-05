@@ -151,3 +151,55 @@ class JwtEPathNoSpring {
         return Jwts.builder().setSubject(usuario).signWith(io.jsonwebtoken.SignatureAlgorithm.HS256, segredoDoAmbiente).compact();
     }
 }
+
+// ---- L-002: normalize() sozinho não contém o caminho; só normalize + conferência do prefixo (ou lista/regex) ----
+class ApiCaminhoSanitizadores {
+    static final java.util.Set<String> PERMITIDOS = java.util.Set.of("a.txt", "b.txt");
+
+    byte[] normalizadoSemConferir(@RequestParam String nome) throws Exception {
+        // ruleid: sentinel-api-path-traversal
+        return Files.readAllBytes(Paths.get("/dados/" + nome).normalize());
+    }
+
+    byte[] normalizadoEConferido(@RequestParam String nome) throws Exception {
+        Path base = Paths.get("/dados").toAbsolutePath().normalize();
+        // ok: sentinel-api-path-traversal
+        Path alvo = base.resolve(nome).normalize();
+        if (!alvo.startsWith(base)) {
+            throw new SecurityException("fora da pasta");
+        }
+        // ok: sentinel-api-path-traversal
+        return Files.readAllBytes(new File(alvo.toString()).toPath());
+    }
+
+    byte[] resolvidoNormalizadoSemConferir(@RequestParam String nome) throws Exception {
+        Path alvo = Paths.get("/dados").resolve(nome).normalize();
+        // ruleid: sentinel-api-path-traversal
+        return Files.readAllBytes(alvo);
+    }
+
+    File listaPermitida(@RequestParam String nome) {
+        if (!PERMITIDOS.contains(nome)) {
+            throw new IllegalArgumentException("arquivo não permitido");
+        }
+        // ok: sentinel-api-path-traversal
+        return new File("/dados", nome);
+    }
+
+    File regexValidada(@RequestParam String nome) {
+        if (!nome.matches("[A-Za-z0-9_-]{1,40}\\.pdf")) {
+            return null;
+        }
+        // ok: sentinel-api-path-traversal
+        return new File("/dados", nome);
+    }
+
+    File constanteViaMapa(@RequestParam String nome) {
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("fixo", "padrao.pdf");
+        mapa.put("cliente", nome);
+        String escolhido = (String) mapa.get("fixo");
+        // ok: sentinel-api-path-traversal
+        return new File("/dados", escolhido);
+    }
+}

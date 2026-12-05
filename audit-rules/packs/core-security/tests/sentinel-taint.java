@@ -41,3 +41,164 @@ class CaminhoPorCabecalho {
         new java.io.FileInputStream(alvo);
     }
 }
+
+// ---- L-002: sanitizadores genéricos de path traversal (normalize + prefixo, lista permitida, regex, constante via mapa) ----
+class CaminhoSanitizadoresGenericos {
+    static final java.util.Set<String> PERMITIDOS = java.util.Set.of("a.txt", "b.txt");
+
+    void listaPermitida(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String nome = request.getParameter("arquivo");
+        if (!PERMITIDOS.contains(nome)) {
+            throw new SecurityException("arquivo não permitido");
+        }
+        // ok: sentinel-servlet-path-traversal
+        new java.io.FileInputStream("/dados/" + nome);
+    }
+
+    void listaConsultadaSemBarrar(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String nome = request.getParameter("arquivo");
+        if (!PERMITIDOS.contains(nome)) {
+            log.warn("arquivo fora da lista");
+        }
+        // ruleid: sentinel-servlet-path-traversal
+        new java.io.FileInputStream("/dados/" + nome);
+    }
+
+    void regexValidada(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String nome = request.getParameter("arquivo");
+        if (!nome.matches("[A-Za-z0-9_-]{1,40}\\.txt")) {
+            return;
+        }
+        // ok: sentinel-servlet-path-traversal
+        new java.io.FileInputStream("/dados/" + nome);
+    }
+
+    void normalizadoEConferido(javax.servlet.http.HttpServletRequest request) throws Exception {
+        java.nio.file.Path base = java.nio.file.Paths.get("/dados").toAbsolutePath().normalize();
+        java.nio.file.Path alvo = base.resolve(request.getParameter("arquivo")).normalize();
+        if (!alvo.startsWith(base)) {
+            throw new SecurityException("fora da pasta");
+        }
+        // ok: sentinel-servlet-path-traversal
+        new java.io.FileInputStream(alvo.toFile());
+    }
+
+    void normalizadoSemConferir(javax.servlet.http.HttpServletRequest request) throws Exception {
+        java.nio.file.Path base = java.nio.file.Paths.get("/dados");
+        java.nio.file.Path alvo = base.resolve(request.getParameter("arquivo")).normalize();
+        // ruleid: sentinel-servlet-path-traversal
+        new java.io.FileInputStream(alvo.toFile());
+    }
+
+    void textoComecaComNaoBasta(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String nome = request.getParameter("arquivo");
+        if (!nome.startsWith("relatorio")) {
+            return;
+        }
+        // ruleid: sentinel-servlet-path-traversal
+        new java.io.FileInputStream("/dados/" + nome);
+    }
+
+    void constanteViaMapa(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("arquivo");
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("fixo", "padrao.txt");
+        mapa.put("cliente", param);
+        String nome = (String) mapa.get("fixo");
+        // ok: sentinel-servlet-path-traversal
+        new java.io.FileInputStream("/dados/" + nome);
+    }
+
+    void clienteViaMapa(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("arquivo");
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("fixo", "padrao.txt");
+        mapa.put("cliente", param);
+        String nome = (String) mapa.get("cliente");
+        // ruleid: sentinel-servlet-path-traversal
+        new java.io.FileInputStream("/dados/" + nome);
+    }
+}
+
+// ---- L-002: fronteira de confiança. Escapar HTML não valida; lista permitida, regex e conversão de tipo validam ----
+class SessaoSanitizadores {
+    static final java.util.Set<String> PERFIS = java.util.Set.of("leitor", "editor");
+
+    void escapadoNaoEValidado(javax.servlet.http.HttpServletRequest request) {
+        String perfil = request.getParameter("perfil");
+        String bar = org.springframework.web.util.HtmlUtils.htmlEscape(perfil);
+        // ruleid: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", bar);
+    }
+
+    void esapiNaoEValidacao(javax.servlet.http.HttpServletRequest request) {
+        String perfil = request.getParameter("perfil");
+        String bar = org.owasp.esapi.ESAPI.encoder().encodeForHTML(perfil);
+        // ruleid: sentinel-servlet-trust-boundary
+        request.getSession().putValue("perfil", bar);
+    }
+
+    void stringValueOfNaoValida(javax.servlet.http.HttpServletRequest request) {
+        String perfil = String.valueOf(request.getParameter("perfil"));
+        // ruleid: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", perfil);
+    }
+
+    void convertidoParaNumero(javax.servlet.http.HttpServletRequest request) {
+        int pagina = Integer.parseInt(request.getParameter("pagina"));
+        // ok: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("pagina", pagina);
+    }
+
+    void perfilDaLista(javax.servlet.http.HttpServletRequest request) {
+        String perfil = request.getParameter("perfil");
+        if (!PERFIS.contains(perfil)) {
+            throw new IllegalArgumentException("perfil inválido");
+        }
+        // ok: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", perfil);
+    }
+
+    void perfilPorRegex(javax.servlet.http.HttpServletRequest request) {
+        String perfil = request.getParameter("perfil");
+        if (!perfil.matches("[a-z]{3,20}")) {
+            return;
+        }
+        // ok: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", perfil);
+    }
+
+    // a própria remediação da regra (remediation.yml) não pode ser achado
+    void remediacaoDaRegra(javax.servlet.http.HttpServletRequest request, javax.servlet.http.HttpSession session) {
+        String usuario = request.getParameter("usuario");
+        if (!usuario.matches("[a-z0-9._-]{3,32}")) throw new IllegalArgumentException();
+        // ok: sentinel-servlet-trust-boundary
+        session.setAttribute("usuario", usuario);
+    }
+
+    void semValidar(javax.servlet.http.HttpServletRequest request, javax.servlet.http.HttpSession session) {
+        String usuario = request.getParameter("usuario");
+        // ruleid: sentinel-servlet-trust-boundary
+        session.setAttribute("usuario", usuario);
+    }
+
+    void constanteViaMapa(javax.servlet.http.HttpServletRequest request) {
+        String param = request.getParameter("perfil");
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("padrao", "leitor");
+        mapa.put("cliente", param);
+        String perfil = (String) mapa.get("padrao");
+        // ok: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", perfil);
+    }
+
+    void clienteViaMapa(javax.servlet.http.HttpServletRequest request) {
+        String param = request.getParameter("perfil");
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("padrao", "leitor");
+        mapa.put("cliente", param);
+        String perfil = (String) mapa.get("cliente");
+        // ruleid: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", perfil);
+    }
+}
