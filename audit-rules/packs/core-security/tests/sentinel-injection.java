@@ -521,3 +521,139 @@ class TaintIntrafileInjecao {
         }
     }
 }
+
+// switch sobre caractere constante ("ABC".charAt(1)): o ramo escolhido é conhecido no código. Se ele atribui só texto
+// constante, o dado da requisição dos outros ramos nunca chega ao comando.
+class CmdiSwitchSobreConstante {
+    void ramoEscolhidoConstante(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        String bar;
+        String guess = "ABC";
+        char switchTarget = guess.charAt(1); // 'B'
+
+        // comentário entre a escolha e o switch
+        switch (switchTarget) {
+            case 'A':
+                bar = param;
+                break;
+            case 'B': // ramo escolhido
+                bar = "bob";
+                break;
+            case 'C':
+            case 'D':
+                bar = param;
+                break;
+            default:
+                bar = "bob's your uncle";
+                break;
+        }
+        String[] argsEnv = {"Foo=bar"};
+        Runtime r = Runtime.getRuntime();
+        // ok: sentinel-command-injection-requisicao
+        r.exec("echo " + bar, argsEnv, new java.io.File("/tmp"));
+    }
+
+    void ramoEscolhidoComDadoDoUsuario(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        String bar;
+        String guess = "ABC";
+        char switchTarget = guess.charAt(2);
+        switch (switchTarget) {
+            case 'A':
+                bar = param;
+                break;
+            case 'B':
+                bar = "bob";
+                break;
+            case 'C':
+            case 'D':
+                bar = param;
+                break;
+            default:
+                bar = "bob's your uncle";
+                break;
+        }
+        // ruleid: sentinel-command-injection-requisicao, sentinel-command-injection
+        Runtime.getRuntime().exec("echo " + bar);
+    }
+
+    void ramoConstanteMasRotuloDivideCorpo(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        String bar;
+        String guess = "ABC";
+        char switchTarget = guess.charAt(1);
+        switch (switchTarget) {
+            case 'B':
+            case 'C':
+                bar = param;
+                break;
+            default:
+                bar = "fixo";
+                break;
+        }
+        // ruleid: sentinel-command-injection-requisicao, sentinel-command-injection
+        Runtime.getRuntime().exec("echo " + bar);
+    }
+
+    void alvoQueVemDaRequisicao(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        String bar;
+        String guess = request.getParameter("g");
+        char switchTarget = guess.charAt(1);
+        switch (switchTarget) {
+            case 'A':
+                bar = param;
+                break;
+            case 'B':
+                bar = "bob";
+                break;
+            default:
+                bar = param;
+                break;
+        }
+        // ruleid: sentinel-command-injection-requisicao, sentinel-command-injection
+        Runtime.getRuntime().exec("echo " + bar);
+    }
+}
+
+// Regra genérica de concatenação: o valor lido do mapa pela mesma chave constante em que só se guardou texto constante
+// é constante, mesmo que outra chave guarde dado externo.
+class CmdiConcatenacaoComValorDeMapaConstante {
+    void valorLidoPelaChaveConstante(String param) throws Exception {
+        String bar = "safe!";
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("keyA", "a_Value");
+        mapa.put("keyB", param);
+        bar = (String) mapa.get("keyB");
+        bar = (String) mapa.get("keyA");
+        // ok: sentinel-command-injection
+        new ProcessBuilder("echo " + bar);
+    }
+
+    void valorLidoPelaChaveVariavel(String param) throws Exception {
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("keyA", "a_Value");
+        mapa.put("keyB", param);
+        String bar = (String) mapa.get("keyB");
+        // ruleid: sentinel-command-injection
+        new ProcessBuilder("echo " + bar);
+    }
+
+    void chaveConstanteSobrescrita(String param) throws Exception {
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("keyA", "a_Value");
+        mapa.put("keyA", param);
+        String bar = (String) mapa.get("keyA");
+        // ruleid: sentinel-command-injection
+        new ProcessBuilder("echo " + bar);
+    }
+
+    void variavelReatribuidaDepoisDaLeitura(String param) throws Exception {
+        java.util.HashMap<String, Object> mapa = new java.util.HashMap<String, Object>();
+        mapa.put("keyA", "a_Value");
+        String bar = (String) mapa.get("keyA");
+        bar = param;
+        // ruleid: sentinel-command-injection
+        new ProcessBuilder("echo " + bar);
+    }
+}
