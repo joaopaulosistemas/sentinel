@@ -111,6 +111,60 @@ rules:
               - pattern: new ProcessBuilder(List.of($CMD, ...))
               - pattern: new ProcessBuilder(java.util.List.of($CMD, ...))
           - focus-metavariable: $CMD
+    # Texto lido do mapa pela mesma chave constante em que só se guardou texto constante é constante, mesmo que
+    # outra chave do mapa guarde dado externo. Segue marcado se a chave for regravada com outro valor ou se a
+    # variável for reatribuída depois da leitura.
+    pattern-sanitizers:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: |
+                  $MAP.put("$K", "$V");
+                  ...
+                  $X = ($T) $MAP.get("$K");
+                  ...
+              - pattern-inside: |
+                  $MAP.put("$K", "$V");
+                  ...
+                  $X = $MAP.get("$K");
+                  ...
+              - pattern-inside: |
+                  $MAP.put("$K", "$V");
+                  ...
+                  $TY $X = ($T) $MAP.get("$K");
+                  ...
+              - pattern-inside: |
+                  $MAP.put("$K", "$V");
+                  ...
+                  $TY $X = $MAP.get("$K");
+                  ...
+          - pattern-not-inside: |
+              $MAP.put("$K", "$V");
+              ...
+              $MAP.put("$K", $OUTRO);
+              ...
+          - pattern-not-inside: |
+              $X = $MAP.get("$K");
+              ...
+              $X = $Y;
+              ...
+          - pattern-not-inside: |
+              $X = ($T) $MAP.get("$K");
+              ...
+              $X = $Y;
+              ...
+          - pattern-not-inside: |
+              $TY $X = $MAP.get("$K");
+              ...
+              $X = $Y;
+              ...
+          - pattern-not-inside: |
+              $TY $X = ($T) $MAP.get("$K");
+              ...
+              $X = $Y;
+              ...
+          - pattern-either:
+              - pattern: '"..." + $X'
+              - pattern: '$X + "..."'
     message: >
       Possível Command Injection (OWASP A03): comando do sistema operacional montado com valor variável.
       Valide contra uma lista de permitidos e passe argumentos como lista, nunca como texto concatenado.
@@ -214,6 +268,42 @@ rules:
       - pattern: Boolean.parseBoolean(...)
       - pattern: java.util.UUID.fromString(...)
       - pattern: UUID.fromString(...)
+      # switch sobre caractere de texto constante (String g = "ABC"; switch (g.charAt(1)) {...}): o ramo executado é
+      # conhecido no código. Se esse ramo só atribui texto constante, o dado externo dos outros ramos não chega ao
+      # comando. O switch inteiro vira sanitizador; ramo escolhido com dado externo, rótulo que divide corpo com
+      # outro ou alvo variável não casam e seguem marcados.
+      - pattern-regex: |-
+          (?sx)
+          # String g = "ABC"; char t = g.charAt(N);  (N de 0 a 9: o grupo 2 é o caractere da posição N)
+          String\s+(\w+)\s*=\s*"
+          (?|
+                  [^"\\]{0}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*0\s*\)
+                |
+                  [^"\\]{1}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*1\s*\)
+                |
+                  [^"\\]{2}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*2\s*\)
+                |
+                  [^"\\]{3}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*3\s*\)
+                |
+                  [^"\\]{4}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*4\s*\)
+                |
+                  [^"\\]{5}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*5\s*\)
+                |
+                  [^"\\]{6}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*6\s*\)
+                |
+                  [^"\\]{7}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*7\s*\)
+                |
+                  [^"\\]{8}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*8\s*\)
+                |
+                  [^"\\]{9}([^"\\])[^"\\]*"\s*;\s*char\s+(\w+)\s*=\s*\1\.charAt\(\s*9\s*\)
+          )\s*;
+          # só espaço, linha em branco e comentário de linha entre a escolha e o switch
+          (?:\s|//[^\n]*)*?\n
+          # switch (t) { ... case 'X': v = "constante"; break; ... } com X igual ao caractere escolhido
+          ([ \t]*)switch\s*\(\s*\3\s*\)\s*\{
+          (?:(?!\n\4\}).)*?
+          case\s+'\2'\s*:(?:\s|//[^\n]*)*\w+\s*=\s*"[^"\\]*"\s*;(?:\s|//[^\n]*)*break\s*;
+          .*?\n\4\}
     message: >
       Possível Command Injection (CWE-78): dado da requisição chega à execução de um comando do sistema operacional.
       Valide contra uma lista de permitidos e passe os argumentos como lista, nunca como texto concatenado.
