@@ -108,7 +108,8 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
         boolean needContent = !pol.layers().isEmpty() || !pol.conventions().isEmpty() || !pol.modules().isEmpty();
         ModuleChecks modules = new ModuleChecks(pol.modules());
         if (layersConfigured(c)) {
-            c.projectRoots = ProjectRoots.of(root, files);
+            c.projectRoots = ProjectRoots.withoutLayerFolders(ProjectRoots.of(root, files), asPath -> inAnyLayerPath(c, asPath));
+            c.tsScopes = ProjectRoots.tsScopesOf(files);
         }
         if (needContent) {
             for (Path f : files) {
@@ -162,6 +163,15 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
     private static boolean layersApply(String rel, boolean java, Compiled c) {
         boolean ts = rel.matches(".*\\.(ts|tsx|js|jsx|mjs)$");
         return (java || ts) && layersConfigured(c);
+    }
+
+    private static boolean inAnyLayerPath(Compiled c, String asPath) {
+        for (Layer l : c.pol.layers()) {
+            if (ArchGlobs.matchesAny(c.pathMatchers.get(l.name()), asPath)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean layersConfigured(Compiled c) {
@@ -244,13 +254,13 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
     }
 
     private String layerOfJavaImport(String fqn, Compiled c) {
+        if (!ProjectRoots.owns(c.projectRoots, fqn)) {
+            return null;                                       // biblioteca (ex.: org.springframework.data.domain.*): nem por package nem por caminho é camada do projeto
+        }
         for (Layer l : c.pol.layers()) {
             if (ArchGlobs.matchesAnyPackage(c.packagePatterns.get(l.name()), fqn)) {
                 return l.name();
             }
-        }
-        if (!ProjectRoots.owns(c.projectRoots, fqn)) {
-            return null;                                       // biblioteca (ex.: org.springframework.data.repository.*): não é camada do projeto
         }
         String asPath = fqn.replace('.', '/') + ".java";
         for (Layer l : c.pol.layers()) {
@@ -277,6 +287,9 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
                 }
             }
             return null;
+        }
+        if (!ProjectRoots.ownsTs(c.tsScopes, spec)) {
+            return null;                                       // biblioteca de terceiro (ex.: @sentry/utils): não é util do workspace
         }
         for (Layer l : c.pol.layers()) {
             if (ArchGlobs.matchesAnyPackage(c.packagePatterns.get(l.name()), spec)) {
@@ -370,6 +383,8 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
         final Map<String, List<PathMatcher>> convExclude = new HashMap<>();
         /** Raízes de pacote do projeto auditado (vazio: desconhecidas, todo import conta como do projeto). */
         List<String> projectRoots = List.of();
+        /** Escopos npm ({@code @org}) do workspace auditado (vazio: desconhecidos, todo import com escopo conta como do projeto). */
+        List<String> tsScopes = List.of();
 
         Compiled(ArchitecturePolicy pol) {
             this.pol = pol;
@@ -472,6 +487,62 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
                 roots.add(String.join(".", java.util.Arrays.copyOf(first, Math.max(1, common))));
             }
             return roots;
+        }
+
+        private static final Pattern TS_PATH_KEY = Pattern.compile("\"(@[\\w.-]+)/[^\"]*\"\\s*:\\s*\\[");
+        private static final Pattern PKG_NAME = Pattern.compile("\"name\"\\s*:\\s*\"(@[\\w.-]+)/");
+
+        /**
+         * Escopos npm do próprio workspace: chaves de {@code paths} dos {@code tsconfig*.json} ({@code "@org/loja/x": [...]}) e
+         * escopo do {@code name} dos {@code package.json}. Dependências ({@code "@sentry/utils": "1.0"}) não entram. Os padrões de
+         * pacote da política ({@code @*}{@code /utils}) só valem para esses escopos: sem eles {@code @sentry/utils} viraria a camada util.
+         */
+        static List<String> tsScopesOf(List<Path> files) {
+            Set<String> scopes = new java.util.TreeSet<>();
+            for (Path f : files) {
+                String name = f.getFileName().toString();
+                boolean tsconfig = name.startsWith("tsconfig") && name.endsWith(".json");
+                if (!tsconfig && !name.equals("package.json")) {
+                    continue;
+                }
+                try {
+                    Matcher m = (tsconfig ? TS_PATH_KEY : PKG_NAME).matcher(Files.readString(f, StandardCharsets.UTF_8));
+                    while (m.find()) {
+                        scopes.add(m.group(1));
+                    }
+                } catch (IOException | RuntimeException e) {
+                    // ilegível: não contribui com escopo
+                }
+            }
+            return new ArrayList<>(scopes);
+        }
+
+        /** Import TS do workspace: sem escopo conhecido, ou sem escopo no import ({@code @/app}, {@code ~/x}), ou escopo declarado. */
+        static boolean ownsTs(List<String> scopes, String spec) {
+            if (scopes.isEmpty() || !spec.startsWith("@")) {
+                return true;
+            }
+            int slash = spec.indexOf('/');
+            return slash <= 1 || scopes.contains(spec.substring(0, slash));
+        }
+
+        /**
+         * Uma raiz do projeto nunca termina numa pasta de camada: com um pacote só, {@code app.repository.impl} daria a raiz
+         * {@code app.repository} e deixaria {@code app.resource} de fora. Tira do fim os segmentos que o caminho de alguma camada
+         * já classifica ({@code app.repository} vira {@code app}), mantendo ao menos um segmento.
+         */
+        static List<String> withoutLayerFolders(List<String> roots, java.util.function.Predicate<String> isLayerPath) {
+            List<String> out = new ArrayList<>();
+            for (String r : roots) {
+                String cur = r;
+                while (cur.contains(".") && isLayerPath.test(cur.replace('.', '/') + "/X.java")) {
+                    cur = cur.substring(0, cur.lastIndexOf('.'));
+                }
+                if (!out.contains(cur)) {
+                    out.add(cur);
+                }
+            }
+            return out;
         }
 
         static boolean owns(List<String> roots, String fqn) {
