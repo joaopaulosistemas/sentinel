@@ -23,7 +23,8 @@ api:
       timeoutSeconds: 5
       failureThreshold: 30
     readiness:
-      httpGet: { path: /api/v1/health, port: 8080 }
+      # confere o banco (503 se não responde); liveness e startup continuam na rota que não depende dele
+      httpGet: { path: /api/v1/health/ready, port: 8080 }
       periodSeconds: 10
       timeoutSeconds: 5
       failureThreshold: 3

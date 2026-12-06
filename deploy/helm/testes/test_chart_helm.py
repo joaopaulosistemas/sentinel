@@ -93,6 +93,12 @@ class ValoresPadraoTest(unittest.TestCase):
                     self.assertIn("httpGet", p)
                     self.assertIn("timeoutSeconds", p)
 
+    def test_readiness_da_api_aponta_para_a_rota_que_confere_o_banco(self):
+        probes = _values()["api"]["probes"]
+        self.assertEqual(probes["readiness"]["httpGet"]["path"], "/api/v1/health/ready")
+        self.assertEqual(probes["startup"]["httpGet"]["path"], "/api/v1/health")
+        self.assertEqual(probes["liveness"]["httpGet"]["path"], "/api/v1/health")
+
     def test_conteineres_sem_escalada_de_privilegio(self):
         v = _values()
         for comp in COMPONENTES:
@@ -132,6 +138,12 @@ class RenderizacaoTest(unittest.TestCase):
         _, docs = _renderizar()
         api = next(c for dono, _, c in _conteineres(docs) if dono == "sentinel-api")
         self.assertEqual(api["startupProbe"]["httpGet"]["path"], "/api/v1/health")
+
+    def test_api_readiness_confere_o_banco_e_liveness_nao(self):
+        _, docs = _renderizar()
+        api = next(c for dono, _, c in _conteineres(docs) if dono == "sentinel-api")
+        self.assertEqual(api["readinessProbe"]["httpGet"]["path"], "/api/v1/health/ready")
+        self.assertEqual(api["livenessProbe"]["httpGet"]["path"], "/api/v1/health")
 
     def test_painel_roda_como_nao_root(self):
         _, docs = _renderizar()
