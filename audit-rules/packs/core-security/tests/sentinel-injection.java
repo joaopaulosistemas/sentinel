@@ -657,3 +657,120 @@ class CmdiConcatenacaoComValorDeMapaConstante {
         new ProcessBuilder("echo " + bar);
     }
 }
+
+// L-005: lista montada no próprio método. O elemento lido por get(N) é conhecido pela posição de cada add(...) e pelos
+// remove(0) que o deslocam; se essa posição guarda texto constante, o dado da requisição de outra posição não chega
+// ao comando. Posição com dado externo, lista alterada de outro jeito ou lista que não é nova seguem apontadas.
+class CmdiListaPorPosicao {
+    void removeDoPrimeiroELeituraDoUltimo(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        String bar = "alsosafe";
+        if (param != null) {
+            java.util.List<String> valuesList = new java.util.ArrayList<String>();
+            valuesList.add("safe");
+            valuesList.add(param);
+            valuesList.add("moresafe");
+
+            valuesList.remove(0); // remove o 1º valor constante
+
+            bar = valuesList.get(1); // o último valor constante
+        }
+        String[] argsEnv = {"Foo=bar"};
+        Runtime r = Runtime.getRuntime();
+        // ok: sentinel-command-injection-requisicao
+        r.exec(bar, argsEnv, new java.io.File("/tmp"));
+    }
+
+    void semRemoveLeituraDeConstante(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        java.util.List<String> itens = new java.util.LinkedList<String>();
+        itens.add(param);
+        itens.add("fixo");
+        String bar = itens.get(1);
+        // ok: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void doisRemovesLeituraDeConstante(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("c");
+        java.util.List<String> itens = new java.util.ArrayList<String>();
+        itens.add(param);
+        itens.add(param);
+        itens.add("fixo");
+        itens.remove(0);
+        itens.remove(0);
+        String bar = itens.get(0);
+        // ok: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void leituraDaPosicaoComDadoExterno(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        java.util.List<String> valuesList = new java.util.ArrayList<String>();
+        valuesList.add("safe");
+        valuesList.add(param);
+        valuesList.add("moresafe");
+        valuesList.remove(0);
+        String bar = valuesList.get(0); // depois do remove(0) a posição 0 é o dado da requisição
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void leituraSemRemoveNaPosicaoExterna(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        java.util.List<String> valuesList = new java.util.ArrayList<String>();
+        valuesList.add("safe");
+        valuesList.add(param);
+        valuesList.add("moresafe");
+        String bar = valuesList.get(1);
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void removeAMaisDeslocaParaOExterno(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        java.util.List<String> valuesList = new java.util.ArrayList<String>();
+        valuesList.add("safe");
+        valuesList.add("outro");
+        valuesList.add(param);
+        valuesList.remove(0);
+        valuesList.remove(0);
+        String bar = valuesList.get(0);
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void listaAlteradaPorOutraOperacaoSegueApontada(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        java.util.List<String> valuesList = new java.util.ArrayList<String>();
+        valuesList.add("safe");
+        valuesList.add(param);
+        valuesList.add("moresafe");
+        java.util.Collections.reverse(valuesList); // reordena: a posição lida deixa de ser a do add
+        String bar = valuesList.get(1);
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void listaRecebidaDeForaSegueApontada(javax.servlet.http.HttpServletRequest request, java.util.List<String> valuesList) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        valuesList.add(param);
+        valuesList.add("moresafe");
+        String bar = valuesList.get(1); // a lista pode ter outros elementos antes
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+
+    void adicionaDepoisDoRemoveSegueApontada(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getHeader("X-Cmd");
+        java.util.List<String> valuesList = new java.util.ArrayList<String>();
+        valuesList.add("safe");
+        valuesList.add("moresafe");
+        valuesList.remove(0);
+        valuesList.add(param);
+        valuesList.remove(0);
+        String bar = valuesList.get(0); // sobrou o dado da requisição
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, null, new java.io.File("/tmp"));
+    }
+}

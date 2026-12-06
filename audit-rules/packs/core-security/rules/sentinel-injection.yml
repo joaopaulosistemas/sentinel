@@ -304,6 +304,46 @@ rules:
           (?:(?!\n\4\}).)*?
           case\s+'\2'\s*:(?:\s|//[^\n]*)*\w+\s*=\s*"[^"\\]*"\s*;(?:\s|//[^\n]*)*break\s*;
           .*?\n\4\}
+      # Lista montada no próprio método e lida por posição (get(N)): se o add que ocupa a posição lida, já deslocada
+      # pelos remove(0) feitos antes, guarda texto constante, o dado externo de outra posição não chega ao comando.
+      # Só vale para lista nova e vazia, com todos os add(x) primeiro, depois os remove(0), e a leitura logo em seguida:
+      # qualquer outra operação no meio (add(i, x), set, sort, reverse, addAll, clear, remove de outro índice), lista
+      # recebida de fora ou posição com dado externo não casam e seguem marcadas. Cobre posições 0 a 4 e até 2 remove(0).
+      - pattern-regex: |-
+          (?x)
+          (?(DEFINE)
+            (?<e>(?:\s|//[^\n]*)*)
+            (?<add>\k<l>\.add\(\s*(?:"[^"\\]*"|[^,;"])+\)\s*;)
+            (?<lit>\k<l>\.add\(\s*"[^"\\]*"\s*\)\s*;)
+            (?<rem>\k<l>\.remove\(\s*0\s*\)\s*;)
+            (?<lido>(?:[\w<>.\[\]]+\s+)?\w+\s*=\s*\k<l>)
+          )
+          (?:java\.util\.)?List<[^>;]*>\s+(?<l>\w+)\s*=\s*new\s+(?:java\.util\.)?(?:ArrayList|LinkedList)<[^>;]*>\s*\(\s*\)\s*;
+          (?:
+                (?:(?&e)(?&add)){0}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){0}(?&e)(?&lido)\.get\(\s*0\s*\)
+              |
+                (?:(?&e)(?&add)){1}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){0}(?&e)(?&lido)\.get\(\s*1\s*\)
+              |
+                (?:(?&e)(?&add)){1}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){1}(?&e)(?&lido)\.get\(\s*0\s*\)
+              |
+                (?:(?&e)(?&add)){2}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){0}(?&e)(?&lido)\.get\(\s*2\s*\)
+              |
+                (?:(?&e)(?&add)){2}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){1}(?&e)(?&lido)\.get\(\s*1\s*\)
+              |
+                (?:(?&e)(?&add)){2}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){2}(?&e)(?&lido)\.get\(\s*0\s*\)
+              |
+                (?:(?&e)(?&add)){3}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){0}(?&e)(?&lido)\.get\(\s*3\s*\)
+              |
+                (?:(?&e)(?&add)){3}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){1}(?&e)(?&lido)\.get\(\s*2\s*\)
+              |
+                (?:(?&e)(?&add)){3}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){2}(?&e)(?&lido)\.get\(\s*1\s*\)
+              |
+                (?:(?&e)(?&add)){4}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){0}(?&e)(?&lido)\.get\(\s*4\s*\)
+              |
+                (?:(?&e)(?&add)){4}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){1}(?&e)(?&lido)\.get\(\s*3\s*\)
+              |
+                (?:(?&e)(?&add)){4}(?&e)(?&lit)(?:(?&e)(?&add))*(?:(?&e)(?&rem)){2}(?&e)(?&lido)\.get\(\s*2\s*\)
+          )
     message: >
       Possível Command Injection (CWE-78): dado da requisição chega à execução de um comando do sistema operacional.
       Valide contra uma lista de permitidos e passe os argumentos como lista, nunca como texto concatenado.
