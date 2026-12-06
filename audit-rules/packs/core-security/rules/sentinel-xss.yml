@@ -12,6 +12,8 @@ rules:
       - pattern-not-regex: '<%=\s*\(?[^%"?]*\?\s*"[^"%]*"\s*:\s*"[^"%]*"\s*\)?\s*%>'
       # constante estática em maiúsculas (`Classe.NOME_DA_ACAO`): valor do código, não da requisição
       - pattern-not-regex: '<%=\s*(\w+\.)*[A-Z][A-Z0-9_]+\s*%>'
+      # nome de classe CSS (`rowClass`, `navClass`: idioma de zebra/estado, atribuído a literais) e texto em Base64 (só A-Za-z0-9+/=, não carrega HTML)
+      - pattern-not-regex: '<%=\s*\w*([a-z](Class|Css|Cls)|[Bb]ase64\w*)\s*%>'
     paths:
       include:
         - "*.jsp"
@@ -19,7 +21,8 @@ rules:
       Possível XSS (OWASP A03): saída não escapada em JSP via '<%= %>'.
       Use '<c:out value="${...}" />' ou JSTL fn:escapeXml para escapar o HTML.
       Limite: '<%= path %>', '<%= request.getContextPath() %>' e '<%= esc(...) %>' são ignorados por nome; se a variável
-      'path' vier da requisição (e não do contexto da aplicação), o XSS não é apontado.
+      'path' vier da requisição (e não do contexto da aplicação), o XSS não é apontado. O mesmo vale para variável
+      terminada em Class/Css/Cls e para nome com 'base64': se vier da requisição sem validação, não é apontada.
     severity: WARNING
     languages: [generic]
     metadata:

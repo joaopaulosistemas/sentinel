@@ -40,3 +40,9 @@ export class Registrador extends React.PureComponent<{ children: React.ReactNode
     return this.props.children;
   }
 }
+
+export function ComentarioComTermo({ nome }: { nome: string }) {
+  // ok: sentinel-react-dangerously
+  // Não use dangerouslySetInnerHTML para renderizar o nome: texto simples basta.
+  return <p>{nome}</p>;
+}

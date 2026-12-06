@@ -453,3 +453,71 @@ class SqlConcatenadoExecutado {
         cipher.update("select the best from " + MAX_ID);
     }
 }
+
+// L-017: comportamento com --taint-intrafile (o dado segue de um método para outro do mesmo arquivo).
+class TaintIntrafileInjecao {
+    // Lista de argumentos: o executável é o 1º elemento e a regra genérica (concatenação) não o enxerga; o texto
+    // concatenado dentro da lista é um argumento, não um comando de shell. Quem trata lista é sentinel-command-injection-requisicao.
+    void comandoComListaDeArgumentos(String host) throws Exception {
+        java.util.List<String> argList = new java.util.ArrayList<String>();
+        argList.add("ping");
+        argList.add("echo " + host);
+        // ok: sentinel-command-injection
+        new ProcessBuilder(argList);
+    }
+
+    void comandoComVetorDeArgumentos(String host) throws Exception {
+        String[] args = {"ping", "echo " + host};
+        // ok: sentinel-command-injection
+        new ProcessBuilder(args);
+    }
+
+    // O texto concatenado como executável (sozinho ou como 1º elemento de uma lista/vetor escrito no local) continua apontado.
+    void comandoConcatenadoContinuaApontado(String host) throws Exception {
+        // ruleid: sentinel-command-injection
+        new ProcessBuilder("ping " + host);
+        // ruleid: sentinel-command-injection
+        new ProcessBuilder(new String[] {"ping " + host});
+        // ruleid: sentinel-command-injection
+        Runtime.getRuntime().exec(new String[] {"ping " + host, "-c"});
+        // ruleid: sentinel-command-injection
+        new ProcessBuilder(java.util.Arrays.asList("ping " + host, "-c"));
+        // ok: sentinel-command-injection
+        new ProcessBuilder(new String[] {"ping", "echo " + host});
+        // ok: sentinel-command-injection
+        new ProcessBuilder(java.util.Arrays.asList("ping", "echo " + host));
+    }
+
+    // Base64, URL e afins só mudam a representação: o valor continua vindo do usuário.
+    void ldapBase64NaoEscapa(javax.naming.directory.DirContext ctx, String usuario) throws Exception {
+        String codificado = new String(org.apache.commons.codec.binary.Base64.encodeBase64(usuario.getBytes()));
+        // ruleid: sentinel-ldap-injection
+        ctx.search("ou=pessoas", "(uid=" + codificado + ")", null);
+    }
+
+    void ldapEscapadoNaoEhApontado(javax.naming.directory.DirContext ctx, String usuario) throws Exception {
+        String seguro = org.owasp.esapi.ESAPI.encoder().encodeForLDAP(usuario);
+        // ok: sentinel-ldap-injection
+        ctx.search("ou=pessoas", "(uid=" + seguro + ")", null);
+        // ok: sentinel-ldap-injection
+        ctx.search("ou=pessoas", "(uid=" + LdapUtils.escapeFilter(usuario) + ")", null);
+    }
+
+    void xpathBase64NaoEscapa(javax.xml.xpath.XPath xpath, org.w3c.dom.Document doc, String nome) throws Exception {
+        String codificado = new String(org.apache.commons.codec.binary.Base64.encodeBase64(nome.getBytes()));
+        // ruleid: sentinel-xpath-injection
+        xpath.evaluate("//usuario[nome='" + codificado + "']", doc);
+    }
+
+    void xpathEscapadoNaoEhApontado(javax.xml.xpath.XPath xpath, org.w3c.dom.Document doc, String nome) throws Exception {
+        String seguro = org.owasp.esapi.ESAPI.encoder().encodeForXPath(nome);
+        // ok: sentinel-xpath-injection
+        xpath.evaluate("//usuario[nome='" + seguro + "']", doc);
+    }
+
+    static class LdapUtils {
+        static String escapeFilter(String valor) {
+            return valor.replace("*", "\\2a");
+        }
+    }
+}

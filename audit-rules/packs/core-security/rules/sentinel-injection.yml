@@ -85,7 +85,31 @@ rules:
           - pattern-either:
               - pattern: Runtime.getRuntime().exec($CMD, ...)
               - pattern: new ProcessBuilder($CMD, ...)
+          # lista ou vetor de argumentos (new ProcessBuilder(argList), exec(args)): o executável é o 1º elemento, que esta
+          # regra não enxerga, e texto concatenado dentro da lista é um argumento, não um comando de shell. Com
+          # --taint-intrafile o dado que entra na lista (argList.add("echo " + x)) chega aqui; quem trata lista é
+          # sentinel-command-injection-requisicao, e vetor com "-c" é do sentinel-command-injection-shell.
+          - pattern-not: new ProcessBuilder((List<String> $L), ...)
+          - pattern-not: new ProcessBuilder((java.util.List<String> $L), ...)
+          - pattern-not: new ProcessBuilder((String[] $A), ...)
+          - pattern-not: Runtime.getRuntime().exec((String[] $A), ...)
+          - pattern-not: new ProcessBuilder(new String[]{...})
+          - pattern-not: Runtime.getRuntime().exec(new String[]{...})
+          - pattern-not: new ProcessBuilder(Arrays.asList(...))
+          - pattern-not: new ProcessBuilder(java.util.Arrays.asList(...))
+          - pattern-not: new ProcessBuilder(List.of(...))
+          - pattern-not: new ProcessBuilder(java.util.List.of(...))
           # só o executável (1º argumento) importa: concatenar um argumento de lista ("refs/heads/" + branch) não é shell
+          - focus-metavariable: $CMD
+      # lista ou vetor escrito no próprio local: o 1º elemento é visível e, se for texto concatenado, é o executável
+      - patterns:
+          - pattern-either:
+              - pattern: Runtime.getRuntime().exec(new String[]{$CMD, ...})
+              - pattern: new ProcessBuilder(new String[]{$CMD, ...})
+              - pattern: new ProcessBuilder(Arrays.asList($CMD, ...))
+              - pattern: new ProcessBuilder(java.util.Arrays.asList($CMD, ...))
+              - pattern: new ProcessBuilder(List.of($CMD, ...))
+              - pattern: new ProcessBuilder(java.util.List.of($CMD, ...))
           - focus-metavariable: $CMD
     message: >
       Possível Command Injection (OWASP A03): comando do sistema operacional montado com valor variável.
@@ -341,7 +365,9 @@ rules:
           - pattern: $O.$F(...)
           - metavariable-regex:
               metavariable: $F
-              regex: (?i)^(escape|sanitize|encode)\w*$
+              # escape ou codificação específica de LDAP (ESAPI encodeForLDAP/encodeForDN, Encode.forLdap, LdapEncoder.filterEncode/nameEncode).
+              # "encode" sozinho não vale: Base64.encodeBase64 e URLEncoder.encode só mudam a representação e o valor segue do usuário
+              regex: (?i)^((escape|sanitize)\w*|encode\w*(ldap|filter|dn)\w*|forLdap\w*|filterEncode|nameEncode)$
     message: >
       Possível LDAP Injection (OWASP A03): filtro LDAP montado por concatenação.
       Escape os valores (RFC 4515) ou use filtros parametrizados do JNDI.
@@ -403,7 +429,8 @@ rules:
           - pattern: $O.$F(...)
           - metavariable-regex:
               metavariable: $F
-              regex: (?i)^(escape|sanitize|encode)\w*$
+              # escape ou codificação específica de XPath (ESAPI encodeForXPath, Encode.forXPath); "encode" sozinho não vale (Base64, URL)
+              regex: (?i)^((escape|sanitize)\w*|encode\w*xpath\w*|forXPath\w*)$
     message: >
       Possível XPath Injection (OWASP A03): expressão XPath montada por concatenação.
       Use XPathVariableResolver (consultas parametrizadas) em vez de concatenar valores.
