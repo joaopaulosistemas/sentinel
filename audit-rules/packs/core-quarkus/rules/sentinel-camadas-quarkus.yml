@@ -1,0 +1,19 @@
+# Camadas (Resource -> Service -> Repository) no Quarkus. Casos de teste: tests/sentinel-camadas-quarkus.java
+rules:
+  - id: sentinel-camadas-quarkus-resource-usa-repository
+    patterns:
+      - pattern: |
+          @Path(...)
+          class $C { ... $R $F; ... }
+      - metavariable-regex:
+          metavariable: $R
+          regex: '^\w*(Repository|Repositorio|Dao|DAO|EntityManager)$'
+    message: >
+      Resource JAX-RS (@Path) usando Repository, Dao ou EntityManager diretamente: regra de negócio e transação ficam
+      sem dono. Injete um Service (@ApplicationScoped, com @Transactional) e deixe o Resource só traduzir HTTP.
+    severity: WARNING
+    languages: [java]
+    paths:
+      exclude: ["**/src/test/**", "**/target/**"]
+    metadata:
+      category: architecture
