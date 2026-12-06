@@ -95,7 +95,7 @@ function LowConfidenceToggle({ lowHidden, showLow, onShowLow }: { lowHidden: num
 
 function ActiveChips({ chips, isDefault, onRestore }: { chips: IFilterChip[]; isDefault: boolean; onRestore: () => void }) {
   return (
-    <div aria-label="Filtros ativos" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, color: 'var(--s-text-3)' }}>
+    <div role="group" aria-label="Filtros ativos" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', fontSize: 13, color: 'var(--s-text-3)' }}>
       Filtros ativos:
       {chips.map((c) => {
         const blue = c.tone === 'blue';
