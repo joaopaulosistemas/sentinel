@@ -158,6 +158,65 @@ class SarifAnalyzerTest {
         assertEquals(1000, new SarifAnalyzer().parse(sb.toString(), spec("t", "*", null, Map.of()), PROJ, run()).size());
     }
 
+    // ------------------------------------------------------------------ resultados que a spec SARIF não trata como falha
+
+    private static List<String> ids(String results) {
+        String sarif = "{\"runs\":[{\"results\":[" + results + "]}]}";
+        return new SarifAnalyzer().parse(sarif, spec("t", "*", null, Map.of()), PROJ, run())
+                .stream().map(Finding::getRuleId).toList();
+    }
+
+    @Test
+    void resultadoSemKindContaComoFalha() {
+        assertEquals(List.of("t-A", "t-B"), ids("""
+                {"ruleId":"A","message":{"text":"x"}},
+                {"ruleId":"B","kind":"fail","message":{"text":"y"}}"""));
+    }
+
+    @Test
+    void kindDiferenteDeFailNaoViraFinding() {
+        for (String kind : List.of("pass", "notApplicable", "informational", "open", "review")) {
+            assertEquals(List.of("t-OK"), ids("{\"ruleId\":\"X\",\"kind\":\"" + kind + "\",\"message\":{\"text\":\"x\"}},"
+                    + "{\"ruleId\":\"OK\",\"message\":{\"text\":\"y\"}}"), kind);
+        }
+    }
+
+    @Test
+    void levelNoneSemKindContinuaViraInfo() {
+        // level "none" não é kind: só o kind decide se é falha. Sem kind, segue como hoje (INFO).
+        String sarif = "{\"runs\":[{\"results\":[{\"ruleId\":\"N\",\"level\":\"none\",\"message\":{\"text\":\"n\"}}]}]}";
+        List<Finding> fs = new SarifAnalyzer().parse(sarif, spec("t", "*", null, Map.of()), PROJ, run());
+        assertEquals(1, fs.size());
+        assertEquals(Severity.INFO, fs.get(0).getSeverity());
+    }
+
+    @Test
+    void baselineStateAbsentNaoViraFinding() {
+        assertEquals(List.of("t-N", "t-U", "t-S", "t-SemEstado"), ids("""
+                {"ruleId":"Corrigido","baselineState":"absent","message":{"text":"x"}},
+                {"ruleId":"N","baselineState":"new","message":{"text":"x"}},
+                {"ruleId":"U","baselineState":"unchanged","message":{"text":"x"}},
+                {"ruleId":"S","baselineState":"updated","message":{"text":"x"}},
+                {"ruleId":"SemEstado","message":{"text":"x"}}"""));
+    }
+
+    @Test
+    void suppressionsSoSuprimeQuandoAceitaOuSemStatus() {
+        assertEquals(List.of("t-Rejeitada", "t-EmRevisao", "t-Vazia", "t-SemSupressao"), ids("""
+                {"ruleId":"Aceita","message":{"text":"x"},"suppressions":[{"kind":"inSource","status":"accepted"}]},
+                {"ruleId":"SemStatus","message":{"text":"x"},"suppressions":[{"kind":"inSource"}]},
+                {"ruleId":"Rejeitada","message":{"text":"x"},"suppressions":[{"kind":"external","status":"rejected"}]},
+                {"ruleId":"EmRevisao","message":{"text":"x"},"suppressions":[{"kind":"external","status":"underReview"}]},
+                {"ruleId":"Vazia","message":{"text":"x"},"suppressions":[]},
+                {"ruleId":"SemSupressao","message":{"text":"x"}}"""));
+    }
+
+    @Test
+    void umaSupressaoAceitaBastaMesmoComOutraRejeitada() {
+        assertEquals(List.of(), ids("""
+                {"ruleId":"M","message":{"text":"x"},"suppressions":[{"status":"rejected"},{"status":"accepted"}]}"""));
+    }
+
     // ------------------------------------------------------------------ pacote + modo input
 
     private static AuditPolicy policyWithTools(String toolsYaml) throws IOException {

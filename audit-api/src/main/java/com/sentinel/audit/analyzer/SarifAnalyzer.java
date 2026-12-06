@@ -311,8 +311,8 @@ public class SarifAnalyzer implements CodeAnalyzer {
                 LOG.warnf("SARIF de '%s': mais de %d resultados, o restante foi ignorado", spec.id(), MAX_FINDINGS_PER_TOOL);
                 return false;
             }
-            if (result.path("suppressions").isArray() && !result.path("suppressions").isEmpty()) {
-                continue;                                  // já suprimido na própria ferramenta
+            if (!isFailure(result) || isSuppressed(result)) {
+                continue;                                  // não é defeito ou já suprimido na própria ferramenta
             }
             Finding f = toFinding(result, rules, spec, projectPath, run);
             if (f != null && !qualityInIgnoredPath(f, projectPath)) {
@@ -320,6 +320,34 @@ public class SarifAnalyzer implements CodeAnalyzer {
             }
         }
         return true;
+    }
+
+    /**
+     * Só é defeito o resultado que a spec SARIF 2.1.0 trata como falha: {@code kind} "fail" (ou ausente, o padrão da
+     * spec, seção 3.27.9) e {@code baselineState} diferente de "absent" (achado já corrigido, seção 3.27.24).
+     * Resultados "pass", "notApplicable", "informational", "open" e "review" não são falha.
+     */
+    private static boolean isFailure(JsonNode result) {
+        String kind = result.path("kind").asString("fail");
+        return "fail".equals(kind) && !"absent".equals(result.path("baselineState").asString(""));
+    }
+
+    /**
+     * Supressão só vale quando aceita: {@code status} "accepted" ou ausente (padrão da spec, seção 3.35).
+     * "rejected" e "underReview" não suprimem; basta uma supressão válida.
+     */
+    private static boolean isSuppressed(JsonNode result) {
+        JsonNode suppressions = result.path("suppressions");
+        if (!suppressions.isArray()) {
+            return false;
+        }
+        for (JsonNode s : suppressions) {
+            String status = s.path("status").asString("accepted");
+            if ("accepted".equals(status)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
