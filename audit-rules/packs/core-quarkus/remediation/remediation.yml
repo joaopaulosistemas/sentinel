@@ -67,3 +67,29 @@
     public class Conta { }
   refs:
     - "https://quarkus.io/guides/writing-native-applications-tips"
+
+- key: "sentinel-camadas-quarkus-resource-usa-repository"
+  summary: "Injete um Service no Resource e leve o acesso a dados e a transação para ele."
+  before: |-
+    @Path("/contas")
+    class ContaResource {
+        @Inject
+        ContaRepository repo;
+    }
+  after: |-
+    @Path("/contas")
+    class ContaResource {
+        @Inject
+        ContaService service;
+    }
+
+    @ApplicationScoped
+    class ContaService {
+        @Inject
+        ContaRepository repo;
+
+        @Transactional
+        public Conta buscar(Long id) { return repo.findById(id); }
+    }
+  refs:
+    - "https://quarkus.io/guides/cdi-reference"
