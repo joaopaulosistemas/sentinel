@@ -14,6 +14,7 @@ final class CliParser {
           + "       [--fail-below-iso <caracteristica:nota,...>  ex.: security:90,maintainability:75 (ISO/IEC 25010)]\n"
           + "       [--iso-profile <padrao|financeiro|interno>  pesos da nota ISO ponderada]\n"
           + "       [--sarif <arquivo>] [--junit <arquivo>] [--json <arquivo>] [--repo <url> (informativo)]\n"
+          + "       [--gitlab-codequality <arquivo>  JSON do GitLab Code Quality (artifacts:reports:codequality)]\n"
           + "       [--base-ref <branch-base>  audita só o que mudou em relação a ele (modo PR)]\n"
           + "       [--pr-comment <arquivo.md>  grava o resumo em Markdown para comentar no PR]\n"
           + "       [--allow-incomplete  aceita auditoria em que algum analisador falhou (padrão: sai com código 4)]\n"
@@ -90,6 +91,7 @@ final class CliParser {
             Map.entry("--iso-profile", (a, v) -> a.isoProfile = v),
             Map.entry("--sarif", (a, v) -> a.sarifFile = v),
             Map.entry("--junit", (a, v) -> a.junitFile = v),
+            Map.entry("--gitlab-codequality", (a, v) -> a.gitlabCodeQualityFile = v),
             Map.entry("--json", (a, v) -> a.jsonFile = v),
             Map.entry("--base-ref", (a, v) -> a.baseRef = v),
             Map.entry("--pr-comment", (a, v) -> a.prCommentFile = v));

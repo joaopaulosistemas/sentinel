@@ -1,0 +1,69 @@
+# Exemplo: auditoria do Sentinel em merge request no GitLab CI, com relatório Code Quality, aba de testes e política por exit code.
+# Copie o job para o .gitlab-ci.yml do projeto AUDITADO (não é um pipeline do próprio Sentinel).
+#
+# Requer:
+#   - variáveis de CI SENTINEL_API_URL, SENTINEL_API_KEY (mascarada; chave da API do Sentinel, não o token do Git)
+#     e SENTINEL_SYSTEM_ID (id do sistema já cadastrado no Sentinel);
+#   - SENTINEL_CLI_URL com o endereço do sentinel-audit-cli.jar (do zip da release) que o runner alcance;
+#   - uma imagem com Java 21 e curl.
+# Não precisa de clone: quem clona o repositório e calcula o diff contra --base-ref é o servidor do Sentinel.
+#
+# Relatórios:
+#   --gitlab-codequality grava o JSON do Code Quality (fingerprint estável por achado): o GitLab mostra
+#                        "novos" e "resolvidos" no widget do merge request.
+#   --junit              cada achado vira um teste que falhou, na aba Tests do pipeline.
+#
+# Códigos de saída do CLI com --severity-exit-codes (veja ExitCodes.java):
+#   0 aprovado | 1 nota/queda/meta ISO | 2 erro ou auditoria falhou | 3 tempo esgotado | 4 incompleto
+#   10 LOW | 11 MEDIUM | 12 HIGH | 13 CRITICAL  (severidade mais grave entre os achados que reprovaram)
+# A política abaixo bloqueia o merge em HIGH/CRITICAL novos e só avisa em MEDIUM/LOW; ajuste no "case".
+# O CLI roda com `|| codigo=$?` para o job não morrer antes de os relatórios serem publicados;
+# o exit code do job sai da política. Código 10/11 termina o job com 0, e o job fica verde: o aviso vai para o log.
+
+sentinel-auditoria:
+  stage: test
+  image: eclipse-temurin:21-jdk
+  timeout: 20 minutes
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  variables:
+    GIT_STRATEGY: none          # o servidor do Sentinel clona; o runner não precisa do código
+  script:
+    - |
+      if [ -z "$SENTINEL_API_URL" ] || [ -z "$SENTINEL_API_KEY" ]; then
+        echo "Variáveis do Sentinel ausentes (SENTINEL_API_URL/SENTINEL_API_KEY): auditoria não executada." >&2
+        exit 1
+      fi
+    - curl -fsSL -o sentinel-cli.jar "$SENTINEL_CLI_URL"
+    - |
+      codigo=0
+      AUDIT_API_KEY="$SENTINEL_API_KEY" java -jar sentinel-cli.jar \
+        --api-url "$SENTINEL_API_URL" \
+        --system-id "$SENTINEL_SYSTEM_ID" \
+        --branch "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME" \
+        --base-ref "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" \
+        --fail-on-new LOW \
+        --severity-exit-codes \
+        --gitlab-codequality gl-code-quality-report.json \
+        --junit sentinel-junit.xml || codigo=$?
+      echo "Código de saída do Sentinel: $codigo"
+      echo "$codigo" > sentinel-codigo.txt
+    - |
+      codigo="$(cat sentinel-codigo.txt)"
+      case "$codigo" in
+        0)     echo "Aprovado." ;;
+        10|11) echo "AVISO: achados novos LOW/MEDIUM (código $codigo): não bloqueiam o merge." ;;
+        12|13) echo "ERRO: achados novos HIGH/CRITICAL (código $codigo): merge bloqueado." >&2; exit 1 ;;
+        1)     echo "ERRO: nota, queda da nota ou meta ISO reprovou (código 1)." >&2; exit 1 ;;
+        4)     echo "ERRO: resultado incompleto (código 4): algum analisador falhou." >&2; exit 1 ;;
+        *)     echo "ERRO: a auditoria não concluiu (código $codigo)." >&2; exit 1 ;;
+      esac
+  artifacts:
+    when: always                # publica os relatórios também quando a política reprova
+    expire_in: 30 days
+    paths:
+      - gl-code-quality-report.json
+      - sentinel-junit.xml
+    reports:
+      codequality: gl-code-quality-report.json
+      junit: sentinel-junit.xml
