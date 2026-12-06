@@ -470,4 +470,110 @@ class SarifAnalyzerTest {
         assertEquals(esperado, new SarifAnalyzer().analyze(proj, run(), comLadoDesligado(base, "front")).findings().size());
         assertEquals(esperado, new SarifAnalyzer().analyze(proj, run(), comLadoDesligado(base, "back")).findings().size());
     }
+
+    // ---- cveId com o CWE do SARIF (L-036) ----
+
+    private static List<Finding> parseSimples(String sarif) {
+        return new SarifAnalyzer().parse(sarif, spec("t", "*", null, Map.of()), PROJ, run());
+    }
+
+    private static String sarifComRegra(String rule, String resultExtra) {
+        return "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[" + rule + "]}},\"results\":[{\"ruleId\":\"R1\"," + resultExtra
+                + "\"message\":{\"text\":\"m\"},\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":\"A.java\"},"
+                + "\"region\":{\"startLine\":3}}}]}]}]}";
+    }
+
+    @Test
+    void joernPreencheOCveIdComOCweDaTag() throws Exception {
+        String sarif;
+        try (InputStream in = SarifAnalyzerTest.class.getResourceAsStream("/lint/joern-real.sarif")) {
+            assertNotNull(in, "fixture ausente");
+            sarif = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        ToolSpec joern = new ToolSpec("joern-taint", "Joern (taint entre arquivos)", null, "*.sarif", Category.SECURITY,
+                Map.of("error", Severity.HIGH), 30, false, List.of(), RuleSide.BACK);
+
+        List<Finding> fs = new SarifAnalyzer().parse(sarif, joern, PROJ, run());
+
+        assertEquals(1, fs.size());
+        assertEquals("CWE-89", fs.get(0).getCveId());
+        // a regra de comando do mesmo arquivo carrega CWE-78: o resultado pode apontar para ela
+        String comoCmdi = sarif.replace("\"ruleId\": \"sqli-entre-arquivos\"", "\"ruleId\": \"cmdi-entre-arquivos\"");
+        assertEquals("CWE-78", new SarifAnalyzer().parse(comoCmdi, joern, PROJ, run()).get(0).getCveId());
+    }
+
+    @Test
+    void semgrepSarifPreencheOCweSoOndeARegraTemTag() throws Exception {
+        List<Finding> fs = parseSimples(fixture());
+
+        assertEquals(4, fs.size());
+        Finding frouxa = fs.stream().filter(f -> f.getRuleId().endsWith("sentinel-ts-igualdade-frouxa")).findFirst().orElseThrow();
+        assertEquals("CWE-1025", frouxa.getCveId(), "tag 'CWE-1025: texto' vira só CWE-1025");
+        for (Finding f : fs) {
+            if (f != frouxa) {
+                assertNull(f.getCveId(), "regra sem tag de CWE segue com cveId nulo: " + f.getRuleId());
+            }
+        }
+    }
+
+    @Test
+    void tagDoCodeQLComZeroAEsquerdaViraCweSemZeros() {
+        String rule = "{\"id\":\"R1\",\"properties\":{\"tags\":[\"security\",\"external/cwe/cwe-089\",\"external/cwe/cwe-564\"]}}";
+
+        assertEquals("CWE-89", parseSimples(sarifComRegra(rule, "")).get(0).getCveId());
+    }
+
+    @Test
+    void tagComTextoELetrasMinusculasTambemFunciona() {
+        assertEquals("CWE-400", parseSimples(sarifComRegra(
+                "{\"id\":\"R1\",\"properties\":{\"tags\":[\"CWE-400: Uncontrolled Resource Consumption\"]}}", "")).get(0).getCveId());
+        assertEquals("CWE-79", parseSimples(sarifComRegra(
+                "{\"id\":\"R1\",\"properties\":{\"tags\":[\"cwe-079\"]}}", "")).get(0).getCveId());
+    }
+
+    @Test
+    void relationshipsDaRegraComTaxonomiaCweDaoOCwe() {
+        String comComponente = "{\"id\":\"R1\",\"relationships\":[{\"target\":{\"id\":\"022\",\"toolComponent\":{\"name\":\"CWE\"}},"
+                + "\"kinds\":[\"relevant\"]}]}";
+        String comPrefixo = "{\"id\":\"R1\",\"relationships\":[{\"target\":{\"id\":\"CWE-502\"}}]}";
+
+        assertEquals("CWE-22", parseSimples(sarifComRegra(comComponente, "")).get(0).getCveId());
+        assertEquals("CWE-502", parseSimples(sarifComRegra(comPrefixo, "")).get(0).getCveId());
+    }
+
+    @Test
+    void taxaDoResultadoTemPrioridadeSobreATagDaRegra() {
+        String rule = "{\"id\":\"R1\",\"properties\":{\"tags\":[\"CWE-89\"]}}";
+        String taxa = "\"taxa\":[{\"id\":\"79\",\"toolComponent\":{\"name\":\"CWE\"}}],";
+
+        assertEquals("CWE-79", parseSimples(sarifComRegra(rule, taxa)).get(0).getCveId());
+        assertEquals("CWE-79", parseSimples(sarifComRegra("{\"id\":\"R1\"}", taxa)).get(0).getCveId());
+    }
+
+    @Test
+    void semCweOCveIdContinuaNulo() {
+        assertNull(parseSimples(sarifComRegra("{\"id\":\"R1\",\"properties\":{\"tags\":[\"security\",\"maintainability\"]}}", "")).get(0).getCveId());
+        assertNull(parseSimples(sarifComRegra("{\"id\":\"R1\"}", "")).get(0).getCveId());
+        assertNull(parseSimples("{\"runs\":[{\"tool\":{\"driver\":{}},\"results\":[{\"ruleId\":\"X\",\"message\":{\"text\":\"m\"}}]}]}").get(0).getCveId(),
+                "regra desconhecida do resultado");
+    }
+
+    @Test
+    void entradasQueNaoSaoCweNaoViramCveId() {
+        // número solto em taxonomia que não é CWE, "cwe" sem número, palavra que só termina em cwe e CWE-0
+        String taxaOutra = "\"taxa\":[{\"id\":\"42\",\"toolComponent\":{\"name\":\"OWASP\"}}],";
+        String rule = "{\"id\":\"R1\",\"properties\":{\"tags\":[\"cwe\",\"owaspcwe-89\",\"CWE-000\",\"cwe-top-25\"]}}";
+
+        assertNull(parseSimples(sarifComRegra(rule, taxaOutra)).get(0).getCveId());
+    }
+
+    @Test
+    void cveIdDoSarifAlimentaConfiancaERemediacao() {
+        Finding f = parseSimples(sarifComRegra("{\"id\":\"R1\",\"properties\":{\"tags\":[\"external/cwe/cwe-089\"]}}", "")).get(0);
+        Finding semCwe = parseSimples(sarifComRegra("{\"id\":\"R1\"}", "")).get(0);
+
+        assertEquals("CWE-89", f.getCveId());
+        assertEquals("https://cwe.mitre.org/data/definitions/89.html", com.sentinel.audit.pack.RemediationCatalog.forFinding(f).references().get(0));
+        assertNull(com.sentinel.audit.pack.RemediationCatalog.forFinding(semCwe), "sem CWE e sem regra do catálogo não há orientação");
+    }
 }
