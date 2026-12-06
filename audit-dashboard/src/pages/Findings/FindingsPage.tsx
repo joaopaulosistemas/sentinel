@@ -8,7 +8,7 @@ import { useSystems } from '../../hooks/useSystems';
 import type { IAuditRunResponse, ISystemSummaryResponse } from '../../types';
 import { findingsCrumbs } from './findingsRows';
 import { FindingsTab } from './FindingsTab';
-import { PageHeading, TabBar, type AbaId } from './FindingsParts';
+import { abaPanelId, abaTabId, PageHeading, TabBar, type AbaId } from './FindingsParts';
 import { useFindingFilters } from './useFindingsPage';
 
 /** Sistema da auditoria aberta: pelo id, ou pelo nome quando a resposta ainda não traz o id. */
@@ -53,19 +53,21 @@ export function FindingsPage() {
     <PageShell crumbs={findingsCrumbs({ auditMode, audit, auditId })}>
       <PageHeading auditMode={auditMode} auditId={auditId} systemName={audit?.systemName} />
       <TabBar aba={aba} onSelect={setAba} />
-      {aba === 'revisao' && <ClaudeReviewSummary key={panelKey} system={(systems ?? []).find((s) => s.id === panelProps.initialSystemId) ?? (systems ?? [])[0]} />}
-      {aba === 'reauditoria' && <ReauditPanel key={panelKey} {...panelProps} />}
-      {aba === 'achados' && (
-        <FindingsTab
-          auditMode={auditMode}
-          auditId={auditId}
-          audit={audit}
-          systems={systems}
-          filters={filters}
-          auditSystemId={auditSystemId}
-          activeSystemId={activeSystemId}
-        />
-      )}
+      <div role="tabpanel" id={abaPanelId(aba)} aria-labelledby={abaTabId(aba)} style={{ display: 'flex', flexDirection: 'column', gap: 24, minWidth: 0 }}>
+        {aba === 'revisao' && <ClaudeReviewSummary key={panelKey} system={(systems ?? []).find((s) => s.id === panelProps.initialSystemId) ?? (systems ?? [])[0]} />}
+        {aba === 'reauditoria' && <ReauditPanel key={panelKey} {...panelProps} />}
+        {aba === 'achados' && (
+          <FindingsTab
+            auditMode={auditMode}
+            auditId={auditId}
+            audit={audit}
+            systems={systems}
+            filters={filters}
+            auditSystemId={auditSystemId}
+            activeSystemId={activeSystemId}
+          />
+        )}
+      </div>
     </PageShell>
   );
 }
