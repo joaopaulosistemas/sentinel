@@ -407,6 +407,13 @@
   refs:
     - "https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/eval#never_use_direct_eval!"
 
+- key: "sentinel-js-timer-string"
+  summary: "Passe uma função para `setTimeout`/`setInterval`, nunca texto montado: texto é executado como código."
+  before: "setTimeout(\"alert('\" + filme.titulo + \"')\", 1000)"
+  after: "setTimeout(() => alert(filme.titulo), 1000)"
+  refs:
+    - "https://developer.mozilla.org/docs/Web/API/setTimeout#code"
+
 - key: "sentinel-node-open-redirect"
   summary: "Redirecione só para caminhos do próprio site ou compare o destino exato com uma lista de permissão."
   before: "res.redirect(req.query.to)"
@@ -441,6 +448,13 @@
   summary: "Para senha use bcrypt, scrypt ou argon2. Para integridade use SHA-256 ou superior."
   before: "crypto.createHash('md5').update(senha).digest('hex')"
   after: "await bcrypt.hash(senha, 12)"
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+
+- key: "sentinel-node-senha-hash-rapido"
+  summary: "Troque o SHA-2 de uma só passada por bcrypt, scrypt ou argon2, que têm custo ajustável e sal próprio."
+  before: "crypto.createHash('sha256').update(password).digest('hex')"
+  after: "const hash = await bcrypt.hash(password, 12)"
   refs:
     - "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
 
