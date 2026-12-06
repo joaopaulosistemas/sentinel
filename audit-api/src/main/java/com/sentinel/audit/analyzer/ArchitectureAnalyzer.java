@@ -59,6 +59,11 @@ public class ArchitectureAnalyzer implements CodeAnalyzer {
 
     private static final Pattern CONTROLLER_ANNOTATION = Pattern.compile("@(RestController|Controller)\\b|@Path\\s*\\(");
     private static final Pattern REPOSITORY_IMPORT     = Pattern.compile("import\\s+[\\w.]+[Rr]epository;");
+    /** Import curinga de pacote ou de tipo aninhado ({@code import app.repository.*;}); fora do alvo: o import estático e a linha comentada. */
+    private static final Pattern WILDCARD_IMPORT       = Pattern.compile("(?m)^\\s*import\\s+(?!static\\b)([\\w.]+?)\\s*\\.\\s*\\*\\s*;");
+    /** Pacotes de biblioteca/framework: um curinga deles ({@code org.springframework.data.repository.*}) não é repositório do projeto. */
+    private static final List<String> LIBRARY_PACKAGES = List.of(
+            "java.", "javax.", "jakarta.", "org.springframework.", "io.quarkus.", "org.hibernate.", "io.micronaut.", "org.apache.", "com.google.");
     private static final Pattern PUBLIC_METHOD         = Pattern.compile(
             "\\bpublic\\b[^;{=()]*?\\b(\\w+)\\s*\\([^)]*\\)\\s*(?:throws\\s+[\\w.,\\s]+)?\\{");
     private static final Pattern ACCESSOR_NAME         = Pattern.compile("^(get|set|is)[A-Z].*|^(equals|hashCode|toString)$");
@@ -108,13 +113,26 @@ public class ArchitectureAnalyzer implements CodeAnalyzer {
     private List<Finding> detectControllerRepositoryAccess(String file, String content, AuditRun auditRun) {
         List<Finding> findings = new ArrayList<>();
         boolean isController = CONTROLLER_ANNOTATION.matcher(content).find();
-        boolean importsRepository = REPOSITORY_IMPORT.matcher(content).find();
+        boolean importsRepository = REPOSITORY_IMPORT.matcher(content).find() || importsRepositoryByWildcard(content);
 
         if (isController && importsRepository) {
             findings.add(newFinding(auditRun, new Issue(Category.ARCHITECTURE, Severity.HIGH, "arch-controller-bypass-service", "Controller acessando repositório diretamente", "A classe Controller importa ou injeta um Repository diretamente, " +
                             "violando a separação entre camadas. Controllers devem acessar apenas Services."), new Spot(file, null, null)));
         }
         return findings;
+    }
+
+    /** {@code import app.repository.*;} (ou {@code app.UserRepository.*}) traz o repositório do projeto como o import nominal. */
+    private static boolean importsRepositoryByWildcard(String content) {
+        Matcher m = WILDCARD_IMPORT.matcher(content);
+        while (m.find()) {
+            String name = m.group(1);
+            String last = name.substring(name.lastIndexOf('.') + 1).toLowerCase(java.util.Locale.ROOT);
+            if ((last.endsWith("repository") || last.endsWith("repositories")) && LIBRARY_PACKAGES.stream().noneMatch(name::startsWith)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private List<Finding> detectGodObject(String file, String content, int lineCount, AuditRun auditRun) {
