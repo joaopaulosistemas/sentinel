@@ -28,7 +28,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -55,6 +58,10 @@ public class SarifAnalyzer implements CodeAnalyzer {
     private static final double CVSS_CRITICAL_FROM = 9.0;
     private static final double CVSS_HIGH_FROM = 7.0;
     private static final double CVSS_MEDIUM_FROM = 4.0;
+    /** "CWE-89", "CWE-400: texto" e "external/cwe/cwe-089" (CodeQL): o número vem depois de "cwe" e não de outra palavra. */
+    private static final Pattern CWE_NUMBER = Pattern.compile("(?<![a-z0-9])cwe[-_ ]?(\\d{1,7})(?!\\d)", Pattern.CASE_INSENSITIVE);
+    /** Taxa do SARIF cujo id é só o número ("89"): vale quando o componente da taxonomia se chama CWE. */
+    private static final Pattern DIGITS_ONLY = Pattern.compile("\\d{1,7}");
 
 
     private static final Logger LOG = Logger.getLogger(SarifAnalyzer.class);
@@ -304,8 +311,8 @@ public class SarifAnalyzer implements CodeAnalyzer {
                 LOG.warnf("SARIF de '%s': mais de %d resultados, o restante foi ignorado", spec.id(), MAX_FINDINGS_PER_TOOL);
                 return false;
             }
-            if (result.path("suppressions").isArray() && !result.path("suppressions").isEmpty()) {
-                continue;                                  // já suprimido na própria ferramenta
+            if (!isFailure(result) || isSuppressed(result)) {
+                continue;                                  // não é defeito ou já suprimido na própria ferramenta
             }
             Finding f = toFinding(result, rules, spec, projectPath, run);
             if (f != null && !qualityInIgnoredPath(f, projectPath)) {
@@ -313,6 +320,34 @@ public class SarifAnalyzer implements CodeAnalyzer {
             }
         }
         return true;
+    }
+
+    /**
+     * Só é defeito o resultado que a spec SARIF 2.1.0 trata como falha: {@code kind} "fail" (ou ausente, o padrão da
+     * spec, seção 3.27.9) e {@code baselineState} diferente de "absent" (achado já corrigido, seção 3.27.24).
+     * Resultados "pass", "notApplicable", "informational", "open" e "review" não são falha.
+     */
+    private static boolean isFailure(JsonNode result) {
+        String kind = result.path("kind").asString("fail");
+        return "fail".equals(kind) && !"absent".equals(result.path("baselineState").asString(""));
+    }
+
+    /**
+     * Supressão só vale quando aceita: {@code status} "accepted" ou ausente (padrão da spec, seção 3.35).
+     * "rejected" e "underReview" não suprimem; basta uma supressão válida.
+     */
+    private static boolean isSuppressed(JsonNode result) {
+        JsonNode suppressions = result.path("suppressions");
+        if (!suppressions.isArray()) {
+            return false;
+        }
+        for (JsonNode s : suppressions) {
+            String status = s.path("status").asString("accepted");
+            if ("accepted".equals(status)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -361,7 +396,66 @@ public class SarifAnalyzer implements CodeAnalyzer {
         if (!snippet.isBlank()) {
             f.setCodeSnippet(snippet);
         }
+        f.setCveId(cweOf(result, rule));
         return f;
+    }
+
+    /**
+     * CWE do achado, no formato {@code CWE-NN} sem zeros à esquerda, ou {@code null} se a ferramenta não disse.
+     * Ordem: {@code result.taxa} (o mais específico), {@code rule.relationships[].target} e {@code rule.properties.tags}
+     * (SARIF 2.1.0, seção 3.19; tags são a convenção de CodeQL, Joern e Semgrep). A primeira que trouxer um CWE vale.
+     * Não reaproveita {@code SemgrepMapper.extractCwe}: aquele lê um só campo do Semgrep e não normaliza zeros.
+     */
+    static String cweOf(JsonNode result, JsonNode rule) {
+        String cwe = fromReferences(result.path("taxa"));
+        if (cwe == null && rule != null) {
+            for (JsonNode rel : rule.path("relationships")) {
+                cwe = fromReference(rel.path("target"));
+                if (cwe != null) {
+                    break;
+                }
+            }
+        }
+        if (cwe == null && rule != null) {
+            for (JsonNode tag : rule.path("properties").path("tags")) {
+                cwe = fromText(tag.asString(""));
+                if (cwe != null) {
+                    break;
+                }
+            }
+        }
+        return cwe;
+    }
+
+    private static String fromReferences(JsonNode refs) {
+        for (JsonNode ref : refs) {
+            String cwe = fromReference(ref);
+            if (cwe != null) {
+                return cwe;
+            }
+        }
+        return null;
+    }
+
+    /** {@code reportingDescriptorReference}: id "CWE-89" ou "89" (este só se o componente for a taxonomia CWE). */
+    private static String fromReference(JsonNode ref) {
+        String id = ref.path("id").asString("").trim();
+        String component = ref.path("toolComponent").path("name").asString("").trim();
+        if (DIGITS_ONLY.matcher(id).matches() && component.toUpperCase(Locale.ROOT).startsWith("CWE")) {
+            return normalize(id);
+        }
+        return fromText(id);
+    }
+
+    private static String fromText(String text) {
+        Matcher m = CWE_NUMBER.matcher(text);
+        return m.find() ? normalize(m.group(1)) : null;
+    }
+
+    /** Tira zeros à esquerda; CWE-0 não existe e vira ausência. */
+    private static String normalize(String digits) {
+        String n = digits.replaceFirst("^0+", "");
+        return n.isEmpty() ? null : "CWE-" + n;
     }
 
     /** Severidade: mapa do pacote por nível > {@code security-severity} (convenção do GitHub) > padrão por nível. */

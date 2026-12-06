@@ -30,6 +30,7 @@ import java.util.Map;
  *     --fail-on-new HIGH \
  *     --fail-on-score-drop 0 \
  *     --sarif resultado.sarif --junit resultado.xml \
+ *     --gitlab-codequality gl-code-quality-report.json \
  *     --severity-exit-codes
  * </pre>
  *
@@ -223,7 +224,7 @@ public class AuditCli {
     /** Relatórios e --fail-on precisam da lista de achados. */
     private static boolean needsFindings(CliArgs args) {
         return args.sarifFile != null || args.junitFile != null || args.jsonFile != null || args.failOn != null
-                || args.prCommentFile != null;
+                || args.prCommentFile != null || args.gitlabCodeQualityFile != null;
     }
 
     private static boolean failedBelowScore(CliArgs args, JsonNode finalResult, List<String> reasons) {
@@ -377,6 +378,9 @@ public class AuditCli {
         }
         if (args.junitFile != null) {
             write(args.junitFile, JUnitWriter.write(findings, "Sentinel Audit #" + auditRunId));
+        }
+        if (args.gitlabCodeQualityFile != null) {
+            write(args.gitlabCodeQualityFile, CodeQualityWriter.write(findings));
         }
         if (args.jsonFile != null) {
             write(args.jsonFile, objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(findings));
@@ -571,6 +575,7 @@ public class AuditCli {
         String isoProfile;
         String sarifFile;
         String junitFile;
+        String gitlabCodeQualityFile;
         String jsonFile;
         String baseRef;
         String prCommentFile;

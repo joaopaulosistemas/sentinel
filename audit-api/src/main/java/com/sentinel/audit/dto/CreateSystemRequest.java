@@ -28,13 +28,13 @@ import jakarta.validation.constraints.Size;
  */
 public record CreateSystemRequest(
         @Schema(description = "Nome do sistema na lista e nos relatórios.", example = "Pagamentos") @NotBlank @Size(max = 255) String name,
-        @Schema(description = "Texto livre sobre o sistema.") String description,
+        @Schema(description = "Texto livre sobre o sistema (até 1000 caracteres).") @Size(max = 1000) String description,
         @Schema(description = "Endereço https:// do repositório Git; obrigatório quando a origem é GIT_URL, vazio quando é LOCAL_PATH.", example = "https://github.com/acme/pagamentos") @Size(max = 500) @Pattern(regexp = "^$|^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/[^\\s]+$", message = "repoUrl deve ser uma URL https:// de repositório Git") String repoUrl,
         @Schema(description = "De onde vem o código. Ausente = GIT_URL.") SourceType sourceType,
         @Schema(description = "Pasta do projeto, relativa à raiz do servidor; obrigatória quando a origem é LOCAL_PATH.", example = "projetos/pagamentos") @Size(max = 500) String localPath,
         @Schema(description = "O que auditar na pasta local. Ausente = COMMIT.") LocalSnapshot localSnapshot,
         @Schema(description = "Tecnologia principal do sistema.") @NotNull Stack stack,
-        @Schema(description = "Equipe responsável.", example = "Time Pagamentos") String team,
+        @Schema(description = "Equipe responsável (até 255 caracteres).", example = "Time Pagamentos") @Size(max = 255) String team,
         @Schema(description = "Perfil de regras do sistema (minúsculas, números e hífen). Vazio = default.", example = "default") @Size(max = 63) @Pattern(regexp = "^$|^[a-z0-9][a-z0-9-]{1,62}$", message = "perfil inválido (minúsculas, números e hífen)") String profile,
         @Schema(description = "Token Git de leitura. Vazio ou ausente mantém o que já está salvo; a API nunca o devolve.") @Size(max = 500) String gitToken,
         @Schema(description = "Hosts que recebem o token, separados por vírgula. Padrão: github.com.", example = "github.com") @Size(max = 500) @Pattern(regexp = "^$|^[A-Za-z0-9.-]+(\\s*,\\s*[A-Za-z0-9.-]+)*$", message = "hosts inválidos: use nomes separados por vírgula") String gitTokenHosts,
