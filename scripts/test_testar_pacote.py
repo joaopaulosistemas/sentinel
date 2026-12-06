@@ -1,10 +1,11 @@
-"""Testes de scripts/testar-pacote.py com pacotes sintéticos (precisam do Semgrep; sem ele são pulados)."""
+"""Testes de scripts/testar-pacote.py: pacotes sintéticos (precisam do Semgrep) e o motor/--taint-intrafile do Opengrep (L-025); sem o motor, são pulados."""
 import importlib.util
 import os
 import shutil
 import tempfile
 import textwrap
 import unittest
+from unittest import mock
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 _spec = importlib.util.spec_from_file_location("testar_pacote", os.path.join(AQUI, "testar-pacote.py"))
@@ -93,6 +94,98 @@ class RunnerDePacote(unittest.TestCase):
         so_ok = "class A {\n    void m() {\n        // ok: sentinel-x-exit\n        run();\n    }\n}\n"
         positivo = "class A {\n    void m() {\n        // ruleid: sentinel-x-exit\n        System.exit(1);\n    }\n}\n"
         self.assertEqual([], self.verifica({"a.yml": REGRA_JAVA}, {"a.java": positivo, "a.negativos.java": so_ok}))
+
+
+REGRA_TAINT = """\
+rules:
+  - id: sentinel-x-taint
+    mode: taint
+    pattern-sources:
+      - pattern: source()
+    pattern-sinks:
+      - pattern: sink(...)
+    message: m
+    severity: ERROR
+    languages: [java]
+"""
+# a origem só chega ao sink por dentro de outro método: exige a análise entre funções do mesmo arquivo
+TESTE_TAINT = """\
+class A {
+    String get() { return source(); }
+    void m() {
+        // ruleid: sentinel-x-taint
+        sink(get());
+    }
+    void n() {
+        // ok: sentinel-x-taint
+        sink("fixo");
+    }
+}
+"""
+
+
+def _pacote_taint(raiz):
+    pacote = os.path.join(raiz, "pacote")
+    for pasta, nome, texto in (("rules", "a.yml", REGRA_TAINT), ("tests", "a.java", TESTE_TAINT)):
+        os.makedirs(os.path.join(pacote, pasta), exist_ok=True)
+        with open(os.path.join(pacote, pasta, nome), "w", encoding="utf-8") as f:
+            f.write(textwrap.dedent(texto))
+    return pacote
+
+
+class EscolhaDoMotor(unittest.TestCase):
+    def test_opengrep_no_path_e_preferido(self):
+        with mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": ""}), mock.patch("shutil.which", return_value="/x/opengrep"):
+            self.assertEqual("opengrep", testar_pacote.motor())
+
+    def test_sem_opengrep_cai_para_semgrep(self):
+        with mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": ""}), mock.patch("shutil.which", return_value=None):
+            self.assertEqual("semgrep", testar_pacote.motor())
+
+    def test_variavel_de_ambiente_forca_o_motor(self):
+        with mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": "semgrep"}), mock.patch("shutil.which", return_value="/x/opengrep"):
+            self.assertEqual("semgrep", testar_pacote.motor())
+
+    def test_varredura_do_opengrep_leva_a_flag_de_taint_e_a_do_semgrep_nao(self):
+        with mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": "opengrep"}):
+            self.assertIn("--taint-intrafile", testar_pacote.comando_varredura("c", "t"))
+        with mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": "semgrep"}):
+            self.assertNotIn("--taint-intrafile", testar_pacote.comando_varredura("c", "t"))
+
+
+class LinhasEsperadas(unittest.TestCase):
+    def test_ruleid_marca_a_linha_seguinte_e_ok_so_registra_a_regra(self):
+        texto = "// ruleid: a, b\ncodigo\n# ok: c\nlimpo\n<!-- ruleid: x.y.d -->\nmarcado\n// todoruleid: e\nx\n"
+        self.assertEqual({"a": {2}, "b": {2}, "c": set(), "d": {6}}, testar_pacote.linhas_esperadas(texto))
+
+
+@unittest.skipUnless(shutil.which("opengrep"), "opengrep não instalado")
+class TaintEntreFuncoes(unittest.TestCase):
+    def roda(self, motor):
+        with tempfile.TemporaryDirectory() as raiz, mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": motor}):
+            return testar_pacote.verifica(_pacote_taint(raiz))
+
+    def test_caso_que_depende_de_taint_entre_funcoes_passa_com_a_flag(self):
+        self.assertEqual([], self.roda("opengrep"))
+
+    def test_o_mesmo_caso_falha_sem_a_flag(self):
+        # prova de que o harness agora enxerga o que a flag muda: o `scan` sem ela não acha o `ruleid:`
+        with tempfile.TemporaryDirectory() as raiz:
+            pacote = _pacote_taint(raiz)
+            with mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": "opengrep"}), \
+                 mock.patch.object(testar_pacote, "comando_varredura",
+                                   lambda c, a: ["opengrep", "--json", "--quiet", "--config", c, a]):
+                problemas = testar_pacote.verifica(pacote)
+        self.assertTrue(any("teste falhou" in p and "sentinel-x-taint" in p for p in problemas), problemas)
+
+    def test_nosemgrep_na_linha_e_respeitado(self):
+        regra = REGRA_TAINT.replace("pattern: sink(...)", "pattern: sink(...)")
+        teste = TESTE_TAINT.replace("sink(get());", "sink(get());\n        sink(get()); // nosemgrep: sentinel-x-taint")
+        with tempfile.TemporaryDirectory() as raiz, mock.patch.dict(os.environ, {"TESTAR_PACOTE_MOTOR": "opengrep"}):
+            pacote = _pacote_taint(raiz)
+            with open(os.path.join(pacote, "tests", "a.java"), "w", encoding="utf-8") as f:
+                f.write(teste)
+            self.assertEqual([], testar_pacote.verifica(pacote))
 
 
 if __name__ == "__main__":

@@ -635,4 +635,64 @@ class SarifAnalyzerTest {
         assertEquals("https://cwe.mitre.org/data/definitions/89.html", com.sentinel.audit.pack.RemediationCatalog.forFinding(f).references().get(0));
         assertNull(com.sentinel.audit.pack.RemediationCatalog.forFinding(semCwe), "sem CWE e sem regra do catálogo não há orientação");
     }
+
+    // ---- passos do codeFlow como evidência (L-038) ----
+
+    private static String passo(String uri, int linha, String texto) {
+        return "{\"location\":{\"physicalLocation\":{\"artifactLocation\":{\"uri\":\"" + uri + "\"},\"region\":{\"startLine\":"
+                + linha + "}},\"message\":{\"text\":\"" + texto + "\"}}}";
+    }
+
+    private static String codeFlow(int passos, String texto) {
+        StringBuilder locs = new StringBuilder();
+        for (int i = 1; i <= passos; i++) {
+            locs.append(i > 1 ? "," : "").append(passo("src/F" + i + ".java", 100 + i, texto + i));
+        }
+        return "\"codeFlows\":[{\"threadFlows\":[{\"locations\":[" + locs + "]}]}],";
+    }
+
+    @Test
+    void passosDoCodeFlowDoJoernAparecemNaDescricaoComArquivoELinha() throws Exception {
+        String sarif;
+        try (InputStream in = SarifAnalyzerTest.class.getResourceAsStream("/lint/joern-real.sarif")) {
+            assertNotNull(in, "fixture ausente");
+            sarif = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        ToolSpec joern = new ToolSpec("joern-taint", "Joern (taint entre arquivos)", null, "*.sarif", Category.SECURITY,
+                Map.of("error", Severity.HIGH), 30, false, List.of(), RuleSide.BACK);
+
+        String d = new SarifAnalyzer().parse(sarif, joern, PROJ, run()).get(0).getDescription();
+
+        assertTrue(d.contains("src/main/java/demo/UserController.java:12"), d);
+        assertTrue(d.contains("@RequestParam String name"), d);
+        assertTrue(d.contains("src/main/java/demo/UserController.java:13"), d);
+        assertTrue(d.contains("src/main/java/demo/UserService.java:9"), d);
+        assertTrue(d.contains("src/main/java/demo/UserService.java:10"), d);
+        assertTrue(d.contains("name.trim()"), d);
+        assertTrue(d.contains("src/main/java/demo/UserRepository.java:11"), d);
+        assertTrue(d.indexOf(":12") < d.indexOf("UserRepository.java:11"), "passos na ordem do fluxo");
+        assertTrue(d.contains("Use parâmetros (?)"), "a mensagem original continua na frente");
+    }
+
+    @Test
+    void descricaoTemNoMaximoDezPassosEOLimiteDeDoisMilCaracteresNaoEstoura() {
+        String d = parseSimples(sarifComRegra("{\"id\":\"R1\"}", codeFlow(14, "passo"))).get(0).getDescription();
+
+        assertTrue(d.contains("src/F10.java:110"), d);
+        assertFalse(d.contains("src/F11.java"), "só os 10 primeiros passos: " + d);
+        String longo = "x".repeat(300);
+        String grande = parseSimples(sarifComRegra("{\"id\":\"R1\"}", codeFlow(10, longo))).get(0).getDescription();
+        assertTrue(grande.length() <= 2000, "limite da coluna: " + grande.length());
+        assertTrue(grande.startsWith("m"), "a mensagem não é cortada pela evidência");
+    }
+
+    @Test
+    void semCodeFlowADescricaoNaoMudaEPassoSemLinhaOuSemTextoNaoQuebra() {
+        assertEquals("m", parseSimples(sarifComRegra("{\"id\":\"R1\"}", "")).get(0).getDescription());
+        String estranho = "\"codeFlows\":[{\"threadFlows\":[{\"locations\":[{\"location\":{}},"
+                + "{\"location\":{\"physicalLocation\":{\"artifactLocation\":{\"uri\":\"B.java\"}}}}]}]}],";
+        String d = parseSimples(sarifComRegra("{\"id\":\"R1\"}", estranho)).get(0).getDescription();
+        assertTrue(d.startsWith("m"), d);
+        assertFalse(d.contains("null"), d);
+    }
 }

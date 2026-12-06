@@ -1,4 +1,5 @@
 import { DataTableSkeleton, InlineNotification } from '@carbon/react';
+import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { FindingsTable, type IFindingOrigin } from '../../components/FindingsTable';
 import type { IFindingResponse, IFindingsOverview } from '../../types';
@@ -19,7 +20,27 @@ const ABAS = [
 
 export type AbaId = (typeof ABAS)[number]['id'];
 
+export const abaTabId = (id: AbaId) => `aba-${id}`;
+export const abaPanelId = (id: AbaId) => `painel-aba-${id}`;
+
+/** Destino da tecla no padrão ARIA de tabs (ativação automática); null quando a tecla não navega. */
+export function nextAba(atual: AbaId, key: string): AbaId | null {
+  const i = ABAS.findIndex((a) => a.id === atual);
+  if (key === 'ArrowRight') return ABAS[(i + 1) % ABAS.length].id;
+  if (key === 'ArrowLeft') return ABAS[(i - 1 + ABAS.length) % ABAS.length].id;
+  if (key === 'Home') return ABAS[0].id;
+  if (key === 'End') return ABAS[ABAS.length - 1].id;
+  return null;
+}
+
 export function TabBar({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) => void }) {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, atual: AbaId) => {
+    const destino = nextAba(atual, e.key);
+    if (!destino) return;
+    e.preventDefault();
+    onSelect(destino);
+    document.getElementById(abaTabId(destino))?.focus();
+  };
   return (
     <div role="tablist" aria-label="Seções de Informações de Auditoria" style={{ display: 'flex', borderBottom: '1px solid var(--s-border-subtle)' }}>
       {ABAS.map((a) => (
@@ -27,8 +48,11 @@ export function TabBar({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) =>
           key={a.id}
           type="button"
           role="tab"
-          id={`aba-${a.id}`}
+          id={abaTabId(a.id)}
           aria-selected={a.id === aba}
+          aria-controls={abaPanelId(a.id)}
+          tabIndex={a.id === aba ? 0 : -1}
+          onKeyDown={(e) => onKeyDown(e, a.id)}
           onClick={() => onSelect(a.id)}
           style={{
             background: 'none',

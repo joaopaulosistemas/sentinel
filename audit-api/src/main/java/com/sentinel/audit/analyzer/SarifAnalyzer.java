@@ -52,6 +52,10 @@ public class SarifAnalyzer implements CodeAnalyzer {
     private static final long BYTES_PER_MB = 1024L * 1024;
     private static final String ELLIPSIS = "...";
     private static final int TITLE_MAX_CHARS = 500;
+    /** Coluna {@code Finding.description}: a evidência do codeFlow só entra no que sobra dela. */
+    private static final int DESCRIPTION_MAX_CHARS = 2000;
+    private static final int FLOW_MAX_STEPS = 10;
+    private static final String FLOW_HEADER = "\nCaminho do dado:";
     /** Prefixo {@code **}{@code /} de um glob, que também casa na raiz. */
     private static final String ANY_DIR_PREFIX = "**/";
     /** Faixas de severidade da nota CVSS (FIRST): crítico a partir de 9,0, alto de 7,0 e médio de 4,0. */
@@ -391,13 +395,62 @@ public class SarifAnalyzer implements CodeAnalyzer {
         String title = message.lines().findFirst().orElse(ruleId);
         f.setTitle(title.length() > TITLE_MAX_CHARS ? title.substring(0, TITLE_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : title);
         String help = rule == null ? "" : rule.path("helpUri").asString("");
-        f.setDescription(message + (help.isBlank() ? "" : " Detalhes: " + help));
+        String base = message + (help.isBlank() ? "" : " Detalhes: " + help);
+        f.setDescription(withFlow(base, result, projectPath));
         String snippet = phys.path("region").path("snippet").path("text").asString("");
         if (!snippet.isBlank()) {
             f.setCodeSnippet(snippet);
         }
         f.setCveId(cweOf(result, rule));
         return f;
+    }
+
+    /**
+     * Acrescenta à descrição os passos de {@code codeFlows[0].threadFlows[0].locations} (SARIF 2.1.0, seção 3.36), um por linha
+     * em {@code arquivo:linha  código} (o texto do passo é o código, em {@code location.message} ou ao lado de {@code location}), no máximo {@value #FLOW_MAX_STEPS}. A mensagem original nunca é cortada pela evidência:
+     * passo que não cabe nos {@value #DESCRIPTION_MAX_CHARS} caracteres da coluna não entra (o último que cabe pode ser abreviado).
+     */
+    static String withFlow(String base, JsonNode result, Path projectPath) {
+        String head = base.length() > DESCRIPTION_MAX_CHARS ? base.substring(0, DESCRIPTION_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : base;
+        StringBuilder out = new StringBuilder(head);
+        boolean header = false;
+        int steps = 0;
+        for (JsonNode step : result.path("codeFlows").path(0).path("threadFlows").path(0).path("locations")) {
+            if (steps >= FLOW_MAX_STEPS) {
+                break;
+            }
+            JsonNode loc = step.path("location");
+            JsonNode phys = loc.path("physicalLocation");
+            String file = relativeUri(projectPath, phys.path("artifactLocation").path("uri").asString(""));
+            if (file.isBlank()) {
+                continue;
+            }
+            int line = phys.path("region").path("startLine").asInt(0);
+            // a spec põe o texto em location.message; o Joern real o põe ao lado de location, no próprio passo
+            String text = loc.path("message").path("text").asString(step.path("message").path("text").asString(""));
+            String code = text.strip().replaceAll("\\s+", " ");
+            String entry = "\n" + (steps + 1) + ". " + file + (line > 0 ? ":" + line : "") + (code.isEmpty() ? "" : "  " + code);
+            int need = entry.length() + (header ? 0 : FLOW_HEADER.length());
+            if (out.length() + need > DESCRIPTION_MAX_CHARS) {
+                int room = DESCRIPTION_MAX_CHARS - out.length() - (header ? 0 : FLOW_HEADER.length()) - ELLIPSIS.length();
+                if (room > file.length() + 8) {                  // cabe ao menos "n. arquivo:linha" e um pedaço do código
+                    appendHeader(out, header);
+                    out.append(entry, 0, room).append(ELLIPSIS);
+                }
+                break;
+            }
+            header = appendHeader(out, header);
+            out.append(entry);
+            steps++;
+        }
+        return out.toString();
+    }
+
+    private static boolean appendHeader(StringBuilder out, boolean done) {
+        if (!done) {
+            out.append(FLOW_HEADER);
+        }
+        return true;
     }
 
     /**
