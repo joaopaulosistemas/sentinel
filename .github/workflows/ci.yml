@@ -168,7 +168,7 @@ jobs:
         run: bash scripts/auditar-sentinel.sh
       # O ESLint da imagem (audit-rules/lint/eslint) usa overrides de dependência; sem este passo, um override que
       # quebra um plugin só aparece em produção, como ESLint saindo com código 2 e resultado vazio.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
       - name: ESLint e plugins rodam com o package-lock.json
@@ -239,7 +239,7 @@ jobs:
             git diff --name-only HEAD~1 HEAD > /tmp/alterados.txt || : > /tmp/alterados.txt
           fi
           echo "::notice title=Métricas do enxame::$(wc -l < /tmp/alterados.txt) arquivo(s) alterado(s)"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm   # a main mede em todo push: o cache evita baixar o jscpd de novo
@@ -276,7 +276,7 @@ jobs:
         working-directory: audit-dashboard
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
           cache: npm
