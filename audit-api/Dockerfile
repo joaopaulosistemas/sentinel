@@ -6,7 +6,7 @@
 # inspeção SSL, como Zscaler) a verificação de certificado é DESLIGADA apenas durante o build
 # (Maven, apt, curl, pip, npm e git). As configurações inseguras são removidas ao final, então a
 # imagem pronta não carrega nada disso. Só ligue em rede corporativa que reassina o TLS.
-FROM docker.io/maven:3.9-eclipse-temurin-26-alpine AS build
+FROM docker.io/maven:3.10.0-eclipse-temurin-27-alpine AS build
 ARG INSECURE_SSL=false
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
