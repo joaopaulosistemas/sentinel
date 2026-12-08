@@ -5,7 +5,7 @@
 | Para | Precisa de |
 |---|---|
 | Subir tudo com Compose (recomendado) | Docker (ou Podman) com Compose, Git |
-| Rodar a API em modo desenvolvimento | Java 21 ou mais novo (o bytecode é Java 21; o CI compila com 21 e a imagem roda no JRE 25), Maven 3.9+ (o Quarkus 4 recusa Maven mais antigo; o do `apt` costuma ser antigo), PostgreSQL 16+ (o Compose usa 16) |
+| Rodar a API em modo desenvolvimento | Java 25 ou mais novo (o bytecode da API é Java 25, exigência do OpenPDF 4; o CI compila com 25 e a imagem roda no JRE 25), Maven 3.9+ (o Quarkus 4 recusa Maven mais antigo; o do `apt` costuma ser antigo), PostgreSQL 16+ (o Compose usa 16) |
 | Rodar o painel em modo desenvolvimento | Node.js 24 (a versão do CI e da imagem da API) |
 
 ## Opção 1 — Tudo via Compose (recomendado)
@@ -147,7 +147,7 @@ sentinel/
 ├── .env.example                    ← Template de variáveis de ambiente
 ├── docs/                           ← Toda a documentação (índice em docs/README.md); o esquema do banco está em [referencia/banco-de-dados.md](../referencia/banco-de-dados.md); telas do dashboard para o Figma em `docs/figma/` (`node docs/figma/capturar-telas.mjs` refaz tudo)
 │
-├── audit-api/                      ← Backend Quarkus 4.0 (bytecode Java 21; imagem em JRE 25)
+├── audit-api/                      ← Backend Quarkus 4.0 (bytecode Java 25; imagem em JRE 25)
 │   ├── Dockerfile                  ← ferramentas externas com versão e SHA-256 fixados
 │   ├── joern/                      ← taint entre arquivos (opcional, WITH_JOERN=true)
 │   ├── certs/                      ← CA da empresa para redes com inspeção SSL

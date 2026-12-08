@@ -45,7 +45,7 @@ Painel em http://localhost:3000 e API em http://localhost:8080. Modo desenvolvim
 
 ## Stack
 
-Java 21 (bytecode; a imagem roda no JRE 25) + Quarkus 4.0 · PostgreSQL 16 · React 19 + TypeScript + Vite + IBM Carbon · Opengrep 1.30.0 (Semgrep como alternativa) · Docker/Compose e chart Helm · CLI Java.
+Java 25 (API; o audit-cli segue em bytecode 21; a imagem roda no JRE 25) + Quarkus 4.0 · PostgreSQL 16 · React 19 + TypeScript + Vite + IBM Carbon · Opengrep 1.30.0 (Semgrep como alternativa) · Docker/Compose e chart Helm · CLI Java.
 
 ## Estado e limites
 
