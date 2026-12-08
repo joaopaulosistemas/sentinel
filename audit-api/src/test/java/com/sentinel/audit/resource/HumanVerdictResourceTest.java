@@ -17,6 +17,12 @@ class HumanVerdictResourceTest {
 
     static class Fake extends HumanVerdictService {
         String listedRule = "nunca chamado";
+        String removed;
+
+        @Override
+        public void remove(String ruleId, String filePath, int lineNumber, String reviewer) {
+            removed = ruleId + "|" + filePath + "|" + lineNumber + "|" + reviewer;
+        }
 
         @Override
         public HumanVerdict save(HumanVerdictRequest r) {
@@ -52,6 +58,14 @@ class HumanVerdictResourceTest {
         assertEquals(3, out.lineNumber());
         assertEquals(VerdictKind.FALSE_POSITIVE, out.verdict());
         assertNull(out.note());
+    }
+
+    @Test
+    void apagar_repassaOAchadoEResponde204() {
+        Fake fake = new Fake();
+        jakarta.ws.rs.core.Response out = resource(fake).delete("sentinel-ts-var", "acme/loja/a.ts", 3, "maria");
+        assertEquals(204, out.getStatus());
+        assertEquals("sentinel-ts-var|acme/loja/a.ts|3|maria", fake.removed);
     }
 
     @Test

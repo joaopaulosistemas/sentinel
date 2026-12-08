@@ -36,6 +36,11 @@ class HumanVerdictServiceTest {
         }
 
         @Override
+        public void delete(HumanVerdict v) {
+            rows.remove(v);
+        }
+
+        @Override
         public List<HumanVerdict> findAllRecentFirst() {
             return rows;
         }
@@ -114,6 +119,36 @@ class HumanVerdictServiceTest {
         assertEquals(0.5, a.falsePositiveRate(), 1e-9);
         assertEquals(1.0, r.get(0).falsePositiveRate(), 1e-9);
         assertEquals(0.0, r.get(2).falsePositiveRate(), 1e-9);
+    }
+
+    @Test
+    void apagar_removeSoAlinhaDoProprioRevisor() {
+        Memory repo = new Memory();
+        HumanVerdictService s = service(repo);
+        s.save(req(VerdictKind.TRUE_POSITIVE, "maria", null));
+        s.save(req(VerdictKind.FALSE_POSITIVE, "joao", null));
+        s.remove("sentinel-sql-injection", "src/A.java", 10, " maria ");
+        assertEquals(1, repo.rows.size());
+        assertEquals("joao", repo.rows.get(0).getReviewer());
+    }
+
+    @Test
+    void apagarOQueNaoExiste_naoFazNadaENaoFalha() {
+        Memory repo = new Memory();
+        HumanVerdictService s = service(repo);
+        s.save(req(VerdictKind.TRUE_POSITIVE, "maria", null));
+        s.remove("outra-regra", "src/A.java", 10, "maria");
+        s.remove("sentinel-sql-injection", "src/A.java", 99, "maria");
+        assertEquals(1, repo.rows.size());
+    }
+
+    @Test
+    void apagarSemIdentificarOAchado_eRecusado() {
+        HumanVerdictService s = service(new Memory());
+        assertThrows(InvalidInputException.class, () -> s.remove(null, "src/A.java", 10, "maria"));
+        assertThrows(InvalidInputException.class, () -> s.remove("r", "  ", 10, "maria"));
+        assertThrows(InvalidInputException.class, () -> s.remove("r", "src/A.java", 0, "maria"));
+        assertThrows(InvalidInputException.class, () -> s.remove("r", "src/A.java", 10, ""));
     }
 
     @Test

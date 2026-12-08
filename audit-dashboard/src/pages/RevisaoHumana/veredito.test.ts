@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ILinha } from './revisao';
-import { corpoDoVeredito } from './veredito';
+import { chaveDoVeredito, corpoDoVeredito } from './veredito';
 
 const linha: ILinha = {
   id: 1, rodada: 'r', repo: 'acme/loja', regra: 'sentinel-sql-injection', severidade: 'HIGH', local: 'UserDao.java:42',
@@ -19,5 +19,13 @@ describe('corpoDoVeredito', () => {
     expect(corpoDoVeredito(linha, '   ', 'VP')).toBeNull();
     expect(corpoDoVeredito({ ...linha, url: '' }, 'maria', 'VP')).toBeNull();
     expect(corpoDoVeredito({ ...linha, url: 'https://github.com/acme/loja/blob/abc/arquivo.java' }, 'maria', 'VP')).toBeNull();
+  });
+});
+
+describe('chaveDoVeredito', () => {
+  it('identifica o achado e o revisor sem o veredito', () => {
+    expect(chaveDoVeredito(linha, ' maria ')).toEqual({ ruleId: 'sentinel-sql-injection', filePath: 'acme/loja/src/main/java/app/UserDao.java', lineNumber: 42, reviewer: 'maria' });
+    expect(chaveDoVeredito(linha, '')).toBeNull();
+    expect(chaveDoVeredito({ ...linha, url: '' }, 'maria')).toBeNull();
   });
 });

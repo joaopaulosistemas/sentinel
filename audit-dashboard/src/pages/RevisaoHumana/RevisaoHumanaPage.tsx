@@ -11,7 +11,7 @@ import { api } from '../../api/client';
 import { useHumanVerdictSummary, useRuleQuality } from '../../hooks/useSystems';
 import { construirPedidos, textoIdade } from './pedidos';
 import { sortear } from './sorteio';
-import { corpoDoVeredito } from './veredito';
+import { chaveDoVeredito, corpoDoVeredito } from './veredito';
 import type { IDadosEnxame } from './pedidos';
 import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
 import type { Decisoes, ILinha, Veredito } from './revisao';
@@ -129,7 +129,7 @@ function Amostra({ linhas, onMarcar, revisor, onRevisor, envio }: { linhas: ILin
         <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{visiveis.length} de {linhas.length} achados{sorteados !== null ? ` · sorteio com semente ${Number(semente) || 0}` : ''}</span>
       </div>
       <div aria-live="polite" style={{ fontSize: 13, color: 'var(--s-text-3)', minHeight: 18 }}>
-        {envio !== '' ? envio : revisor.trim() === '' ? 'Sem o seu nome a marcação fica só neste navegador. Desmarcar não apaga o veredito já gravado no servidor.' : ''}
+        {envio !== '' ? envio : revisor.trim() === '' ? 'Sem o seu nome a marcação fica só neste navegador; com ele, marcar e desmarcar também gravam e apagam no servidor.' : ''}
       </div>
       {visiveis.length === 0 ? (
         <div style={{ fontSize: 14, color: 'var(--s-text-3)', padding: '16px 0' }}>Nenhum achado neste filtro.</div>
@@ -234,7 +234,17 @@ export function RevisaoHumanaPage() {
     });
     setEnvio('');
     const linha = BASE.find((l) => l.id === id);
-    const corpo = v !== '' && linha ? corpoDoVeredito(linha, guardado.revisor, v) : null;
+    if (v === '') {
+      const chave = linha ? chaveDoVeredito(linha, guardado.revisor) : null;
+      if (chave) {
+        api.deleteHumanVerdict(chave).then(
+          () => setEnvio('Veredito removido do servidor.'),
+          () => setEnvio('Não consegui remover do servidor; o veredito gravado continua lá.'),
+        );
+      }
+      return;
+    }
+    const corpo = linha ? corpoDoVeredito(linha, guardado.revisor, v) : null;
     if (!corpo) return;
     api.putHumanVerdict(corpo).then(
       () => setEnvio('Veredito gravado no servidor.'),
