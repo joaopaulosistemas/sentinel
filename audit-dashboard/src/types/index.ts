@@ -307,6 +307,15 @@ export interface IHumanVerdict extends IHumanVerdictRequest {
   decidedAt: string;
 }
 
+export interface IRuleVerdictSummary {
+  ruleId: string;
+  total: number;
+  truePositive: number;
+  falsePositive: number;
+  unsure: number;
+  falsePositiveRate: number;
+}
+
 // Auditoria completa (insights)
 
 export type AreaState = 'CRITICO' | 'ATENCAO' | 'SEM_ACHADOS' | 'NAO_VERIFICADO';

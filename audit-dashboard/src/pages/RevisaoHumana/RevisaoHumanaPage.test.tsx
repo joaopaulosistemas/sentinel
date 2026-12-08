@@ -122,6 +122,37 @@ describe('RevisaoHumanaPage', () => {
     expect(window.localStorage.getItem('sentinel.revisao-humana.v2')).toContain('"VP"');
   });
 
+  it('sorteia 20 pendentes de forma reprodutível pela semente e limpa o sorteio', () => {
+    abrir();
+    fireEvent.click(screen.getByRole('tab', { name: 'Revisão por amostragem' }));
+    const locais = () => screen.getAllByRole('row').slice(1).map((r) => r.textContent);
+    fireEvent.change(screen.getByLabelText('Semente do sorteio'), { target: { value: '5202' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear 20 pendentes' }));
+    expect(locais()).toHaveLength(20);
+    expect(screen.getByText(/sorteio com semente 5202/)).toBeInTheDocument();
+    const primeira = locais();
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear 20 pendentes' }));
+    expect(locais()).toEqual(primeira);
+    fireEvent.change(screen.getByLabelText('Semente do sorteio'), { target: { value: '7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sortear 20 pendentes' }));
+    expect(locais()).not.toEqual(primeira);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar sorteio' }));
+    expect(locais().length).toBeGreaterThan(20);
+  });
+
+  it('o pedido de uma regra traz o que as pessoas já conferiram, vindo do resumo do servidor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(JSON.stringify(String(url).includes('/reviews/verdicts/summary')
+        ? [{ ruleId: 'sentinel-ts-var', total: 5, truePositive: 3, falsePositive: 1, unsure: 1, falsePositiveRate: 0.25 }]
+        : REGRAS), { status: 200 })));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/revisao-humana']}><RevisaoHumanaPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/Já conferido por pessoas: 1 de 4 não procedem \(25%\)\./)).toBeInTheDocument();
+  });
+
   it('rejeitar exige o motivo e o coloca no comando', () => {
     abrir();
     const c = cartao(/L-044 · /);
