@@ -30,6 +30,9 @@ public final class SettingsCatalog {
     static final Set<String> PACOTES_COM_FERRAMENTA = Set.of("market-tools", "java-google-style");
     private static final Pattern ID_PACOTE = Pattern.compile("[a-z0-9][a-z0-9_-]{0,63}");
 
+    /** Tamanho da coluna app_setting.setting_value (AppSetting, V1__baseline.sql): acima disso o banco recusa e a API daria 500. */
+    static final int VALOR_MAX = 2000;
+
     private static final int TIMEOUT_MIN = 10;
     private static final int TIMEOUT_MAX = 7200;
     private static final int CURTO_MAX = 600;
@@ -85,6 +88,9 @@ public final class SettingsCatalog {
     }
 
     private static String validateText(SettingDef def, String v) {
+        if (v.length() > VALOR_MAX) {
+            return def.label() + ": texto longo demais (máximo " + VALOR_MAX + " caracteres)";
+        }
         return switch (def.key()) {
             case "TRIVY_SCANNERS" -> validateTrivyScanners(def, v);
             case "OSV_URL" -> httpUrl(v) ? null : def.label() + ": informe uma URL http ou https";
