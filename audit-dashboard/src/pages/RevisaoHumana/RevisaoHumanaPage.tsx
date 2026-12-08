@@ -7,8 +7,10 @@ import dados from './dados.gerados.json';
 import { ler, gravar } from './estado';
 import { Decididos, Fila } from './Fila';
 import { INTERVENCOES } from './intervencoes';
+import { api } from '../../api/client';
 import { useRuleQuality } from '../../hooks/useSystems';
 import { construirPedidos, textoIdade } from './pedidos';
+import { corpoDoVeredito } from './veredito';
 import type { IDadosEnxame } from './pedidos';
 import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
 import type { Decisoes, ILinha, Veredito } from './revisao';
@@ -70,7 +72,7 @@ function Abas({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) => void }) 
 
 type Filtro = 'todos' | 'pendentes' | 'divergentes';
 
-function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number, v: Veredito | '') => void }) {
+function Amostra({ linhas, onMarcar, revisor, onRevisor, envio }: { linhas: ILinha[]; onMarcar: (id: number, v: Veredito | '') => void; revisor: string; onRevisor: (nome: string) => void; envio: string }) {
   const [filtro, setFiltro] = useState<Filtro>('pendentes');
   const [repo, setRepo] = useState('');
   const [cegas, setCegas] = useState(true);
@@ -97,11 +99,18 @@ function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number
             ))}
           </select>
         </label>
+        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--s-text-3)' }}>
+          Seu nome (para gravar no servidor)
+          <input value={revisor} onChange={(e) => onRevisor(e.target.value)} maxLength={255} style={{ height: 32, padding: '0 8px', maxWidth: 220 }} />
+        </label>
         <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, height: 32 }}>
           <input type="checkbox" checked={cegas} onChange={(e) => setCegas(e.target.checked)} />
           Veredito do agente às cegas
         </label>
         <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{visiveis.length} de {linhas.length} achados</span>
+      </div>
+      <div aria-live="polite" style={{ fontSize: 13, color: 'var(--s-text-3)', minHeight: 18 }}>
+        {envio !== '' ? envio : revisor.trim() === '' ? 'Sem o seu nome a marcação fica só neste navegador. Desmarcar não apaga o veredito já gravado no servidor.' : ''}
       </div>
       {visiveis.length === 0 ? (
         <div style={{ fontSize: 14, color: 'var(--s-text-3)', padding: '16px 0' }}>Nenhum achado neste filtro.</div>
@@ -195,13 +204,23 @@ export function RevisaoHumanaPage() {
   const situacao = tomDaSituacao[resumo.situacao];
   const nCorrigir = regrasParaCorrigir(linhas).length;
 
-  const marcar = (id: number, v: Veredito | '') =>
+  const [envio, setEnvio] = useState('');
+  const marcar = (id: number, v: Veredito | '') => {
     setGuardado((g) => {
       const decisoes: Decisoes = { ...g.decisoes };
       if (v === '') delete decisoes[id];
       else decisoes[id] = v;
       return { ...g, decisoes };
     });
+    setEnvio('');
+    const linha = BASE.find((l) => l.id === id);
+    const corpo = v !== '' && linha ? corpoDoVeredito(linha, guardado.revisor, v) : null;
+    if (!corpo) return;
+    api.putHumanVerdict(corpo).then(
+      () => setEnvio('Veredito gravado no servidor.'),
+      () => setEnvio('Não consegui gravar no servidor; a marcação ficou só neste navegador.'),
+    );
+  };
   const decidir = (id: string, tipo: TipoDecisao, nota: string) =>
     setGuardado((g) => ({ ...g, pedidos: { ...g.pedidos, [id]: { tipo, nota, em: new Date().toISOString() } } }));
   const desfazer = (id: string) =>
@@ -210,7 +229,7 @@ export function RevisaoHumanaPage() {
       delete pedidos[id];
       return { ...g, pedidos };
     });
-  const zerar = () => setGuardado({ decisoes: {}, pedidos: {} });
+  const zerar = () => setGuardado((g) => ({ decisoes: {}, pedidos: {}, revisor: g.revisor }));
 
   return (
     <PageShell crumbs={[{ label: 'Início', to: '/' }, { label: 'Revisão humana' }]}>
@@ -237,7 +256,7 @@ export function RevisaoHumanaPage() {
       <div role="tabpanel" id="rh-painel" aria-labelledby={`rh-aba-${aba}`}>
         {aba === 'fila' && <Fila pedidos={abertos} onDecidir={decidir} onAbrirAmostra={() => setParams({ aba: 'amostra' })} />}
         {aba === 'decididos' && <Decididos pedidos={pedidos} decididos={guardado.pedidos} onDesfazer={desfazer} onBaixar={baixar} />}
-        {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} />}
+        {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} revisor={guardado.revisor} onRevisor={(revisor) => setGuardado((g) => ({ ...g, revisor }))} envio={envio} />}
         {aba === 'relatorio' && <Relatorio texto={relatorio} linhas={linhas} />}
       </div>
     </PageShell>

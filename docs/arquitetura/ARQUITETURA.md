@@ -242,6 +242,7 @@ Pontos do código que valem saber (do comentário de `AuditOrchestrationService`
 | `WebhookResource` | Recebe push do GitHub e do GitLab | `/api/v1/webhooks/github`, `/gitlab` |
 | `PackResource` | Lista pacotes e perfis; recarrega do disco | `/api/v1/packs`, `/reload` |
 | `RuleResource` | Qualidade das regras e laboratório | `/api/v1/rules/quality`, `/playground` |
+| `HumanVerdictResource` | Vereditos humanos sobre achados conferidos por amostragem | `/api/v1/reviews/verdicts`, `/summary` |
 | `EngineConfigResource` | Lê e grava o ajuste do motor de um sistema e mostra o resultado já resolvido | `/api/v1/engine-config/{id}` |
 | `McpResource` | Servidor MCP (JSON-RPC por POST) com a chave do sistema, fora da API key global | `POST /mcp/{sistema}` |
 | `McpAdminResource` | Liga o MCP, escolhe nível de dado e ferramentas, gera ou revoga a chave, lista as chamadas | `/api/v1/mcp-access/{id}`, `/key`, `/calls` |

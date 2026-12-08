@@ -91,6 +91,37 @@ describe('RevisaoHumanaPage', () => {
     expect(screen.getByRole('button', { name: /^Auditorias \(2\)/ })).toBeInTheDocument();
   });
 
+  it('com o nome preenchido, marcar um veredito grava no servidor; sem nome fica só no navegador', async () => {
+    const chamadas: { url: string; metodo: string; corpo: string }[] = [];
+    abrir('', []);
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      chamadas.push({ url: String(url), metodo: init?.method ?? 'GET', corpo: String(init?.body ?? '') });
+      return new Response(JSON.stringify({ id: 1 }), { status: 200 });
+    }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Revisão por amostragem' }));
+    const linha = () => screen.getAllByRole('row')[1];
+    fireEvent.click(within(linha()).getByRole('button', { name: 'Verdadeiro' }));
+    expect(chamadas.filter((c) => c.metodo === 'PUT')).toEqual([]);
+    fireEvent.change(screen.getByLabelText('Seu nome (para gravar no servidor)'), { target: { value: 'maria' } });
+    fireEvent.click(within(linha()).getByRole('button', { name: 'Falso positivo' }));
+    expect(await screen.findByText('Veredito gravado no servidor.')).toBeInTheDocument();
+    const put = chamadas.filter((c) => c.metodo === 'PUT');
+    expect(put).toHaveLength(1);
+    expect(put[0].url).toContain('/api/v1/reviews/verdicts');
+    expect(JSON.parse(put[0].corpo)).toMatchObject({ reviewer: 'maria', verdict: 'FALSE_POSITIVE' });
+  });
+
+  it('se o servidor recusar, a pessoa é avisada e a marcação continua no navegador', async () => {
+    abrir('', []);
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })));
+    fireEvent.click(screen.getByRole('tab', { name: 'Revisão por amostragem' }));
+    fireEvent.change(screen.getByLabelText('Seu nome (para gravar no servidor)'), { target: { value: 'maria' } });
+    const linha = screen.getAllByRole('row')[1];
+    fireEvent.click(within(linha).getByRole('button', { name: 'Verdadeiro' }));
+    expect(await screen.findByText(/Não consegui gravar no servidor/)).toBeInTheDocument();
+    expect(window.localStorage.getItem('sentinel.revisao-humana.v2')).toContain('"VP"');
+  });
+
   it('rejeitar exige o motivo e o coloca no comando', () => {
     abrir();
     const c = cartao(/L-044 · /);

@@ -3,7 +3,8 @@
 Se o Hibernate ainda precisou criar ou alterar algo, falta uma migração: o script lista a diferença e sai com 1.
 Uso: conferir-esquema.py <pg_dump.sql> <V1__baseline.sql> [V2.sql V3.sql ...]
 As migrações depois do V1 só entram pelo que mudam no esquema: DROP INDEX, ALTER COLUMN ... TYPE timestamp(6) with time zone
-e ADD COLUMN (a coluna entra no CREATE TABLE do V1 (as colunas são comparadas em ordem alfabética), como o pg_dump a mostra)."""
+e ADD COLUMN (a coluna entra no CREATE TABLE do V1 (as colunas são comparadas em ordem alfabética), como o pg_dump a mostra).
+Tabela, sequência e restrição criadas do zero por uma migração (V9 em diante) entram como estão, na forma do pg_dump."""
 import re
 import sys
 
@@ -88,13 +89,33 @@ def _aplica_coluna(v1, comando):
     return novo
 
 
+NOVO_OBJETO = re.compile(r"(CREATE TABLE|CREATE SEQUENCE|ALTER TABLE ONLY) (?!IF NOT EXISTS)(?:public\.)?\w+")
+
+
+def _aplica_objeto_novo(v1, comando):
+    """Tabela, sequência ou restrição que uma migração (depois do V1) cria do zero, escrita na forma do pg_dump
+    (CREATE TABLE public.t (...), CREATE SEQUENCE public.s ..., ALTER TABLE ONLY public.t ADD CONSTRAINT ...). Entra no esquema esperado.
+    O "IF NOT EXISTS" dos bancos antigos (V2, V4) não entra: o V1 já tem esses objetos."""
+    if not NOVO_OBJETO.match(comando) or (comando.startswith("ALTER TABLE ONLY") and " ADD CONSTRAINT " not in comando):
+        return v1
+    return v1 | {comando}
+
+
+def _migracao_de_banco_antigo(caminho):
+    """Arquivo com bloco DO $...$ (V4): roda só em bancos que o Hibernate criou antes do Flyway; o que há dentro não é esquema novo."""
+    return re.search(r"^\s*DO\s+\$", open(caminho, encoding="utf-8").read(), re.M) is not None
+
+
 def main():
     if len(sys.argv) < 3:
         print(__doc__)
         return 2
     banco, v1 = comandos(sys.argv[1]), comandos(sys.argv[2])
     for extra in sys.argv[3:]:
+        antigo = _migracao_de_banco_antigo(extra)
         for c in comandos_em_ordem(extra):
+            if not antigo:
+                v1 = _aplica_objeto_novo(v1, c)
             m = re.match(r"DROP INDEX (?:IF EXISTS )?(?:public\.)?(\w+)$", c)
             if m:
                 v1 = {x for x in v1 if not re.match(r"CREATE (?:UNIQUE )?INDEX %s ON " % m.group(1), x)}

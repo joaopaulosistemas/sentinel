@@ -17,6 +17,8 @@ import type {
   Severity,
   IPathCheck,
   IRepoCheck,
+  IHumanVerdict,
+  IHumanVerdictRequest,
   IRuleQuality,
   IClaudeReview,
   IEngineConfig,
@@ -146,6 +148,12 @@ export const api = {
     }),
 
   getRuleQuality: () => apiFetch<IRuleQuality[]>('/api/v1/rules/quality'),
+
+  putHumanVerdict: (body: IHumanVerdictRequest) =>
+    apiFetch<IHumanVerdict>('/api/v1/reviews/verdicts', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
 
   getAuditRuns: (systemId: number) =>
     apiFetch<IAuditRunResponse[]>(`/api/v1/systems/${systemId}/audits`),
