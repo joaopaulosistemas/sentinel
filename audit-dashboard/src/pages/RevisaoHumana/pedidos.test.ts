@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import dados from './dados.gerados.json';
 import { INTERVENCOES } from './intervencoes';
-import { construirPedidos, ordenar, pedidosDoEnxame, textoIdade } from './pedidos';
+import type { IRuleQuality } from '../../types';
+import { construirPedidos, ordenar, pedidosDeAuditorias, pedidosDoEnxame, textoIdade } from './pedidos';
 import type { IDadosEnxame, IPedido } from './pedidos';
 
 const enxame = dados.enxame as IDadosEnxame;
@@ -41,8 +42,18 @@ describe('ordenar e construirPedidos', () => {
     expect(todos[0].bloqueante).toBe(true);
     expect(new Set(todos.map((p) => p.id)).size).toBe(todos.length);
   });
-  it('os pedidos de auditorias são marcados como exemplo até haver dado do banco', () => {
-    expect(construirPedidos(enxame, INTERVENCOES).filter((p) => p.origem === 'auditoria' && p.id.startsWith('fp-')).every((p) => p.exemplo === true)).toBe(true);
+  it('só as regras em "Revisar" viram pedido de conferência, com os números reais no detalhe', () => {
+    const regra = (over: Partial<IRuleQuality>): IRuleQuality => ({ ruleId: 'r', tool: null, total: 10, falsePositive: 5, acceptedRisk: 0, falsePositiveRate: 0.5, needsReview: true, ...over });
+    const ps = pedidosDeAuditorias([regra({ ruleId: 'sentinel-ts-var' }), regra({ ruleId: 'ok', needsReview: false, falsePositiveRate: 0.1 })]);
+    expect(ps.map((p) => p.id)).toEqual(['fp-sentinel-ts-var']);
+    expect(ps[0].detalhe).toContain('5 de 10');
+    expect(ps[0].detalhe).toContain('50%');
+    expect(ps[0].exemplo).toBeUndefined();
+    expect(ps[0].abaDeTrabalho).toBe('amostra');
+  });
+  it('sem dado da API não há pedido de auditoria inventado', () => {
+    expect(pedidosDeAuditorias(undefined)).toEqual([]);
+    expect(construirPedidos(enxame, INTERVENCOES).filter((p) => p.id.startsWith('fp-'))).toEqual([]);
   });
 });
 

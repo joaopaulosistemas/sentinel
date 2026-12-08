@@ -7,6 +7,7 @@ import dados from './dados.gerados.json';
 import { ler, gravar } from './estado';
 import { Decididos, Fila } from './Fila';
 import { INTERVENCOES } from './intervencoes';
+import { useRuleQuality } from '../../hooks/useSystems';
 import { construirPedidos, textoIdade } from './pedidos';
 import type { IDadosEnxame } from './pedidos';
 import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
@@ -24,7 +25,6 @@ const abaDaUrl = (v: string | null): AbaId => ABAS.find((a) => a.id === v)?.id ?
 
 const BASE = dados.amostra as ILinha[];
 const ENXAME = dados.enxame as IDadosEnxame | null;
-const PEDIDOS = construirPedidos(ENXAME, INTERVENCOES);
 const VEREDITOS: { v: Veredito; nome: string }[] = [
   { v: 'VP', nome: 'Verdadeiro' },
   { v: 'FP', nome: 'Falso positivo' },
@@ -180,13 +180,15 @@ function Relatorio({ texto, linhas }: { texto: string; linhas: ILinha[] }) {
 export function RevisaoHumanaPage() {
   const [params, setParams] = useSearchParams();
   const aba = abaDaUrl(params.get('aba'));
+  const { data: regras } = useRuleQuality();
+  const pedidos = useMemo(() => construirPedidos(ENXAME, INTERVENCOES, regras), [regras]);
   const [guardado, setGuardado] = useState(ler);
   useEffect(() => gravar(guardado), [guardado]);
 
   const linhas = useMemo(() => aplicar(BASE, guardado.decisoes), [guardado.decisoes]);
   const resumo = useMemo(() => resumir(linhas), [linhas]);
   const feitos = useMemo(() => Object.keys(guardado.pedidos), [guardado.pedidos]);
-  const abertos = useMemo(() => PEDIDOS.filter((p) => !feitos.includes(p.id)), [feitos]);
+  const abertos = useMemo(() => pedidos.filter((p) => !feitos.includes(p.id)), [pedidos, feitos]);
   const bloqueantes = abertos.filter((p) => p.bloqueante).length;
   const maisAntigo = abertos.reduce<number | null>((m, p) => (p.idadeH !== null && (m === null || p.idadeH > m) ? p.idadeH : m), null);
   const relatorio = useMemo(() => gerarRelatorio({ linhas, intervencoes: INTERVENCOES, feitos, data: new Date().toISOString().slice(0, 10) }), [linhas, feitos]);
@@ -219,7 +221,7 @@ export function RevisaoHumanaPage() {
         </span>
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
-        <Tile label="Pedidos abertos" value={`${abertos.length} / ${PEDIDOS.length}`} tone={abertos.length > 0 ? 'warn' : 'good'} />
+        <Tile label="Pedidos abertos" value={`${abertos.length} / ${pedidos.length}`} tone={abertos.length > 0 ? 'warn' : 'good'} />
         <Tile label="Bloqueantes" value={bloqueantes} tone={bloqueantes > 0 ? 'bad' : 'good'} />
         <Tile label="Espera mais longa" value={textoIdade(maisAntigo)} />
         <Tile label={`Conferidos (meta ${MIN_REVISADOS})`} value={`${resumo.revisadas} / ${resumo.total}`} tone={resumo.revisadas >= MIN_REVISADOS ? 'good' : 'warn'} />
@@ -234,7 +236,7 @@ export function RevisaoHumanaPage() {
       <Abas aba={aba} onSelect={(id) => setParams({ aba: id })} />
       <div role="tabpanel" id="rh-painel" aria-labelledby={`rh-aba-${aba}`}>
         {aba === 'fila' && <Fila pedidos={abertos} onDecidir={decidir} onAbrirAmostra={() => setParams({ aba: 'amostra' })} />}
-        {aba === 'decididos' && <Decididos pedidos={PEDIDOS} decididos={guardado.pedidos} onDesfazer={desfazer} onBaixar={baixar} />}
+        {aba === 'decididos' && <Decididos pedidos={pedidos} decididos={guardado.pedidos} onDesfazer={desfazer} onBaixar={baixar} />}
         {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} />}
         {aba === 'relatorio' && <Relatorio texto={relatorio} linhas={linhas} />}
       </div>
