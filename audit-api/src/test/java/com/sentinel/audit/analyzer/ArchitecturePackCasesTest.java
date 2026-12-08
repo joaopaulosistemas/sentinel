@@ -73,6 +73,24 @@ class ArchitecturePackCasesTest {
         assertTrue(comAchado < casos.size(), "nenhum caso negativo");
     }
 
+    /** L-045: "order" dentro de borderRadius/sortOrder/reorderItems não é o domínio Pedido; Pedido/Order/PedidoService são. */
+    @Test
+    void sharedSemRegraDeNegocioNaoCasaIdentificadorGenericoComOrder() throws IOException {
+        Path pacote = TestPacks.builtinRoot().resolve("arq-frontend-fsd");
+        AuditPolicy pol = AuditPolicy.defaults(List.of(PackLoader.load(pacote)));
+        String regra = "sentinel-arch-conv-shared-sem-regra-de-negocio";
+
+        Path negativo = pacote.resolve("tests/shared-sem-regra-de-negocio-falso-positivo");
+        assertEquals(List.of(), achados(negativo, pol).stream().map(Finding::getRuleId).filter(regra::equals).toList(),
+                "const borderRadius, function sortOrder e reorderItems em shared não são regra de negócio");
+        assertEquals(List.of(), problemas(negativo, pol));
+
+        Path positivo = pacote.resolve("tests/shared-com-regra-de-negocio");
+        assertEquals(5, achados(positivo, pol).stream().map(Finding::getRuleId).filter(regra::equals).count(),
+                "class Pedido, const Order, PedidoService, calcularFatura e pagamentoPadrao devem ter achado");
+        assertEquals(List.of(), problemas(positivo, pol));
+    }
+
     @Test
     void todoAchadoDosCasosRecebeARemediacaoDoProprioPacote() throws IOException {
         TestPacks.registry();                          // catálogo global, na ordem do PackRegistry
