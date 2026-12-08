@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'vitest-axe';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RevisaoHumanaPage } from './RevisaoHumanaPage';
 
 const abrir = (aba = '') => render(<MemoryRouter initialEntries={[`/revisao-humana${aba}`]}><RevisaoHumanaPage /></MemoryRouter>);
@@ -36,6 +36,23 @@ describe('RevisaoHumanaPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Decididos' }));
     expect(screen.getByText('python -m enxame aprovar L-040')).toBeInTheDocument();
     expect(window.localStorage.getItem('sentinel.revisao-humana.v2')).toContain('L-040');
+  });
+
+  it('baixa decisoes-humanas.json com a decisão e o comando do enxame', async () => {
+    let blob: Blob | null = null;
+    window.URL.createObjectURL = vi.fn((b: Blob | MediaSource) => {
+      blob = b as Blob;
+      return 'blob:x';
+    });
+    window.URL.revokeObjectURL = vi.fn();
+    abrir();
+    fireEvent.click(within(cartao(/L-040 · /)).getByRole('button', { name: 'Aprovar' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Decididos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Baixar decisoes-humanas.json' }));
+    expect(blob).not.toBeNull();
+    const dados = JSON.parse(await (blob as unknown as Blob).text()) as { versao: number; decisoes: { id: string; comando?: string }[] };
+    expect(dados.versao).toBe(1);
+    expect(dados.decisoes).toEqual([expect.objectContaining({ id: 'L-040', comando: 'python -m enxame aprovar L-040' })]);
   });
 
   it('rejeitar exige o motivo e o coloca no comando', () => {

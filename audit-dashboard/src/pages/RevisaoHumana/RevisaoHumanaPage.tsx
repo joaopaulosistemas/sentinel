@@ -32,7 +32,7 @@ const VEREDITOS: { v: Veredito; nome: string }[] = [
 ];
 
 function baixar(nome: string, texto: string) {
-  const url = URL.createObjectURL(new Blob([texto], { type: 'text/markdown;charset=utf-8' }));
+  const url = URL.createObjectURL(new Blob([texto], { type: nome.endsWith('.json') ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
   a.download = nome;
@@ -229,7 +229,7 @@ export function RevisaoHumanaPage() {
       <Abas aba={aba} onSelect={(id) => setParams({ aba: id })} />
       <div role="tabpanel" id="rh-painel" aria-labelledby={`rh-aba-${aba}`}>
         {aba === 'fila' && <Fila pedidos={abertos} onDecidir={decidir} onAbrirAmostra={() => setParams({ aba: 'amostra' })} />}
-        {aba === 'decididos' && <Decididos pedidos={PEDIDOS} decididos={guardado.pedidos} onDesfazer={desfazer} />}
+        {aba === 'decididos' && <Decididos pedidos={PEDIDOS} decididos={guardado.pedidos} onDesfazer={desfazer} onBaixar={baixar} />}
         {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} />}
         {aba === 'relatorio' && <Relatorio texto={relatorio} linhas={linhas} />}
       </div>

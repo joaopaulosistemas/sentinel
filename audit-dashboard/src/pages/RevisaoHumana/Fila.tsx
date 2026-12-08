@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pill, mono } from '../Claude/ClaudeParts';
+import { NOME_ARQUIVO_DECISOES, construirArquivoDecisoes, textoArquivoDecisoes } from './decisoes';
 import type { IDecisaoPedido, TipoDecisao } from './estado';
 import { ORIGENS, textoIdade } from './pedidos';
 import type { IPedido, Origem } from './pedidos';
@@ -122,7 +123,7 @@ export function comandoDaDecisao(p: IPedido, d: IDecisaoPedido): string | null {
   return d.tipo === 'aprovado' ? p.comandos.aprovar : p.comandos.rejeitar(d.nota);
 }
 
-export function Decididos({ pedidos, decididos, onDesfazer }: { pedidos: IPedido[]; decididos: Record<string, IDecisaoPedido>; onDesfazer: (id: string) => void }) {
+export function Decididos({ pedidos, decididos, onDesfazer, onBaixar }: { pedidos: IPedido[]; decididos: Record<string, IDecisaoPedido>; onDesfazer: (id: string) => void; onBaixar: (nome: string, texto: string) => void }) {
   const [copiado, setCopiado] = useState('');
   const itens = Object.entries(decididos).sort((a, b) => b[1].em.localeCompare(a[1].em));
   const copiar = async (id: string, texto: string) => {
@@ -136,7 +137,12 @@ export function Decididos({ pedidos, decididos, onDesfazer }: { pedidos: IPedido
   if (itens.length === 0) return <div style={{ fontSize: 14, color: 'var(--s-text-3)', padding: '16px 0' }}>Nenhuma decisão registrada ainda. Cada decisão aparece aqui com o comando pronto para rodar na fonte.</div>;
   return (
     <div style={{ display: 'grid', gap: 8 }}>
-      <p style={{ margin: 0, fontSize: 13, color: 'var(--s-text-3)' }}>Fase 1: a Mesa não escreve nas fontes. Rode o comando no repositório do enxame para a decisão valer lá.</p>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--s-text-3)' }}>A Mesa não escreve nas fontes. Rode o comando no repositório do enxame, ou baixe o arquivo e comite em docs/evolucao/ para o ciclo e o enxame lerem.</p>
+      <div>
+        <button type="button" className="sentinel-btn" onClick={() => onBaixar(NOME_ARQUIVO_DECISOES, textoArquivoDecisoes(construirArquivoDecisoes(pedidos, decididos, new Date())))}>
+          Baixar {NOME_ARQUIVO_DECISOES}
+        </button>
+      </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
         {itens.map(([id, d]) => {
           const p = pedidos.find((x) => x.id === id);
