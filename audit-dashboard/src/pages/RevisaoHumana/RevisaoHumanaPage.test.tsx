@@ -175,6 +175,20 @@ describe('RevisaoHumanaPage', () => {
     expect(await screen.findByText(/Já conferido por pessoas: 1 de 4 não procedem \(25%\)\./)).toBeInTheDocument();
   });
 
+  it('a aba Vereditos por regra mostra o resumo do servidor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(JSON.stringify(String(url).includes('/reviews/verdicts/summary')
+        ? [{ ruleId: 'sentinel-ts-var', total: 5, truePositive: 3, falsePositive: 1, unsure: 1, falsePositiveRate: 0.25 }]
+        : REGRAS), { status: 200 })));
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter initialEntries={['/revisao-humana?aba=vereditos']}><RevisaoHumanaPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('rowheader', { name: 'sentinel-ts-var' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Vereditos por regra' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('rejeitar exige o motivo e o coloca no comando', () => {
     abrir();
     const c = cartao(/L-044 · /);
@@ -240,7 +254,7 @@ describe('RevisaoHumanaPage', () => {
   });
 
   it('não tem violações de acessibilidade em nenhuma das abas', async () => {
-    for (const aba of ['', '?aba=decididos', '?aba=amostra', '?aba=relatorio']) {
+    for (const aba of ['', '?aba=decididos', '?aba=amostra', '?aba=vereditos', '?aba=relatorio']) {
       const { container, unmount } = abrir(aba);
       expect((await axe(container)).violations).toEqual([]);
       unmount();

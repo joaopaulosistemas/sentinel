@@ -11,6 +11,7 @@ import { api } from '../../api/client';
 import { useHumanVerdictSummary, useRuleQuality } from '../../hooks/useSystems';
 import { construirPedidos, textoIdade } from './pedidos';
 import { sortear } from './sorteio';
+import { Vereditos } from './Vereditos';
 import { chaveDoVeredito, corpoDoVeredito } from './veredito';
 import type { IDadosEnxame } from './pedidos';
 import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
@@ -21,6 +22,7 @@ const ABAS = [
   { id: 'fila', nome: 'Fila de decisão' },
   { id: 'decididos', nome: 'Decididos' },
   { id: 'amostra', nome: 'Revisão por amostragem' },
+  { id: 'vereditos', nome: 'Vereditos por regra' },
   { id: 'relatorio', nome: 'Relatório e subsídios' },
 ] as const;
 type AbaId = (typeof ABAS)[number]['id'];
@@ -209,7 +211,7 @@ export function RevisaoHumanaPage() {
   const [params, setParams] = useSearchParams();
   const aba = abaDaUrl(params.get('aba'));
   const { data: regras } = useRuleQuality();
-  const { data: vereditos } = useHumanVerdictSummary();
+  const { data: vereditos, isLoading: carregandoVereditos, isError: erroVereditos } = useHumanVerdictSummary();
   const pedidos = useMemo(() => construirPedidos(ENXAME, INTERVENCOES, regras, Array.isArray(vereditos) ? vereditos : undefined), [regras, vereditos]);
   const [guardado, setGuardado] = useState(ler);
   useEffect(() => gravar(guardado), [guardado]);
@@ -287,6 +289,7 @@ export function RevisaoHumanaPage() {
         {aba === 'fila' && <Fila pedidos={abertos} onDecidir={decidir} onAbrirAmostra={() => setParams({ aba: 'amostra' })} />}
         {aba === 'decididos' && <Decididos pedidos={pedidos} decididos={guardado.pedidos} onDesfazer={desfazer} onBaixar={baixar} />}
         {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} revisor={guardado.revisor} onRevisor={(revisor) => setGuardado((g) => ({ ...g, revisor }))} envio={envio} />}
+        {aba === 'vereditos' && <Vereditos vereditos={vereditos} regras={regras} carregando={carregandoVereditos} erro={erroVereditos} />}
         {aba === 'relatorio' && <Relatorio texto={relatorio} linhas={linhas} />}
       </div>
     </PageShell>
