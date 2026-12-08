@@ -57,6 +57,18 @@ public class HumanVerdictService {
         return v;
     }
 
+    /**
+     * Apaga o veredito que esta pessoa deu a este achado. Idempotente: se não houver veredito, não faz nada.
+     * Só mexe na linha do próprio revisor; o veredito de outra pessoa no mesmo achado fica.
+     */
+    @Transactional
+    public void remove(String ruleId, String filePath, int lineNumber, String reviewer) {
+        if (ruleId == null || ruleId.isBlank() || filePath == null || filePath.isBlank() || reviewer == null || reviewer.isBlank() || lineNumber < 1) {
+            throw new InvalidInputException("Informe regra, arquivo, linha (a partir de 1) e quem conferiu.");
+        }
+        repository.findItem(ruleId.trim(), filePath.trim(), lineNumber, reviewer.trim()).ifPresent(v -> repository.delete(v));
+    }
+
     /** Vereditos, os mais recentes primeiro; com {@code ruleId} só os daquela regra. */
     public List<HumanVerdict> list(String ruleId) {
         return ruleId == null || ruleId.isBlank() ? repository.findAllRecentFirst() : repository.findByRuleRecentFirst(ruleId.trim());

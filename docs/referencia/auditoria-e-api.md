@@ -107,6 +107,7 @@ O documento OpenAPI (`/q/openapi`) e o Swagger UI (`/swagger-ui`; ligado no Comp
 | `POST` | `/api/v1/rules/playground` | Valida e executa uma regra Semgrep sobre um trecho de código |
 | `GET` | `/api/v1/rules/quality` | Taxa de falso positivo por regra (a partir das supressões); marca as que merecem revisão |
 | `PUT` | `/api/v1/reviews/verdicts` | Registra o veredito de uma pessoa sobre um achado conferido (procede, não procede, dúvida); repetir regra, arquivo, linha e revisor atualiza o anterior |
+| `DELETE` | `/api/v1/reviews/verdicts` | Apaga o veredito que a pessoa deu a um achado (`ruleId`, `filePath`, `lineNumber`, `reviewer`); só a linha do próprio revisor, 204 mesmo se não existia |
 | `GET` | `/api/v1/reviews/verdicts` | Vereditos humanos, do mais recente ao mais antigo; `ruleId` filtra por regra |
 | `GET` | `/api/v1/reviews/verdicts/summary` | Por regra: conferidos que procedem, que não procedem e a taxa de falso positivo conferido |
 | `POST` | `/api/v1/findings/{id}/suppress` | Suprime com motivo, justificativa e validade |

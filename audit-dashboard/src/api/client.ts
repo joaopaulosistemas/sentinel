@@ -152,6 +152,9 @@ export const api = {
 
   getHumanVerdictSummary: () => apiFetch<IRuleVerdictSummary[]>('/api/v1/reviews/verdicts/summary'),
 
+  deleteHumanVerdict: (chave: Pick<IHumanVerdictRequest, 'ruleId' | 'filePath' | 'lineNumber' | 'reviewer'>) =>
+    apiFetch<void>(`/api/v1/reviews/verdicts?${new URLSearchParams({ ...chave, lineNumber: String(chave.lineNumber) }).toString()}`, { method: 'DELETE' }),
+
   putHumanVerdict: (body: IHumanVerdictRequest) =>
     apiFetch<IHumanVerdict>('/api/v1/reviews/verdicts', {
       method: 'PUT',

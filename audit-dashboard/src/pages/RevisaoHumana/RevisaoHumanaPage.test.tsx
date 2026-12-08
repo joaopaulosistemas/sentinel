@@ -111,6 +111,28 @@ describe('RevisaoHumanaPage', () => {
     expect(JSON.parse(put[0].corpo)).toMatchObject({ reviewer: 'maria', verdict: 'FALSE_POSITIVE' });
   });
 
+  it('desmarcar com o nome preenchido apaga o veredito no servidor', async () => {
+    const chamadas: { url: string; metodo: string }[] = [];
+    abrir('', []);
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      chamadas.push({ url: String(url), metodo: init?.method ?? 'GET' });
+      return init?.method === 'DELETE' ? new Response(null, { status: 204 }) : new Response(JSON.stringify({ id: 1 }), { status: 200 });
+    }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Revisão por amostragem' }));
+    fireEvent.change(screen.getByLabelText('Seu nome (para gravar no servidor)'), { target: { value: 'maria' } });
+    const botao = () => within(screen.getAllByRole('row')[1]).getByRole('button', { name: 'Falso positivo' });
+    fireEvent.click(botao());
+    expect(await screen.findByText('Veredito gravado no servidor.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    fireEvent.click(botao());
+    expect(await screen.findByText('Veredito removido do servidor.')).toBeInTheDocument();
+    const del = chamadas.filter((c) => c.metodo === 'DELETE');
+    expect(del).toHaveLength(1);
+    expect(del[0].url).toContain('/api/v1/reviews/verdicts?');
+    expect(del[0].url).toContain('reviewer=maria');
+    expect(del[0].url).toContain('lineNumber=');
+  });
+
   it('se o servidor recusar, a pessoa é avisada e a marcação continua no navegador', async () => {
     abrir('', []);
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })));
