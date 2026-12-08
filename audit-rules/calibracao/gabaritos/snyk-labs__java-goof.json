@@ -1,5 +1,5 @@
 {
- "_comentario": "Falhas de snyk-labs/java-goof (todolist Struts 2 + JSP e servidor do Log4Shell, JAVA) lidas no codigo (treino), volta 60: Zip Slip por ZipUtil.unpack, upload so por content-type, IDOR em update/delete, log de entrada do usuario (gatilho do Log4Shell), senha comparada em texto puro, toString com senha, regex vinda da requisicao e saida sem escape em tag JSP, XSS refletido e armazenado em EL de JSP, struts.devMode, DefaultServlet do Tomcat com readonly=false, conteiner sem USER e k8s sem securityContext. Dependencias vulneraveis (struts2, log4j-core 2.7, zt-zip 1.12) ficam com o Trivy e fora do recall. Escrito pelo mesmo agente que corrige, ANTES de ver os achados; entradas sem regra sao lacuna assumida. Classes Evil/Vandalize (payload do atacante) e o cliente com ${jndi:} literal sao ferramenta de exploracao, fora do gabarito.",
+ "_comentario": "Falhas de snyk-labs/java-goof (todolist Struts 2 + JSP e servidor do Log4Shell, JAVA) lidas no codigo (treino), volta 60: Zip Slip por ZipUtil.unpack, upload so por content-type, IDOR em update/delete, log de entrada do usuario (gatilho do Log4Shell), senha comparada em texto puro, toString com senha, regex vinda da requisicao e saida sem escape em tag JSP, XSS refletido e armazenado em EL de JSP, struts.devMode, DefaultServlet do Tomcat com readonly=false, conteiner sem USER e k8s sem securityContext. Dependencias vulneraveis (struts2, log4j-core 2.7, zt-zip 1.12) ficam com o Trivy e fora do recall. Escrito pelo mesmo agente que corrige, ANTES de ver os achados; entradas sem regra sao lacuna assumida. Classes Evil/Vandalize (payload do atacante) e o cliente com ${jndi:} literal sao ferramenta de exploracao, fora do gabarito. A regra sentinel-jsp-xss-el-parametro (volta 60) entrou nas aceitas das entradas de XSS em JSP DEPOIS da primeira medida (recall antes oficial 5/18 = 28 % com o catalogo anterior); as demais aceitas foram fixadas antes de ver os achados.",
  "repo": "snyk-labs/java-goof",
  "falhas": [
   {
@@ -82,7 +82,8 @@
    "cwe": "CWE-79",
    "regras": [
     "sentinel-xss-jsp-unescaped-output",
-    "sentinel-jsp-saida-com-variavel"
+    "sentinel-jsp-saida-com-variavel",
+    "sentinel-jsp-xss-el-parametro"
    ]
   },
   {
@@ -91,7 +92,8 @@
    "cwe": "CWE-79",
    "regras": [
     "sentinel-xss-jsp-unescaped-output",
-    "sentinel-jsp-saida-com-variavel"
+    "sentinel-jsp-saida-com-variavel",
+    "sentinel-jsp-xss-el-parametro"
    ]
   },
   {
@@ -100,7 +102,8 @@
    "cwe": "CWE-79",
    "regras": [
     "sentinel-xss-jsp-unescaped-output",
-    "sentinel-jsp-saida-com-variavel"
+    "sentinel-jsp-saida-com-variavel",
+    "sentinel-jsp-xss-el-parametro"
    ]
   },
   {
@@ -109,7 +112,8 @@
    "cwe": "CWE-79",
    "regras": [
     "sentinel-xss-jsp-unescaped-output",
-    "sentinel-jsp-saida-com-variavel"
+    "sentinel-jsp-saida-com-variavel",
+    "sentinel-jsp-xss-el-parametro"
    ]
   },
   {

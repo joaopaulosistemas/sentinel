@@ -1,11 +1,11 @@
 {
  "repo": "CSPF-Founder/JavaVulnerableLab",
  "nota": 35.31,
- "total": 440,
+ "total": 438,
  "porSeveridade": {
   "CRITICAL": 4,
   "HIGH": 31,
-  "MEDIUM": 183,
+  "MEDIUM": 181,
   "LOW": 222
  },
  "porRegra": {
@@ -58,7 +58,7 @@
   "Opengrep/sentinel-open-redirect-requisicao": 1,
   "Opengrep/sentinel-servlet-trust-boundary": 4,
   "Opengrep/sentinel-sql-concatenado-executado": 6,
-  "Opengrep/sentinel-xss-jsp-unescaped-output": 38,
+  "Opengrep/sentinel-xss-jsp-unescaped-output": 36,
   "Checkov/checkov-CKV_DOCKER_2": 1,
   "jscpd/jscpd-codigo-duplicado": 33,
   "PMD/pmd-AvoidThrowingRawExceptionTypes": 1,
