@@ -1,18 +1,18 @@
 {
   "_comentario": "Estado do laço entre execuções (a sessão não lembra da anterior). O agente LÊ este arquivo no início e o ATUALIZA no mesmo commit de cada volta; o LOG continua sendo a narrativa. conjuntosSha256 é conferido por scripts/verificar-separacao.py (rode com --atualizar-hash depois de editar conjuntos.json).",
-  "ultimaVolta": 59,
-  "ultimoRepositorioTreino": "wyxu95/JSecCode",
-  "ultimaStack": "MIXED",
-  "branchAtual": "ciclo/estabilizacao-17",
+  "ultimaVolta": 60,
+  "ultimoRepositorioTreino": "snyk-labs/java-goof",
+  "ultimaStack": "JAVA",
+  "branchAtual": "ciclo/estabilizacao-19",
   "proximaBranch": null,
-  "voltasNaBranch": 5,
+  "voltasNaBranch": 1,
   "voltasSemGanhoSeguidas": 0,
   "limiteVoltasPorBranch": 6,
   "ultimoPrMesclado": "#338",
   "gabaritosValidacao": [
     "bnematzadeh/vulnerable-rest-api"
   ],
-  "conjuntosSha256": "4831791698e97262e443a19e7ff48f1f6716e78eca5ef54b074513c478b200e0",
+  "conjuntosSha256": "fd6e25015032fcec09844a3374de86dedf25e6372b10d3c01bec6a0a2dbbd629",
   "pendencias": [
     "Volta dedicada a avaliar o Joern para JS/TS (decisão pendente desde a 12.65.0)",
     "Aplicar no GitHub a proteção de .github/agente/protecao-main.json (exige o João)",
@@ -54,25 +54,12 @@
     "Volta 53 (SpringVulnBoot-backend): fastjson JSON.parse (versao 1.2.24 so por CVE), XInclude (XInclude-aware ligado), CRLF em setHeader (CWE-113) sem regra; helpers compartilhados entre variante vulneravel e segura (XStream/XMLDecoder) geram achado nos dois; amostra de 20 da volta 55",
     "Volta 57 (DefendShield-VulnBank): mass assignment por lista de campos com role (CWE-915, profile.js:49 e morevulns.js:14), JWT alg confusion com algorithms RS256+HS256 (jwtlab.js:48), CORS com origem refletida via variavel, DOM XSS em script inline de template string (clientside.js:28), argument injection em spawnSync('tar') e Zip Slip com AdmZip sem regra; vuln-node.js nao reauditado (falha de Maven no CI); amostra de 20 na volta 58",
     "Volta 58 (bodgeit): AdvancedSearch.java:186 (SQL por replaceAll de parametros) e admin.jsp:12 (acesso admin sem checagem) sem regra; FPs da amostra: variavel de valor numerico/constante em out/atributo (product.jsp:67-68, password.jsp:48); amostra de 20 da volta 61",
-    "Volta 59 (JSecCode): regras JS/TS (taint, postMessage) provavelmente nao rodam no <script> de arquivos .vue (Opengrep nao le SFC; PostRedirectSender.vue:13 perdido, v-html so pego por regex) - extrair o <script> antes do motor e mudanca em Java, fica para volta dedicada com aprovacao; lodash.merge/template com corpo da requisicao (CWE-1321/CWE-94, so CVE do lodash), senha curta em objeto de configuracao (`password: 'root'`, abaixo do limite de 8 caracteres da regra) e `config.keys` por concatenacao sem regra; IDOR, CSRF por GET e csrf.ignore sao logica/configuracao; ctx.redirect do Egg fica sem marca (seguro no Egg, inseguro no Koa); Benchmark OWASP nao rodado (nenhuma regra Java mudou); amostra de 20 na volta 61; PR da branch na volta 60 (6 voltas)"
+    "Volta 59 (JSecCode): regras JS/TS (taint, postMessage) provavelmente nao rodam no <script> de arquivos .vue (Opengrep nao le SFC; PostRedirectSender.vue:13 perdido, v-html so pego por regex) - extrair o <script> antes do motor e mudanca em Java, fica para volta dedicada com aprovacao; lodash.merge/template com corpo da requisicao (CWE-1321/CWE-94, so CVE do lodash), senha curta em objeto de configuracao (`password: 'root'`, abaixo do limite de 8 caracteres da regra) e `config.keys` por concatenacao sem regra; IDOR, CSRF por GET e csrf.ignore sao logica/configuracao; ctx.redirect do Egg fica sem marca (seguro no Egg, inseguro no Koa); Benchmark OWASP nao rodado (nenhuma regra Java mudou); amostra de 20 na volta 61; PR da branch na volta 60 (6 voltas)",
+    "Volta 60 (java-goof): Zip Slip por biblioteca (ZipUtil.unpack do zt-zip, so CVE no pom), IDOR, upload por content-type, senha em consulta JPA nomeada, toString com senha, Pattern.compile com atributo de tag, saida sem escape em SimpleTagSupport, struts.devMode=true e readonly=false no web.xml do Tomcat sem regra; fontes de sentinel-log-injection nao conhecem campo de Action do Struts; auditoria 'depois' e regressao pelo CI pendentes (branch so local)"
   ],
   "filaRepositorios": {
     "_comentario": "Candidatos já conferidos (existem, públicos, branch conhecida, fora de conjuntos.json/descobertos.txt) para as próximas voltas. Metadados via git ls-remote e gh search em 2026-11-30; código NÃO lido. Ao abrir um deles, mova para conjuntos.json (treino) e descobertos.txt e remova daqui. Não depende de gh api no repositório alvo (dá 403): a auditoria roda no runner do GitHub, que clona repositório público. Conferir tamanho e falhas antes de contar a volta.",
     "candidatos": [
-      {
-        "repo": "DataDog/vulnerable-java-application",
-        "branch": "main",
-        "stack": "JAVA",
-        "estrelas": 24,
-        "nota": "Spring/Java vulnerável; era a decisão pendente do LOG de 2026-11-29"
-      },
-      {
-        "repo": "snyk-labs/java-goof",
-        "branch": "main",
-        "stack": "JAVA",
-        "estrelas": 105,
-        "nota": "app Java de treino da Snyk (não confundir com nodejs-goof, que é validação)"
-      },
       {
         "repo": "jbaines-r7/spring4shell_vulnapp",
         "branch": "main",

@@ -53,6 +53,33 @@ rules:
       cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
       owasp: A03:2021 - Injection
 
+  - id: sentinel-jsp-xss-el-parametro
+    # EL (`${...}`) em JSP não escapa HTML: `${param.q}` solto na página é XSS refletido. Valor dentro de tag JSTL/Struts/Spring
+    # (c:out, c:if, c:set, fmt:..., s:..., form:...) não é saída crua e fica de fora; tag própria do projeto continua marcada,
+    # porque o escape depende do código dela.
+    patterns:
+      - pattern-regex: '\$\{\s*(?:param|paramValues|header|headerValues|cookie)\s*(?:\.\s*[A-Za-z_][\w-]*|\[[^\]}]*\])[^}]*\}'
+      - pattern-not-regex: '<(?:c|fmt|fn|sql|x|s|sx|sj|spring|form|sec|tiles|jsp):[\w-]+\b[^>]*>'
+      - pattern-not-regex: 'fn:escapeXml\(\s*(?:param|paramValues|header|headerValues|cookie)[^)]*\)'
+      # comentário JSP (pode ter mais de 10 linhas, o limite do `...` no modo generic) e página com EL desligado
+      - pattern-not-regex: '<%--(?:(?!--%>)[\s\S])*--%>'
+      - pattern-not-regex: 'isELIgnored\s*=\s*"true"[\s\S]*'
+    paths:
+      include:
+        - "*.jsp"
+        - "*.jspf"
+        - "*.tag"
+    message: >
+      Possível XSS refletido (OWASP A03, CWE-79): parâmetro, cabeçalho ou cookie da requisição impresso com EL (`${param.x}`), que não
+      escapa HTML. Use `<c:out value="${param.x}"/>` ou `${fn:escapeXml(param.x)}`. Limite: valor passado a uma tag própria do
+      projeto também é marcado, porque o escape depende da tag.
+    severity: WARNING
+    languages: [generic]
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+      owasp: A03:2021 - Injection
+
   - id: sentinel-jsp-excecao-na-resposta
     pattern-regex: 'out\.(?:println|print|write)\((?:[^;"]|"(?:[^"\\]|\\.)*")*?\+\s*(?:e|ex|exc|exception|se|t)\s*(?:\+|\)|\.getMessage\(\))'
     paths:

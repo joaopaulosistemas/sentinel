@@ -5,6 +5,8 @@ rules:
       - pattern: <%= ... %>
       # texto de pacote de mensagens (escrito pela equipe) e saída já passada por um codificador conhecido
       - pattern-not-regex: '<%=[^%]*([Bb]undle\w*\.getString\(|Encode\.for\w+\(|encodeFor\w+\(|escapeHtml\w*\(|escapeXml\w*\(|escapeJavaScript\()[^%]*%>'
+      # response.encodeURL(contexto + "texto fixo"): só o caminho da aplicação e um literal, sem dado da requisição
+      - pattern-not-regex: '<%=\s*response\.encode(?:Redirect)?URL\(\s*(?:request\.getContextPath\(\)|path|contextPath|ctxPath|ctx|basePath)\s*(?:\+\s*"[^"%]*"\s*)*\)\s*%>'
       # caminho da aplicação (idioma `String path = request.getContextPath();` do cabeçalho comum) e ajudante `esc(...)`
       - pattern-not-regex: '<%=\s*(request\.getContextPath\(\)|path|contextPath|ctxPath|ctx|basePath|esc\([^()%]*(\([^()%]*\))?[^()%]*\))\s*%>'
       # saída numérica pelo nome do acessador (`x.getId()`, `getCommentCount()`, `getSize()`, `.size()`, `.length()`) e ternário que só devolve literais

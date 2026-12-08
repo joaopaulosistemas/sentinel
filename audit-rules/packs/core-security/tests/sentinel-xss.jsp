@@ -40,7 +40,15 @@
     <input value="<%=GoatHillsFinancial.VIEWPROFILE_ACTION%>">
       <!-- ok: sentinel-xss-jsp-unescaped-output -->
     <tr class="<%=trClass%>">
+        <!-- ok: sentinel-xss-jsp-unescaped-output -->
+    <a href="<%= response.encodeURL(request.getContextPath() + "/login") %>">Entrar</a>
     <!-- ok: sentinel-xss-jsp-unescaped-output -->
+    <a href=<%= response.encodeURL(request.getContextPath() + "/todo/update?todoId=${currentTodo.id}") %>>Editar</a>
+    <!-- ruleid: sentinel-xss-jsp-unescaped-output -->
+    <a href="<%= response.encodeURL(request.getParameter("next")) %>">Voltar</a>
+    <!-- ruleid: sentinel-xss-jsp-unescaped-output -->
+    <a href="<%= response.encodeURL(request.getContextPath() + "/busca?q=" + q) %>">Busca</a>
+<!-- ok: sentinel-xss-jsp-unescaped-output -->
     <input type="hidden" name="state" value="<%=base64%>"/>
     <!-- ruleid: sentinel-xss-jsp-unescaped-output -->
     <tr class="<%=classe + request.getParameter("c")%>">
