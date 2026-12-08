@@ -156,4 +156,17 @@ class SemgrepAnalyzerTest {
         assertTrue(SemgrepAnalyzer.VENDORED_EXCLUDES.containsAll(
                 List.of("node_modules", "vendor", "libs", "*.min.js", "coverage", "lcov-report", "htmlcov")));
     }
+
+    @Test
+    void linhasEMensagemLongasSaoCortadasNaColuna() {
+        String longo = "y".repeat(5000);
+        String json = "{\"results\":[{\"check_id\":\"r\",\"path\":\"a.js\",\"start\":{\"line\":1},"
+                + "\"extra\":{\"message\":\"" + longo + "\",\"severity\":\"WARNING\",\"lines\":\"" + longo + "\",\"metadata\":{}}}]}";
+        Finding f = analyzer.parseSemgrepOutput(json, Path.of("/work/proj"), new AuditRun()).get(0);
+
+        assertTrue(f.getCodeSnippet().length() <= 2000, "snippet: " + f.getCodeSnippet().length());
+        assertTrue(f.getCodeSnippet().endsWith("..."));
+        assertTrue(f.getDescription().length() <= 2000, "descricao: " + f.getDescription().length());
+        assertTrue(f.getDescription().endsWith("..."));
+    }
 }

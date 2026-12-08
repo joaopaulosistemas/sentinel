@@ -20,9 +20,19 @@ final class SemgrepMapper {
     private static final String TOOL = SastEngine.TOOL_NAME;
     private static final String ELLIPSIS = "...";
     private static final int TITLE_MAX_CHARS = 500;
+    /** Tamanho das colunas {@code description} e {@code code_snippet} de Finding. */
+    static final int TEXT_MAX_CHARS = 2000;
     private static final Pattern CWE_PATTERN = Pattern.compile("CWE-\\d+", Pattern.CASE_INSENSITIVE);
 
     private SemgrepMapper() {
+    }
+
+    /** Corta o texto em {@value #TEXT_MAX_CHARS} caracteres (com reticências), para não estourar a coluna no persist do lote. */
+    static String limitar(String texto) {
+        if (texto == null || texto.length() <= TEXT_MAX_CHARS) {
+            return texto;
+        }
+        return texto.substring(0, TEXT_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS;
     }
 
     static Finding toFinding(JsonNode result, Path projectPath, AuditRun auditRun) {
@@ -38,12 +48,12 @@ final class SemgrepMapper {
         JsonNode extra = result.path("extra");
         String message = extra.path("message").asString(checkId);
         finding.setTitle(message.length() > TITLE_MAX_CHARS ? message.substring(0, TITLE_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : message);
-        finding.setDescription(message);
+        finding.setDescription(limitar(message));
 
         // Sem login, o Semgrep devolve "requires login" no lugar do trecho de código.
         String codeSnippet = extra.path("lines").asString("");
         if (!codeSnippet.isBlank() && !"requires login".equalsIgnoreCase(codeSnippet.strip())) {
-            finding.setCodeSnippet(codeSnippet);
+            finding.setCodeSnippet(limitar(codeSnippet));
         }
 
         JsonNode metadata = extra.path("metadata");
