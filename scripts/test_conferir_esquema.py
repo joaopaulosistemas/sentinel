@@ -64,3 +64,39 @@ class ColunaNovaTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ObjetoNovoTest(unittest.TestCase):
+    def test_tabela_sequencia_e_restricao_novas_entram_no_esquema(self):
+        v1 = set()
+        for c in ("CREATE SEQUENCE public.human_verdict_seq START WITH 1 INCREMENT BY 1",
+                  "CREATE TABLE public.human_verdict ( id bigint NOT NULL )",
+                  "ALTER TABLE ONLY public.human_verdict ADD CONSTRAINT human_verdict_pkey PRIMARY KEY (id)"):
+            v1 = esquema._aplica_objeto_novo(v1, c)
+        self.assertEqual(3, len(v1))
+
+    def test_if_not_exists_dos_bancos_antigos_nao_entra(self):
+        self.assertEqual(set(), esquema._aplica_objeto_novo(set(), "CREATE SEQUENCE IF NOT EXISTS public.finding_seq START WITH 1"))
+        self.assertEqual(set(), esquema._aplica_objeto_novo(set(), "CREATE TABLE IF NOT EXISTS public.x ( id bigint )"))
+
+    def test_alter_table_only_sem_add_constraint_e_outros_comandos_nao_entram(self):
+        for c in ("ALTER TABLE ONLY public.t ALTER COLUMN id SET DEFAULT 1", "DROP INDEX idx_x", "ALTER TABLE public.t ADD COLUMN c text"):
+            self.assertEqual(set(), esquema._aplica_objeto_novo(set(), c))
+
+    def test_migracao_com_bloco_do_e_de_banco_antigo(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            com, sem = os.path.join(d, "a.sql"), os.path.join(d, "b.sql")
+            open(com, "w", encoding="utf-8").write("DO $$ BEGIN\n  CREATE TABLE public.x (id bigint);\nEND $$;\n")
+            open(sem, "w", encoding="utf-8").write("CREATE TABLE public.x (id bigint);\n")
+            self.assertTrue(esquema._migracao_de_banco_antigo(com))
+            self.assertFalse(esquema._migracao_de_banco_antigo(sem))
+
+    def test_v9_cria_a_tabela_de_vereditos(self):
+        pasta = os.path.join(RAIZ, "audit-api", "src", "main", "resources", "db", "migration")
+        v9 = next(f for f in os.listdir(pasta) if f.startswith("V9__"))
+        v1 = set()
+        for c in esquema.comandos_em_ordem(os.path.join(pasta, v9)):
+            v1 = esquema._aplica_objeto_novo(v1, c)
+        self.assertEqual(4, len(v1))
+        self.assertTrue(any(c.startswith("CREATE TABLE public.human_verdict ") for c in v1))

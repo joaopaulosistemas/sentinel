@@ -291,6 +291,22 @@ export interface IRuleQuality {
   needsReview: boolean;
 }
 
+export type HumanVerdictKind = 'TRUE_POSITIVE' | 'FALSE_POSITIVE' | 'UNSURE';
+
+export interface IHumanVerdictRequest {
+  ruleId: string;
+  filePath: string;
+  lineNumber: number;
+  reviewer: string;
+  verdict: HumanVerdictKind;
+  note?: string;
+}
+
+export interface IHumanVerdict extends IHumanVerdictRequest {
+  id: number;
+  decidedAt: string;
+}
+
 // Auditoria completa (insights)
 
 export type AreaState = 'CRITICO' | 'ATENCAO' | 'SEM_ACHADOS' | 'NAO_VERIFICADO';

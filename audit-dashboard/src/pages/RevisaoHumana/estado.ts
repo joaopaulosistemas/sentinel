@@ -14,9 +14,11 @@ export interface IDecisaoPedido {
 export interface IGuardado {
   decisoes: Decisoes;
   pedidos: Record<string, IDecisaoPedido>;
+  /** Nome de quem confere; sem ele a marcação fica só no navegador */
+  revisor: string;
 }
 
-const VAZIO: IGuardado = { decisoes: {}, pedidos: {} };
+const VAZIO: IGuardado = { decisoes: {}, pedidos: {}, revisor: '' };
 const TIPOS: TipoDecisao[] = ['aprovado', 'rejeitado', 'registrado'];
 
 export function ler(): IGuardado {
@@ -39,7 +41,8 @@ export function ler(): IGuardado {
         if (d && TIPOS.includes(d.tipo as TipoDecisao) && typeof d.nota === 'string' && typeof d.em === 'string') pedidos[k] = { tipo: d.tipo as TipoDecisao, nota: d.nota, em: d.em };
       }
     }
-    return { decisoes, pedidos };
+    const revisor = typeof (o as { revisor?: unknown }).revisor === 'string' ? (o as { revisor: string }).revisor : '';
+    return { decisoes, pedidos, revisor };
   } catch {
     return VAZIO;
   }
