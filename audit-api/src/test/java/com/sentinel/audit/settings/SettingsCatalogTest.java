@@ -132,4 +132,19 @@ class SettingsCatalogTest {
             assertEquals(esperado, linha.substring(linha.indexOf('=') + 1), d.key());
         }
     }
+
+    @Test
+    void textoMaiorQueAColunaDoBancoERecusadoEmTodoCampoDeTexto() {
+        String longo = "a".repeat(2100);
+        assertNotNull(SettingsCatalog.validate(def("OSV_URL"), "https://x/" + longo));
+        assertNotNull(SettingsCatalog.validate(def("TRIVY_SCANNERS"), "vuln," + longo));
+        assertNotNull(SettingsCatalog.validate(def("PACKS_DISABLED"), "ok-" + longo));
+        assertNotNull(SettingsCatalog.validate(def("PACKS_TRUSTED_TOOL_PACKS"), "market-tools," + longo));
+    }
+
+    @Test
+    void urlNoLimiteDaColunaContinuaAceita() {
+        String url = "https://x/" + "a".repeat(SettingsCatalog.VALOR_MAX - "https://x/".length());
+        assertNull(SettingsCatalog.validate(def("OSV_URL"), url));
+    }
 }
