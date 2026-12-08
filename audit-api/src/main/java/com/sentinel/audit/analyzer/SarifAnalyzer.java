@@ -399,7 +399,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
         f.setDescription(withFlow(base, result, projectPath));
         String snippet = phys.path("region").path("snippet").path("text").asString("");
         if (!snippet.isBlank()) {
-            f.setCodeSnippet(snippet);
+            f.setCodeSnippet(SemgrepMapper.limitar(snippet));
         }
         f.setCveId(cweOf(result, rule));
         return f;

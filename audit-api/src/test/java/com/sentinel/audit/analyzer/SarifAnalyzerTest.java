@@ -695,4 +695,17 @@ class SarifAnalyzerTest {
         assertTrue(d.startsWith("m"), d);
         assertFalse(d.contains("null"), d);
     }
+
+    @Test
+    void snippetEDescricaoLongosSaoCortadosNaColuna() throws Exception {
+        String longo = "x".repeat(5000);
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[]}},\"results\":[{\"ruleId\":\"R1\","
+                + "\"message\":{\"text\":\"a\"},\"locations\":[{\"physicalLocation\":{\"artifactLocation\":{\"uri\":\"A.java\"},"
+                + "\"region\":{\"startLine\":3,\"snippet\":{\"text\":\"" + longo + "\"}}}}]}]}]}";
+        List<Finding> fs = new SarifAnalyzer().parse(sarif, spec("t", "*", null, Map.of()), PROJ, run());
+
+        String snippet = fs.get(0).getCodeSnippet();
+        assertTrue(snippet.length() <= 2000, "tamanho: " + snippet.length());
+        assertTrue(snippet.endsWith("..."));
+    }
 }
