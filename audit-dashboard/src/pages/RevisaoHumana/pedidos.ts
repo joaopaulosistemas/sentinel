@@ -1,8 +1,9 @@
+import type { IRuleQuality } from '../../types';
 import type { IIntervencao } from './revisao';
 
 /*
  * PROTÓTIPO · Pedidos de intervenção: a entidade única da Mesa. Cada fonte (enxame, ciclo, auditorias, operação)
- * vira pedidos com o mesmo formato; a fila só lê e ordena. Na fase 1 nada é gravado nas fontes: a Mesa mostra o comando pronto.
+ * vira pedidos com o mesmo formato; a fila só lê e ordena. A Mesa não grava nas fontes: mostra o comando pronto e baixa o arquivo de decisões.
  */
 export type Origem = 'enxame' | 'ciclo' | 'auditoria' | 'operacao';
 
@@ -22,7 +23,7 @@ export interface IPedido {
   alertas: string[];
   /** Comandos que o enxame entende; o rejeitar recebe o motivo */
   comandos?: { aprovar: string; rejeitar: (motivo: string) => string };
-  /** Dado ilustrativo: a fonte real (banco) só entra na fase 2 */
+  /** Dado ilustrativo, marcado como tal na tela e fora do arquivo de decisões */
   exemplo?: boolean;
   /** Pedido que se resolve na aba de amostragem, não por decisão avulsa */
   abaDeTrabalho?: 'amostra';
@@ -83,21 +84,22 @@ export function pedidosDoEnxame(d: IDadosEnxame | null): IPedido[] {
   return [...propostas, ...melhorias];
 }
 
-/** Pedidos de auditorias. DADO DE EXEMPLO: a taxa por regra mora no banco e entra na fase 2. */
-export function pedidosDeAuditorias(): IPedido[] {
-  return ['sentinel-ts-console-log', 'sentinel-ts-any-explicito'].map((regra) => ({
-    id: `fp-${regra}`,
-    origem: 'auditoria',
-    tipo: 'Conferir amostra de falso positivo',
-    titulo: `Conferir a amostra da regra ${regra}`,
-    detalhe: 'A regra passou do limite de 40% de falso positivo marcado pelo time (a partir de 5 casos) e ficou como "Revisar" no Ranking. A amostra é sorteada com semente.',
-    bloqueante: false,
-    impacto: 'PLACAR eixos 2 e 10',
-    idadeH: null,
-    alertas: ['Exemplo ilustrativo: números reais virão do banco na fase 2'],
-    exemplo: true,
-    abaDeTrabalho: 'amostra',
-  }));
+/** Pedidos de auditorias: uma conferência por regra que o Ranking marca como "Revisar" (taxa de falso positivo do time acima do limite). */
+export function pedidosDeAuditorias(regras: IRuleQuality[] | undefined): IPedido[] {
+  return (regras ?? [])
+    .filter((r) => r.needsReview)
+    .map((r) => ({
+      id: `fp-${r.ruleId}`,
+      origem: 'auditoria' as const,
+      tipo: 'Conferir amostra de falso positivo',
+      titulo: `Conferir a amostra da regra ${r.ruleId}`,
+      detalhe: `O time marcou ${r.falsePositive} de ${r.total} achados desta regra como falso positivo (${Math.round(r.falsePositiveRate * 100)}%), acima do limite que a põe em "Revisar" no Ranking. Confira uma amostra para saber se a regra erra ou se o time marcou demais.`,
+      bloqueante: false,
+      impacto: 'PLACAR eixos 2 e 10',
+      idadeH: null,
+      alertas: [],
+      abaDeTrabalho: 'amostra' as const,
+    }));
 }
 
 const ORIGEM_DA_CATEGORIA = { amostragem: 'auditoria', autorizacao: 'ciclo', decisao: 'ciclo', operacao: 'operacao' } as const;
@@ -123,8 +125,8 @@ export function ordenar(pedidos: IPedido[]): IPedido[] {
   return [...pedidos].sort((a, b) => Number(b.bloqueante) - Number(a.bloqueante) || (b.idadeH ?? -1) - (a.idadeH ?? -1) || a.id.localeCompare(b.id));
 }
 
-export function construirPedidos(enxame: IDadosEnxame | null, catalogo: IIntervencao[]): IPedido[] {
-  return ordenar([...pedidosDoEnxame(enxame), ...pedidosDeAuditorias(), ...pedidosDoCatalogo(catalogo)]);
+export function construirPedidos(enxame: IDadosEnxame | null, catalogo: IIntervencao[], regras?: IRuleQuality[]): IPedido[] {
+  return ordenar([...pedidosDoEnxame(enxame), ...pedidosDeAuditorias(regras), ...pedidosDoCatalogo(catalogo)]);
 }
 
 export function textoIdade(h: number | null): string {

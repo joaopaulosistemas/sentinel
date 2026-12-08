@@ -1,14 +1,28 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'vitest-axe';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RevisaoHumanaPage } from './RevisaoHumanaPage';
 
-const abrir = (aba = '') => render(<MemoryRouter initialEntries={[`/revisao-humana${aba}`]}><RevisaoHumanaPage /></MemoryRouter>);
+const REGRAS = [
+  { ruleId: 'sentinel-ts-var', tool: 'opengrep', total: 12, falsePositive: 6, acceptedRisk: 0, falsePositiveRate: 0.5, needsReview: true },
+  { ruleId: 'sentinel-ok', tool: 'opengrep', total: 30, falsePositive: 1, acceptedRisk: 0, falsePositiveRate: 0.03, needsReview: false },
+];
+
+const abrir = (aba = '', regras: unknown[] = []) => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(regras), { status: 200 })));
+  return render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[`/revisao-humana${aba}`]}><RevisaoHumanaPage /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
 const cartao = (texto: RegExp) => screen.getByText(texto).closest('li') as HTMLElement;
 
 describe('RevisaoHumanaPage', () => {
   beforeEach(() => window.localStorage.clear());
+  afterEach(() => vi.unstubAllGlobals());
 
   it('abre na fila de decisão, com o bloqueante primeiro e as origens como filtro', () => {
     abrir();
@@ -67,6 +81,14 @@ describe('RevisaoHumanaPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
     expect(within(linha()).queryByText('oculto')).toBeNull();
     expect(within(screen.getAllByRole('row')[2]).getByText('oculto')).toBeInTheDocument();
+  });
+
+  it('uma regra em Revisar vira pedido real da origem Auditorias', async () => {
+    abrir('', REGRAS);
+    expect(await screen.findByText('Conferir a amostra da regra sentinel-ts-var')).toBeInTheDocument();
+    expect(screen.queryByText('Conferir a amostra da regra sentinel-ok')).toBeNull();
+    expect(screen.queryByText('Exemplo')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Auditorias \(2\)/ })).toBeInTheDocument();
   });
 
   it('rejeitar exige o motivo e o coloca no comando', () => {
