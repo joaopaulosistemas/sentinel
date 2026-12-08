@@ -24,6 +24,14 @@ export function useRuleQuality() {
   });
 }
 
+/** Taxa de falso positivo conferida por pessoas, por regra (a que a tela Revisão humana alimenta). */
+export function useHumanVerdictSummary() {
+  return useQuery({
+    queryKey: ['humanVerdictSummary'],
+    queryFn: () => api.getHumanVerdictSummary(),
+  });
+}
+
 /** Sem resposta do servidor, a origem "pasta local" fica desligada. */
 async function fetchLocalSourceEnabled(): Promise<boolean> {
   try {

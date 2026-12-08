@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ISystemSummaryResponse } from '../../types';
-import { RankingPage } from './RankingPage';
+import { RankingPage, textoConferido } from './RankingPage';
 
 const system = (over: Partial<ISystemSummaryResponse>): ISystemSummaryResponse => ({
   id: 1, name: 'x', stack: 'JAVA', team: 'T', lastAuditScore: 70, lastAuditDate: null, openCritical: 0, openHigh: 0, ...over,
@@ -13,7 +13,7 @@ function renderPage(systems: ISystemSummaryResponse[]) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
-      new Response(JSON.stringify(String(url).includes('/rules/quality') ? [] : systems), { status: 200 })),
+      new Response(JSON.stringify(String(url).includes('/rules/quality') || String(url).includes('/reviews/verdicts') ? [] : systems), { status: 200 })),
   );
   return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -61,5 +61,15 @@ describe('ranking de sistemas: barra da nota', () => {
       const preenchimento = trilha.firstElementChild as HTMLElement;
       expect(['82%', '30%']).toContain(preenchimento.style.width);
     }
+  });
+});
+
+describe('textoConferido: o falso positivo que uma pessoa conferiu', () => {
+  it('mostra quantos dos decididos não procedem e a porcentagem', () => {
+    expect(textoConferido({ falsePositive: 2, truePositive: 3 })).toBe('2 de 5 (40%)');
+  });
+  it('mostra traço quando ninguém conferiu ou só houve dúvida', () => {
+    expect(textoConferido(undefined)).toBe('—');
+    expect(textoConferido({ falsePositive: 0, truePositive: 0 })).toBe('—');
   });
 });

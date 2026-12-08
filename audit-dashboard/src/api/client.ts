@@ -20,6 +20,7 @@ import type {
   IHumanVerdict,
   IHumanVerdictRequest,
   IRuleQuality,
+  IRuleVerdictSummary,
   IClaudeReview,
   IEngineConfig,
   IPendingAction,
@@ -148,6 +149,8 @@ export const api = {
     }),
 
   getRuleQuality: () => apiFetch<IRuleQuality[]>('/api/v1/rules/quality'),
+
+  getHumanVerdictSummary: () => apiFetch<IRuleVerdictSummary[]>('/api/v1/reviews/verdicts/summary'),
 
   putHumanVerdict: (body: IHumanVerdictRequest) =>
     apiFetch<IHumanVerdict>('/api/v1/reviews/verdicts', {

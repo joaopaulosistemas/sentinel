@@ -51,6 +51,13 @@ describe('ordenar e construirPedidos', () => {
     expect(ps[0].exemplo).toBeUndefined();
     expect(ps[0].abaDeTrabalho).toBe('amostra');
   });
+  it('quando já há vereditos humanos da regra, o detalhe traz o que foi conferido', () => {
+    const regra: IRuleQuality = { ruleId: 'r1', tool: null, total: 10, falsePositive: 5, acceptedRisk: 0, falsePositiveRate: 0.5, needsReview: true };
+    const v = { ruleId: 'r1', total: 5, truePositive: 3, falsePositive: 1, unsure: 1, falsePositiveRate: 0.25 };
+    expect(pedidosDeAuditorias([regra], [v])[0].detalhe).toContain('Já conferido por pessoas: 1 de 4 não procedem (25%).');
+    expect(pedidosDeAuditorias([regra], [{ ...v, truePositive: 0, falsePositive: 0, unsure: 5 }])[0].detalhe).not.toContain('Já conferido');
+    expect(pedidosDeAuditorias([regra])[0].detalhe).not.toContain('Já conferido');
+  });
   it('sem dado da API não há pedido de auditoria inventado', () => {
     expect(pedidosDeAuditorias(undefined)).toEqual([]);
     expect(construirPedidos(enxame, INTERVENCOES).filter((p) => p.id.startsWith('fp-'))).toEqual([]);

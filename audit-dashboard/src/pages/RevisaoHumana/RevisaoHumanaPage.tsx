@@ -8,8 +8,9 @@ import { ler, gravar } from './estado';
 import { Decididos, Fila } from './Fila';
 import { INTERVENCOES } from './intervencoes';
 import { api } from '../../api/client';
-import { useRuleQuality } from '../../hooks/useSystems';
+import { useHumanVerdictSummary, useRuleQuality } from '../../hooks/useSystems';
 import { construirPedidos, textoIdade } from './pedidos';
+import { sortear } from './sorteio';
 import { corpoDoVeredito } from './veredito';
 import type { IDadosEnxame } from './pedidos';
 import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
@@ -70,15 +71,19 @@ function Abas({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) => void }) 
   );
 }
 
+const TAMANHO_SORTEIO = 20;
+
 type Filtro = 'todos' | 'pendentes' | 'divergentes';
 
 function Amostra({ linhas, onMarcar, revisor, onRevisor, envio }: { linhas: ILinha[]; onMarcar: (id: number, v: Veredito | '') => void; revisor: string; onRevisor: (nome: string) => void; envio: string }) {
   const [filtro, setFiltro] = useState<Filtro>('pendentes');
   const [repo, setRepo] = useState('');
   const [cegas, setCegas] = useState(true);
+  const [semente, setSemente] = useState('1');
+  const [sorteados, setSorteados] = useState<number[] | null>(null);
   const repos = useMemo(() => [...new Set(BASE.map((l) => l.repo))].sort(), []);
   const visiveis = linhas.filter(
-    (l) => (repo === '' || l.repo === repo) && (filtro === 'todos' || (filtro === 'pendentes' ? l.humano === '' : l.humano !== '' && l.humano !== l.agente)),
+    (l) => (sorteados === null || sorteados.includes(l.id)) && (repo === '' || l.repo === repo) && (filtro === 'todos' || (filtro === 'pendentes' ? l.humano === '' : l.humano !== '' && l.humano !== l.agente)),
   );
   return (
     <div style={{ display: 'grid', gap: 12 }}>
@@ -99,6 +104,20 @@ function Amostra({ linhas, onMarcar, revisor, onRevisor, envio }: { linhas: ILin
             ))}
           </select>
         </label>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+          <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--s-text-3)' }}>
+            Semente do sorteio
+            <input type="number" value={semente} onChange={(e) => setSemente(e.target.value)} style={{ height: 32, padding: '0 8px', width: 110 }} />
+          </label>
+          <button
+            type="button"
+            className="sentinel-btn"
+            onClick={() => setSorteados(sortear(linhas.filter((l) => l.humano === ''), TAMANHO_SORTEIO, Number(semente) || 0).map((l) => l.id))}
+          >
+            Sortear {TAMANHO_SORTEIO} pendentes
+          </button>
+          {sorteados !== null && <button type="button" className="sentinel-btn" onClick={() => setSorteados(null)}>Limpar sorteio</button>}
+        </div>
         <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--s-text-3)' }}>
           Seu nome (para gravar no servidor)
           <input value={revisor} onChange={(e) => onRevisor(e.target.value)} maxLength={255} style={{ height: 32, padding: '0 8px', maxWidth: 220 }} />
@@ -107,7 +126,7 @@ function Amostra({ linhas, onMarcar, revisor, onRevisor, envio }: { linhas: ILin
           <input type="checkbox" checked={cegas} onChange={(e) => setCegas(e.target.checked)} />
           Veredito do agente às cegas
         </label>
-        <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{visiveis.length} de {linhas.length} achados</span>
+        <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{visiveis.length} de {linhas.length} achados{sorteados !== null ? ` · sorteio com semente ${Number(semente) || 0}` : ''}</span>
       </div>
       <div aria-live="polite" style={{ fontSize: 13, color: 'var(--s-text-3)', minHeight: 18 }}>
         {envio !== '' ? envio : revisor.trim() === '' ? 'Sem o seu nome a marcação fica só neste navegador. Desmarcar não apaga o veredito já gravado no servidor.' : ''}
@@ -190,7 +209,8 @@ export function RevisaoHumanaPage() {
   const [params, setParams] = useSearchParams();
   const aba = abaDaUrl(params.get('aba'));
   const { data: regras } = useRuleQuality();
-  const pedidos = useMemo(() => construirPedidos(ENXAME, INTERVENCOES, regras), [regras]);
+  const { data: vereditos } = useHumanVerdictSummary();
+  const pedidos = useMemo(() => construirPedidos(ENXAME, INTERVENCOES, regras, Array.isArray(vereditos) ? vereditos : undefined), [regras, vereditos]);
   const [guardado, setGuardado] = useState(ler);
   useEffect(() => gravar(guardado), [guardado]);
 

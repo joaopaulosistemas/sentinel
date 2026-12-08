@@ -1,4 +1,4 @@
-import type { IRuleQuality } from '../../types';
+import type { IRuleQuality, IRuleVerdictSummary } from '../../types';
 import type { IIntervencao } from './revisao';
 
 /*
@@ -84,8 +84,14 @@ export function pedidosDoEnxame(d: IDadosEnxame | null): IPedido[] {
   return [...propostas, ...melhorias];
 }
 
+function detalheConferido(v: IRuleVerdictSummary | undefined): string {
+  const decididos = v ? v.truePositive + v.falsePositive : 0;
+  return v && decididos > 0 ? ` Já conferido por pessoas: ${v.falsePositive} de ${decididos} não procedem (${Math.round(v.falsePositiveRate * 100)}%).` : '';
+}
+
 /** Pedidos de auditorias: uma conferência por regra que o Ranking marca como "Revisar" (taxa de falso positivo do time acima do limite). */
-export function pedidosDeAuditorias(regras: IRuleQuality[] | undefined): IPedido[] {
+export function pedidosDeAuditorias(regras: IRuleQuality[] | undefined, vereditos: IRuleVerdictSummary[] = []): IPedido[] {
+  const conferidos = new Map(vereditos.map((v) => [v.ruleId, v] as const));
   return (regras ?? [])
     .filter((r) => r.needsReview)
     .map((r) => ({
@@ -93,7 +99,7 @@ export function pedidosDeAuditorias(regras: IRuleQuality[] | undefined): IPedido
       origem: 'auditoria' as const,
       tipo: 'Conferir amostra de falso positivo',
       titulo: `Conferir a amostra da regra ${r.ruleId}`,
-      detalhe: `O time marcou ${r.falsePositive} de ${r.total} achados desta regra como falso positivo (${Math.round(r.falsePositiveRate * 100)}%), acima do limite que a põe em "Revisar" no Ranking. Confira uma amostra para saber se a regra erra ou se o time marcou demais.`,
+      detalhe: `O time marcou ${r.falsePositive} de ${r.total} achados desta regra como falso positivo (${Math.round(r.falsePositiveRate * 100)}%), acima do limite que a põe em "Revisar" no Ranking. Confira uma amostra para saber se a regra erra ou se o time marcou demais.${detalheConferido(conferidos.get(r.ruleId))}`,
       bloqueante: false,
       impacto: 'PLACAR eixos 2 e 10',
       idadeH: null,
@@ -125,8 +131,8 @@ export function ordenar(pedidos: IPedido[]): IPedido[] {
   return [...pedidos].sort((a, b) => Number(b.bloqueante) - Number(a.bloqueante) || (b.idadeH ?? -1) - (a.idadeH ?? -1) || a.id.localeCompare(b.id));
 }
 
-export function construirPedidos(enxame: IDadosEnxame | null, catalogo: IIntervencao[], regras?: IRuleQuality[]): IPedido[] {
-  return ordenar([...pedidosDoEnxame(enxame), ...pedidosDeAuditorias(regras), ...pedidosDoCatalogo(catalogo)]);
+export function construirPedidos(enxame: IDadosEnxame | null, catalogo: IIntervencao[], regras?: IRuleQuality[], vereditos?: IRuleVerdictSummary[]): IPedido[] {
+  return ordenar([...pedidosDoEnxame(enxame), ...pedidosDeAuditorias(regras, vereditos), ...pedidosDoCatalogo(catalogo)]);
 }
 
 export function textoIdade(h: number | null): string {

@@ -13,7 +13,7 @@ import {
 import { PageShell } from '../../components/PageShell';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useRuleQuality, useSystems } from '../../hooks/useSystems';
+import { useHumanVerdictSummary, useRuleQuality, useSystems } from '../../hooks/useSystems';
 import type { ISystemSummaryResponse } from '../../types';
 import { formatTrend, summarizeTeams } from '../../utils/ranking';
 import { scopeBadgeText } from '../../utils/scopeBadge';
@@ -210,7 +210,7 @@ function TeamsTable({ teams }: { teams: ReturnType<typeof summarizeTeams> }) {
 
 type RuleQualityRows = NonNullable<ReturnType<typeof useRuleQuality>['data']>;
 
-function RulesTable({ rules }: { rules: RuleQualityRows }) {
+function RulesTable({ rules, verdicts }: { rules: RuleQualityRows; verdicts: Map<string, { falsePositive: number; truePositive: number }> }) {
   return (
     <Table size="md">
       <TableHead>
@@ -219,6 +219,7 @@ function RulesTable({ rules }: { rules: RuleQualityRows }) {
           <TableHeader>Ferramenta</TableHeader>
           <TableHeader>Ocorrências</TableHeader>
           <TableHeader>Falso positivo</TableHeader>
+          <TableHeader>FP conferido</TableHeader>
           <TableHeader>Risco aceito</TableHeader>
           <TableHeader>Situação</TableHeader>
         </TableRow>
@@ -232,6 +233,7 @@ function RulesTable({ rules }: { rules: RuleQualityRows }) {
             <TableCell>
               {r.falsePositive} ({Math.round(r.falsePositiveRate * 100)}%)
             </TableCell>
+            <TableCell>{textoConferido(verdicts.get(r.ruleId))}</TableCell>
             <TableCell>{r.acceptedRisk}</TableCell>
             <TableCell>
               {r.needsReview ? <Tag type="red">Revisar</Tag> : <Tag type="gray">OK</Tag>}
@@ -243,17 +245,23 @@ function RulesTable({ rules }: { rules: RuleQualityRows }) {
   );
 }
 
-function RuleQualityTile({ rules }: { rules: RuleQualityRows | undefined }) {
+/** "2 de 5 (40%)" entre os achados que uma pessoa conferiu e decidiu; "—" quando ninguém conferiu a regra. */
+export function textoConferido(v: { falsePositive: number; truePositive: number } | undefined): string {
+  const decididos = v ? v.falsePositive + v.truePositive : 0;
+  return v && decididos > 0 ? `${v.falsePositive} de ${decididos} (${Math.round((v.falsePositive / decididos) * 100)}%)` : '—';
+}
+
+function RuleQualityTile({ rules, verdicts }: { rules: RuleQualityRows | undefined; verdicts: Map<string, { falsePositive: number; truePositive: number }> }) {
   return (
     <Tile style={{ padding: '1.25rem' }}>
       <h2 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.25rem' }}>Qualidade das regras</h2>
       <p style={{ fontSize: '0.875rem', color: 'var(--s-text-3)', marginBottom: '0.75rem' }}>
-        Taxa de falso positivo, a partir do que o time suprimiu. Só pede revisão com 5+ ocorrências e 40%+ de falsos positivos.
+        Taxa de falso positivo, a partir do que o time suprimiu; "FP conferido" é o que uma pessoa conferiu na tela Revisão humana. Só pede revisão com 5+ ocorrências e 40%+ de falsos positivos.
       </p>
       {!rules || rules.length === 0 ? (
         <p style={{ color: 'var(--s-text-3)' }}>Ainda não há findings para avaliar.</p>
       ) : (
-        <RulesTable rules={rules} />
+        <RulesTable rules={rules} verdicts={verdicts} />
       )}
     </Tile>
   );
@@ -265,6 +273,8 @@ export function RankingPage() {
   const [sortBy, setSortBy] = useState<SortKey>('nota');
   const { data, isLoading, error } = useSystems();
   const { data: rules } = useRuleQuality();
+  const { data: vereditos } = useHumanVerdictSummary();
+  const verdicts = new Map((Array.isArray(vereditos) ? vereditos : []).map((v) => [v.ruleId, v] as const));
 
   if (isLoading) return <DataTableSkeleton columnCount={5} rowCount={5} />;
   if (error) {
@@ -291,7 +301,7 @@ export function RankingPage() {
       </div>
       <RankingList ranking={sortSystems(systems, sortBy)} onOpen={(id) => void navigate(`/systems/${id}`)} />
       <TeamsTable teams={summarizeTeams(systems)} />
-      <RuleQualityTile rules={rules} />
+      <RuleQualityTile rules={rules} verdicts={verdicts} />
     </PageShell>
   );
 }
