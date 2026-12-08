@@ -73,13 +73,16 @@ public class RuleQualityService {
         Map<Long, AuditRun> latestBySystem = auditRunRepository.findLatestCompletedBySystem();
         Map<Long, List<Finding>> findingsByRun = findingRepository.findByAuditRunIds(
                 latestBySystem.values().stream().map(AuditRun::getId).toList());
-        for (AuditedSystem system : systemRepository.listAll()) {
+        List<AuditedSystem> systems = systemRepository.listAll();
+        Map<Long, List<FindingSuppression>> suppressionsBySystem = suppressionRepository.findBySystemIds(
+                systems.stream().map(AuditedSystem::getId).toList());
+        for (AuditedSystem system : systems) {
             AuditRun latest = latestBySystem.get(system.getId());
             if (latest == null) {
                 continue;
             }
             Map<String, SuppressionReason> reasons = new HashMap<>();
-            for (FindingSuppression s : suppressionRepository.findBySystemId(system.getId())) {
+            for (FindingSuppression s : suppressionsBySystem.getOrDefault(system.getId(), List.of())) {
                 reasons.put(s.getFingerprint(), s.getReason());
             }
             snapshots.add(new Snapshot(findingsByRun.getOrDefault(latest.getId(), List.of()), reasons));

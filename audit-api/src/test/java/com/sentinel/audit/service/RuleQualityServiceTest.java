@@ -5,9 +5,17 @@ import com.sentinel.audit.model.Finding;
 import com.sentinel.audit.model.SuppressionReason;
 import com.sentinel.audit.service.RuleQualityService.RuleQuality;
 import com.sentinel.audit.service.RuleQualityService.Snapshot;
+import com.sentinel.audit.model.AuditRun;
+import com.sentinel.audit.model.AuditedSystem;
+import com.sentinel.audit.model.FindingSuppression;
+import com.sentinel.audit.repository.AuditRunRepository;
+import com.sentinel.audit.repository.AuditedSystemRepository;
+import com.sentinel.audit.repository.FindingRepository;
+import com.sentinel.audit.repository.FindingSuppressionRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -104,5 +112,77 @@ class RuleQualityServiceTest {
         assertEquals(1, find(r, "regra").total());
         assertEquals(0, find(r, "regra").falsePositive());
         assertTrue(RuleQualityService.compute(List.of()).isEmpty());
+    }
+
+    /** Repositório contador: registra as consultas de supressão e serve os dados em memória. */
+    private static class CountingSuppressions extends FindingSuppressionRepository {
+        final Map<Long, List<FindingSuppression>> data = new HashMap<>();
+        int byIdCalls = 0;
+        int byIdsCalls = 0;
+
+        @Override
+        public List<FindingSuppression> findBySystemId(Long systemId) {
+            byIdCalls++;
+            return data.getOrDefault(systemId, List.of());
+        }
+
+        @Override
+        public Map<Long, List<FindingSuppression>> findBySystemIds(Collection<Long> systemIds) {
+            byIdsCalls++;
+            Map<Long, List<FindingSuppression>> out = new HashMap<>();
+            for (Long id : systemIds) {
+                if (data.containsKey(id)) {
+                    out.put(id, data.get(id));
+                }
+            }
+            return out;
+        }
+    }
+
+    @Test
+    void computeConsultaSupressoesUmaVezParaVariosSistemas() {
+        int n = 50;
+        List<AuditedSystem> systems = new ArrayList<>();
+        Map<Long, AuditRun> latest = new HashMap<>();
+        Map<Long, List<Finding>> findingsByRun = new HashMap<>();
+        CountingSuppressions supp = new CountingSuppressions();
+        for (long i = 1; i <= n; i++) {
+            AuditedSystem sys = new AuditedSystem();
+            sys.setId(i);
+            systems.add(sys);
+            AuditRun run = new AuditRun();
+            run.setId(1000 + i);
+            latest.put(i, run);
+            Finding fi = f("regra", "Semgrep", Category.SECURITY);
+            findingsByRun.put(run.getId(), List.of(fi));
+            if (i % 2 == 0) {
+                FindingSuppression s = new FindingSuppression();
+                s.setSystem(sys);
+                s.setFingerprint(fi.getFingerprint());
+                s.setReason(SuppressionReason.FALSE_POSITIVE);
+                supp.data.put(i, List.of(s));
+            }
+        }
+        RuleQualityService svc = new RuleQualityService();
+        svc.systemRepository = new AuditedSystemRepository() {
+            @Override public List<AuditedSystem> listAll() { return systems; }
+        };
+        svc.auditRunRepository = new AuditRunRepository() {
+            @Override public Map<Long, AuditRun> findLatestCompletedBySystem() { return latest; }
+        };
+        svc.findingRepository = new FindingRepository() {
+            @Override public Map<Long, List<Finding>> findByAuditRunIds(Collection<Long> ids) { return findingsByRun; }
+        };
+        svc.suppressionRepository = supp;
+
+        List<RuleQuality> r = svc.compute();
+
+        assertEquals(1, supp.byIdsCalls);
+        assertEquals(0, supp.byIdCalls);
+        assertEquals(1, r.size());
+        assertEquals(50, r.get(0).total());
+        assertEquals(25, r.get(0).falsePositive());
+        assertEquals(0.5, r.get(0).falsePositiveRate(), 1e-9);
+        assertTrue(r.get(0).needsReview());
     }
 }
