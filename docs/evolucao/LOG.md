@@ -2557,3 +2557,19 @@ Um centralizador do que exige decisão humana na evolução do Sentinel: a tela 
   - o trecho de `exportar-vereditos.py` que chama a API não rodou contra uma API real;
   - nenhum veredito nem decisão reais existem ainda: `decisoes-humanas.json` e `vereditos-humanos.json` estão vazios, então o fluxo inteiro só foi exercitado em testes;
   - o ciclo lê os dois arquivos, mas nada o dispara sozinho quando eles mudam.
+
+
+## 12.134.0 (2026-12-08): oito correções do enxame (L-040 a L-049)
+
+Lote do enxame, revisado e mergeado de uma vez (#464 a #471). Cada correção veio com teste que falha sem ela.
+
+- **L-040 (#464):** `PUT /settings` devolvia 500 para texto acima de 2000 caracteres (coluna `app_setting.setting_value`); agora devolve 400 com a mensagem do limite (`SettingsCatalog.VALOR_MAX`).
+- **L-041 (#465):** `RuleQualityService.compute` buscava as supressões de cada sistema em uma consulta; passou a uma só (`FindingSuppressionRepository.findBySystemIds`).
+- **L-042 (#466):** trecho de código e descrição do Semgrep e do SARIF estouravam a coluna de 2000 caracteres no persist do lote; `SemgrepMapper.limitar` corta com reticências.
+- **L-044 (#467):** `sentinel-compose-docker-sock` acusava comentário e `DOCKER_HOST` (que só aponta o cliente) e perdia a variante `/run/docker.sock`; a regex agora ignora os dois e pega as duas formas.
+- **L-045 (#468):** a convenção "regra de negócio em shared" do pacote `arq-frontend-fsd` acusava `tokens.ts`; a regex deixou de ser insensível a maiúsculas e ganhou casos novos de teste.
+- **L-047 (#469):** só testes: cobertura nova de `FindingRefinement` e de `AuditExtras`.
+- **L-048 (#470):** `SourceFiles.read` cortava em `maxFiles` antes de ordenar, então o subconjunto analisado dependia da ordem do disco; agora ordena os caminhos, corta e só então lê o conteúdo, e avisa no log quando corta.
+- **L-049 (#471):** `RecentAudits` e `TrendChart` mostravam "Nenhuma auditoria ainda" com a API fora; agora mostram o alerta de erro.
+- **Verificado:** a CI de cada PR passou, e a da `main` depois do lote (7f51d3e). Dois jobs caíram por HTTP 429 do Maven Central e passaram ao reexecutar.
+- **NÃO verificado:** o código Java não foi compilado nesta sessão (Maven Central bloqueado); quem valida é a CI.
