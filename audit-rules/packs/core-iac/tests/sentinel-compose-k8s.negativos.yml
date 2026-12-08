@@ -7,6 +7,13 @@ services:
     # ok: sentinel-compose-docker-sock
     volumes:
       - app-data:/var/lib/app
+    # ok: sentinel-compose-docker-sock
+    # - /var/run/docker.sock:/var/run/docker.sock
+---
+# .gitlab-ci.yml (DOCKER_HOST aponta o cliente, não monta o socket)
+variables:
+  # ok: sentinel-compose-docker-sock
+  DOCKER_HOST: unix:///var/run/docker.sock
 ---
 apiVersion: v1
 kind: Pod
