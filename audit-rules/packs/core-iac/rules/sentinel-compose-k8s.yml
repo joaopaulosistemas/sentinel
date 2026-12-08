@@ -18,7 +18,7 @@ rules:
       owasp: A05:2021 - Security Misconfiguration
 
   - id: sentinel-compose-docker-sock
-    pattern-regex: '/var/run/docker\.sock'
+    pattern-regex: '(?m)^(?![ \t]*#)(?![^\n]*DOCKER_HOST)[^\n]*(?:/var)?/run/docker\.sock'
     message: >
       O socket do Docker montado no contêiner dá controle total do host a quem comprometer a aplicação. Evite;
       se for indispensável, use um proxy do socket com permissões mínimas e somente leitura.
