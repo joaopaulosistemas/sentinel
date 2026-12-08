@@ -1,0 +1,5 @@
+sentinel-arch-conv-shared-sem-regra-de-negocio@src/shared/lib/negocio.ts:2
+sentinel-arch-conv-shared-sem-regra-de-negocio@src/shared/lib/negocio.ts:7
+sentinel-arch-conv-shared-sem-regra-de-negocio@src/shared/lib/negocio.ts:10
+sentinel-arch-conv-shared-sem-regra-de-negocio@src/shared/lib/negocio.ts:15
+sentinel-arch-conv-shared-sem-regra-de-negocio@src/shared/lib/negocio.ts:18

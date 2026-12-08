@@ -36,7 +36,7 @@ conventions:
     title: "Regra de negócio em shared"
     files: ["**/src/shared/**/*.ts", "**/src/shared/**/*.tsx"]
     exclude: ["**/*.spec.ts", "**/*.test.ts"]
-    forbid: '(?i)\b(?:class|function|const)\s+\w*(?:Pedido|Cliente|Fatura|Pagamento|Order|Customer|Invoice|Payment)\w*'
+    forbid: '\b(?:class|function|const)\s+(?:\w*(?:Pedido|Cliente|Fatura|Pagamento|Customer|Invoice|Payment)|[Pp]edido|[Cc]liente|[Ff]atura|[Pp]agamento|[Oo]rder|[Cc]ustomer|[Ii]nvoice|[Pp]ayment)\w*'
     severity: low
     message: "shared guarda só o que não sabe do negócio (UI base, utilitários, cliente HTTP). Mova a regra para entities ou features."
 
