@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -341,7 +341,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
           cache: maven
       - name: Rodar os testes do grupo integration
         run: bash scripts/ci-anotar.sh "Maven (integração)" mvn -B -ntp -Pintegration -pl audit-api -am verify -Dgroups=integration -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false

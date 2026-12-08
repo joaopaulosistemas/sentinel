@@ -34,7 +34,7 @@ Sem decisão de revisão pendente; entram aqui para a tabela cobrir tudo o que o
 | njsscan / SQLFluff | 1.0.2 / 4.5.0 | Instalados com pip em ambiente virtual próprio, sem hash |
 | Semgrep | 1.172.0 | Motor alternativo ao Opengrep, só com `WITH_SEMGREP=true` |
 | Joern | v4.0.583 (SHA-256) | Opt-in com `WITH_JOERN=true` (cerca de 2 GB) |
-| JDK de build / JRE da imagem | 26 / 25 | O bytecode é Java 21 (`pom.xml`); o CI compila com 21 e roda os testes também na JVM da imagem (25) |
+| JDK de build / JRE da imagem | 26 / 25 | O bytecode da API é Java 25 (`audit-api/pom.xml`, exigência do OpenPDF 4); o audit-cli e os pacotes seguem em bytecode 21. O CI compila a API com 25 |
 | Node no build do dashboard | 26 | A imagem da API e o CI usam 24; o estágio de build do dashboard (`audit-dashboard/Dockerfile`) usa `node:26-alpine` e o servidor é `nginx-unprivileged` 1.31 |
 
 ## Decisões em aberto
