@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ISystemSummaryResponse } from '../../types';
 import { McpAdjustPanel, McpConnectPanel } from '../../components/McpPanel';
@@ -25,7 +26,27 @@ function abaDaUrl(valor: string | null): AbaId {
   return isAba(valor) ? valor : 'visao';
 }
 
+const abaTabId = (id: AbaId) => `claude-aba-${id}`;
+const abaPanelId = (id: AbaId) => `claude-painel-aba-${id}`;
+
+/** Destino da tecla no padrão ARIA de tabs (ativação automática, com volta nas pontas); null quando a tecla não navega. Mesmo critério de nextAba da página de Achados. */
+export function proximaAba(atual: AbaId, key: string): AbaId | null {
+  const i = ABAS.findIndex((a) => a.id === atual);
+  if (key === 'ArrowRight') return ABAS[(i + 1) % ABAS.length].id;
+  if (key === 'ArrowLeft') return ABAS[(i - 1 + ABAS.length) % ABAS.length].id;
+  if (key === 'Home') return ABAS[0].id;
+  if (key === 'End') return ABAS[ABAS.length - 1].id;
+  return null;
+}
+
 function TabBar({ aba, decisions, onSelect }: { aba: AbaId; decisions: number; onSelect: (id: AbaId) => void }) {
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, atual: AbaId) => {
+    const destino = proximaAba(atual, e.key);
+    if (!destino) return;
+    e.preventDefault();
+    onSelect(destino);
+    document.getElementById(abaTabId(destino))?.focus();
+  };
   return (
     <div role="tablist" aria-label="Seções do Claude (MCP)" style={{ display: 'flex', borderBottom: '1px solid var(--s-border-subtle)', flexWrap: 'wrap' }}>
       {ABAS.map((a) => (
@@ -33,8 +54,11 @@ function TabBar({ aba, decisions, onSelect }: { aba: AbaId; decisions: number; o
           key={a.id}
           type="button"
           role="tab"
-          id={`claude-aba-${a.id}`}
+          id={abaTabId(a.id)}
           aria-selected={a.id === aba}
+          aria-controls={abaPanelId(a.id)}
+          tabIndex={a.id === aba ? 0 : -1}
+          onKeyDown={(e) => onKeyDown(e, a.id)}
           onClick={() => onSelect(a.id)}
           style={{ background: 'none', border: 0, borderBottom: a.id === aba ? '3px solid var(--s-link)' : '3px solid transparent', padding: '10px 16px', fontSize: 14, fontWeight: a.id === aba ? 600 : 400, color: 'var(--s-text)', cursor: 'pointer' }}
         >
@@ -91,7 +115,7 @@ export function ClaudePage() {
         </span>
       </div>
       <TabBar aba={aba} decisions={decisions.waiting} onSelect={(next) => setParam('aba', next)} />
-      <div role="tabpanel" aria-labelledby={`claude-aba-${aba}`} style={{ display: 'grid', gap: 16 }}>
+      <div role="tabpanel" id={abaPanelId(aba)} aria-labelledby={abaTabId(aba)} style={{ display: 'grid', gap: 16 }}>
         {aba === 'visao' && <ClaudeOverview rows={rows} decisions={decisions.waiting} loading={loading} />}
         {aba === 'decisoes' && <ClaudeDecisions items={decisions.items} loading={decisions.loading} systems={systems} initialSystemId={system?.id} />}
         {aba === 'atividade' && <ClaudeActivity rows={rows} />}

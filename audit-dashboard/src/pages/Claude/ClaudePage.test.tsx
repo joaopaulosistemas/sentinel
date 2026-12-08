@@ -209,4 +209,44 @@ describe('ClaudePage', () => {
     expect(screen.getByRole('tab', { name: 'Atividade' })).toHaveAttribute('aria-selected', 'true');
     expect(await screen.findByText('Nenhuma chamada ainda.')).toBeInTheDocument();
   });
+
+  it('abas ARIA: aria-controls aponta para o painel, só a aba ativa entra na ordem do Tab e o painel é rotulado pela aba', async () => {
+    stub();
+    open('?aba=decisoes');
+    const tabs = screen.getAllByRole('tab');
+    const painel = screen.getByRole('tabpanel');
+    for (const t of tabs) {
+      const ativa = t.getAttribute('aria-selected') === 'true';
+      expect(t).toHaveAttribute('tabindex', ativa ? '0' : '-1');
+      expect(t).toHaveAttribute('aria-controls');
+    }
+    const ativa = screen.getByRole('tab', { name: /Decisões/ });
+    expect(ativa).toHaveAttribute('tabindex', '0');
+    expect(ativa).toHaveAttribute('aria-controls', painel.id);
+    expect(painel).toHaveAttribute('aria-labelledby', ativa.id);
+    expect(painel.id).not.toBe('');
+  });
+
+  it('teclado: setas, Home e End trocam a aba, movem o foco e dão a volta nas pontas; outras teclas não fazem nada', async () => {
+    stub();
+    open();
+    const aba = (nome: RegExp) => screen.getByRole('tab', { name: nome });
+    aba(/Visão geral/).focus();
+    fireEvent.keyDown(aba(/Visão geral/), { key: 'ArrowRight' });
+    expect(aba(/Conectar/)).toHaveAttribute('aria-selected', 'true');
+    expect(aba(/Conectar/)).toHaveFocus();
+    fireEvent.keyDown(aba(/Conectar/), { key: 'End' });
+    expect(aba(/Permissões/)).toHaveAttribute('aria-selected', 'true');
+    expect(aba(/Permissões/)).toHaveFocus();
+    fireEvent.keyDown(aba(/Permissões/), { key: 'ArrowRight' });
+    expect(aba(/Visão geral/)).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(aba(/Visão geral/), { key: 'ArrowLeft' });
+    expect(aba(/Permissões/)).toHaveAttribute('aria-selected', 'true');
+    fireEvent.keyDown(aba(/Permissões/), { key: 'Home' });
+    expect(aba(/Visão geral/)).toHaveAttribute('aria-selected', 'true');
+    expect(aba(/Visão geral/)).toHaveFocus();
+    fireEvent.keyDown(aba(/Visão geral/), { key: 'a' });
+    expect(aba(/Visão geral/)).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', aba(/Visão geral/).id);
+  });
 });
