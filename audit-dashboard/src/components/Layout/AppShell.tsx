@@ -11,7 +11,7 @@ import {
   SkipToContent,
   Theme,
 } from '@carbon/react';
-import { Application, Bot, Book, ChartBar, Dashboard, Report, Security, Settings } from '@carbon/icons-react';
+import { Application, Bot, Book, ChartBar, Dashboard, Report, Security, Settings, UserAvatar } from '@carbon/icons-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext';
@@ -44,6 +44,7 @@ const ITENS = [
   { nome: 'Sistemas', rota: '/systems', icone: Application },
   { nome: 'Informações de Auditoria', rota: '/findings', icone: Security },
   { nome: 'Claude (MCP)', rota: '/claude', icone: Bot },
+  { nome: 'Revisão humana', rota: '/revisao-humana', icone: UserAvatar },
   { nome: 'Ranking de Sistemas', rota: '/ranking', icone: ChartBar },
   { nome: 'Guia de código', rota: '/guide', icone: Book },
   { nome: 'Relatórios', rota: '/reports', icone: Report },

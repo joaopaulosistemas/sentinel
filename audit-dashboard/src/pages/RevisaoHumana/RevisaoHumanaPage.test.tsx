@@ -1,0 +1,112 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { axe } from 'vitest-axe';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { RevisaoHumanaPage } from './RevisaoHumanaPage';
+
+const abrir = (aba = '') => render(<MemoryRouter initialEntries={[`/revisao-humana${aba}`]}><RevisaoHumanaPage /></MemoryRouter>);
+const cartao = (texto: RegExp) => screen.getByText(texto).closest('li') as HTMLElement;
+
+describe('RevisaoHumanaPage', () => {
+  beforeEach(() => window.localStorage.clear());
+
+  it('abre na fila de decisão, com o bloqueante primeiro e as origens como filtro', () => {
+    abrir();
+    expect(screen.getByRole('heading', { level: 1, name: 'Revisão humana' })).toBeInTheDocument();
+    const itens = screen.getAllByRole('listitem').filter((li) => li.querySelector('strong'));
+    expect(itens[0]).toHaveTextContent('Responder ao ALERTA registrado na volta 51');
+    expect(screen.getByText('Bloqueia o ciclo')).toBeInTheDocument();
+    for (const nome of [/^Todas \(/, /^Enxame \(10\)/, /^Ciclo e specs \(/, /^Auditorias \(/, /^Operação \(/]) expect(screen.getByRole('button', { name: nome })).toBeInTheDocument();
+  });
+
+  it('filtra por origem e só bloqueantes', () => {
+    abrir();
+    fireEvent.click(screen.getByRole('button', { name: /^Enxame \(/ }));
+    expect(screen.queryByText(/Responder ao ALERTA/)).toBeNull();
+    expect(screen.getByText(/L-040 · PUT \/settings/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Todas \(/ }));
+    fireEvent.click(screen.getByLabelText('Só bloqueantes'));
+    expect(screen.getAllByRole('listitem').filter((li) => li.querySelector('strong'))).toHaveLength(1);
+  });
+
+  it('aprovar uma proposta do enxame a tira da fila e entrega o comando pronto', () => {
+    abrir();
+    fireEvent.click(within(cartao(/L-040 · PUT \/settings/)).getByRole('button', { name: 'Aprovar' }));
+    expect(screen.queryByText(/L-040 · PUT \/settings/)).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Decididos' }));
+    expect(screen.getByText('python -m enxame aprovar L-040')).toBeInTheDocument();
+    expect(window.localStorage.getItem('sentinel.revisao-humana.v2')).toContain('L-040');
+  });
+
+  it('rejeitar exige o motivo e o coloca no comando', () => {
+    abrir();
+    const c = cartao(/L-044 · /);
+    fireEvent.click(within(c).getByRole('button', { name: 'Rejeitar…' }));
+    fireEvent.click(within(c).getByRole('button', { name: 'Confirmar rejeição' }));
+    expect(within(c).getByRole('alert')).toHaveTextContent('Escreva o motivo antes de confirmar.');
+    fireEvent.change(within(c).getByLabelText('Motivo da rejeição'), { target: { value: 'sem teste' } });
+    fireEvent.click(within(c).getByRole('button', { name: 'Confirmar rejeição' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Decididos' }));
+    expect(screen.getByText('python -m enxame rejeitar L-044 --motivo "sem teste"')).toBeInTheDocument();
+  });
+
+  it('decisão do ciclo pede o registro por escrito e pode ser desfeita', () => {
+    abrir();
+    const c = cartao(/Responder ao ALERTA/);
+    fireEvent.click(within(c).getByRole('button', { name: 'Registrar decisão…' }));
+    fireEvent.change(within(c).getByLabelText('O que foi decidido'), { target: { value: 'seguir com validação maior' } });
+    fireEvent.click(within(c).getByRole('button', { name: 'Registrar' }));
+    expect(screen.queryByText(/Responder ao ALERTA/)).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Decididos' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Desfazer' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Fila de decisão' }));
+    expect(screen.getByText(/Responder ao ALERTA/)).toBeInTheDocument();
+  });
+
+  it('pedido de conferência leva à amostragem, e o veredito atualiza o placar na hora', () => {
+    abrir();
+    fireEvent.click(within(cartao(/Conferir 60 achados/)).getByRole('button', { name: 'Conferir amostra' }));
+    const grupo = screen.getAllByRole('group', { name: /^Veredito para/ })[0];
+    fireEvent.click(within(grupo).getByRole('button', { name: 'Falso positivo' }));
+    expect(screen.getByText('1 / 100')).toBeInTheDocument();
+    expect(screen.getByText(/Concordância agente × pessoa: (0|100)%/)).toBeInTheDocument();
+  });
+
+  it('marcar de novo o mesmo veredito desfaz a marcação', () => {
+    abrir('?aba=amostra');
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    const primeiro = () => within(screen.getAllByRole('group', { name: /^Veredito para/ })[0]).getByRole('button', { name: 'Verdadeiro' });
+    fireEvent.click(primeiro());
+    expect(screen.getByText('1 / 100')).toBeInTheDocument();
+    fireEvent.click(primeiro());
+    expect(screen.getByText('0 / 100')).toBeInTheDocument();
+  });
+
+  it('o relatório reflete as marcações e oferece copiar e baixar', () => {
+    abrir('?aba=amostra');
+    fireEvent.click(within(screen.getAllByRole('group', { name: /^Veredito para/ })[0]).getByRole('button', { name: 'Dúvida' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Relatório e subsídios' }));
+    expect(screen.getByRole('button', { name: 'Copiar relatório' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Relatório gerado').textContent).toContain('conferidos por pessoa: 1');
+  });
+
+  it('funciona mesmo sem armazenamento no navegador', () => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('bloqueado'); };
+    try {
+      abrir();
+      fireEvent.click(within(cartao(/L-040 · PUT \/settings/)).getByRole('button', { name: 'Aprovar' }));
+      expect(screen.queryByText(/L-040 · PUT \/settings/)).toBeNull();
+    } finally {
+      Storage.prototype.setItem = original;
+    }
+  });
+
+  it('não tem violações de acessibilidade em nenhuma das abas', async () => {
+    for (const aba of ['', '?aba=decididos', '?aba=amostra', '?aba=relatorio']) {
+      const { container, unmount } = abrir(aba);
+      expect((await axe(container)).violations).toEqual([]);
+      unmount();
+    }
+  });
+});
