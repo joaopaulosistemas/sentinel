@@ -55,6 +55,20 @@ describe('RevisaoHumanaPage', () => {
     expect(dados.decisoes).toEqual([expect.objectContaining({ id: 'L-040', comando: 'python -m enxame aprovar L-040' })]);
   });
 
+  it('na amostra o veredito do agente fica oculto até a pessoa marcar, e o modo às cegas pode ser desligado', () => {
+    abrir();
+    fireEvent.click(screen.getByRole('tab', { name: 'Revisão por amostragem' }));
+    const linha = () => screen.getAllByRole('row')[1];
+    expect(within(linha()).getByText('oculto')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Veredito do agente às cegas'));
+    expect(within(linha()).queryByText('oculto')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Veredito do agente às cegas'));
+    fireEvent.click(within(linha()).getByRole('button', { name: 'Verdadeiro' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
+    expect(within(linha()).queryByText('oculto')).toBeNull();
+    expect(within(screen.getAllByRole('row')[2]).getByText('oculto')).toBeInTheDocument();
+  });
+
   it('rejeitar exige o motivo e o coloca no comando', () => {
     abrir();
     const c = cartao(/L-044 · /);

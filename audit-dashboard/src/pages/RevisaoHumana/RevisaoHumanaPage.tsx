@@ -73,6 +73,7 @@ type Filtro = 'todos' | 'pendentes' | 'divergentes';
 function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number, v: Veredito | '') => void }) {
   const [filtro, setFiltro] = useState<Filtro>('pendentes');
   const [repo, setRepo] = useState('');
+  const [cegas, setCegas] = useState(true);
   const repos = useMemo(() => [...new Set(BASE.map((l) => l.repo))].sort(), []);
   const visiveis = linhas.filter(
     (l) => (repo === '' || l.repo === repo) && (filtro === 'todos' || (filtro === 'pendentes' ? l.humano === '' : l.humano !== '' && l.humano !== l.agente)),
@@ -96,6 +97,10 @@ function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number
             ))}
           </select>
         </label>
+        <label style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13, height: 32 }}>
+          <input type="checkbox" checked={cegas} onChange={(e) => setCegas(e.target.checked)} />
+          Veredito do agente às cegas
+        </label>
         <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{visiveis.length} de {linhas.length} achados</span>
       </div>
       {visiveis.length === 0 ? (
@@ -103,7 +108,7 @@ function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number
       ) : (
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <caption style={{ textAlign: 'left', fontSize: 12, color: 'var(--s-text-3)', paddingBottom: 6 }}>Achados para conferir. O veredito do agente aparece na coluna Agente; marque o seu na última coluna.</caption>
+            <caption style={{ textAlign: 'left', fontSize: 12, color: 'var(--s-text-3)', paddingBottom: 6 }}>Achados para conferir. Marque o seu veredito na última coluna. Com o modo às cegas ligado, o veredito do agente só aparece depois que você marca.</caption>
             <thead>
               <tr style={{ background: 'var(--s-header-row)', textAlign: 'left' }}>
                 {['Repositório', 'Regra', 'Local', 'Agente', 'Seu veredito'].map((h) => (
@@ -121,7 +126,7 @@ function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number
                   <td style={{ padding: '8px 10px' }}>
                     <a href={l.url} target="_blank" rel="noreferrer">{l.local}<span className="sentinel-sr-only"> (abre no GitHub)</span></a>
                   </td>
-                  <td style={{ padding: '8px 10px' }}>{l.agente}</td>
+                  <td style={{ padding: '8px 10px' }}>{cegas && l.humano === '' ? <span style={{ color: 'var(--s-text-3)' }}>oculto</span> : l.agente}</td>
                   <td style={{ padding: '8px 10px' }}>
                     <div role="group" aria-label={`Veredito para ${l.regra} em ${l.local}`} style={{ display: 'flex', gap: 4 }}>
                       {VEREDITOS.map(({ v, nome }) => (
