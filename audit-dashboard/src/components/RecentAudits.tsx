@@ -1,3 +1,4 @@
+import { InlineNotification } from '@carbon/react';
 import { Link } from 'react-router-dom';
 import { useRecentAudits } from '../hooks/useAuditRuns';
 import type { IAuditRunResponse } from '../types';
@@ -62,8 +63,18 @@ function RunsTable({ rows }: { rows: IAuditRunResponse[] }) {
   );
 }
 
-function RecentBody({ loading, rows }: { loading: boolean; rows: IAuditRunResponse[] }) {
+function ErrorNotice({ error }: { error: unknown }) {
+  return (
+    <div style={{ padding: 16 }}>
+      <InlineNotification role="alert" kind="error" title="Não foi possível carregar as auditorias" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />
+    </div>
+  );
+}
+
+function RecentBody({ loading, error, rows }: { loading: boolean; error: unknown; rows: IAuditRunResponse[] }) {
   if (loading) return <p style={{ padding: '1rem', color: 'var(--s-text-3)' }}>Carregando…</p>;
+  // Sem isto, a API fora virava "Nenhuma auditoria ainda": um vazio falso.
+  if (error && rows.length === 0) return <ErrorNotice error={error} />;
   if (rows.length === 0) return <p style={{ padding: '1rem', color: 'var(--s-text-3)' }}>Nenhuma auditoria ainda. Inicie a primeira em um sistema.</p>;
   return <RunsTable rows={rows} />;
 }
@@ -71,7 +82,7 @@ function RecentBody({ loading, rows }: { loading: boolean; rows: IAuditRunRespon
 /** Últimas auditorias de todos os sistemas, numa única consulta; atualiza sozinha enquanto houver alguma em andamento. */
 export function RecentAudits() {
   // Mesma consulta da Visão geral (cache compartilhado); a lista mostra só as 8 mais recentes.
-  const { data, isLoading } = useRecentAudits(20);
+  const { data, isLoading, error } = useRecentAudits(20);
   const rows = (data ?? []).slice(0, 8);
   const live = (data ?? []).some(isActiveRun);
 
@@ -84,7 +95,7 @@ export function RecentAudits() {
           {live ? 'Atualizando sozinha a cada 3 s' : 'Atualizada agora'}
         </span>
       </div>
-      <RecentBody loading={isLoading} rows={rows} />
+      <RecentBody loading={isLoading} error={error} rows={rows} />
     </section>
   );
 }

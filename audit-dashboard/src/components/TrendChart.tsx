@@ -1,11 +1,11 @@
-import { SkeletonText } from '@carbon/react';
+import { InlineNotification, SkeletonText } from '@carbon/react';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useTrend } from '../hooks/useLifecycle';
 import { PageSection } from './PageSection';
 
 /** Evolução do score geral e da segurança ao longo das auditorias concluídas. */
 export function TrendChart({ systemId }: { systemId: number }) {
-  const { data, isLoading } = useTrend(systemId);
+  const { data, isLoading, error } = useTrend(systemId);
 
   const points = (data ?? []).map((p) => ({
     label: p.completedAt ? new Date(p.completedAt).toLocaleDateString('pt-BR') : `#${p.auditId}`,
@@ -19,6 +19,9 @@ export function TrendChart({ systemId }: { systemId: number }) {
     <PageSection id="tendencia" title="Evolução da nota" hint="Nota geral, segurança e dependências nas auditorias concluídas.">
       {isLoading ? (
         <SkeletonText lineCount={4} />
+      ) : error && points.length === 0 ? (
+        // Sem isto, a API fora virava "Nenhuma auditoria concluída ainda": um vazio falso.
+        <InlineNotification role="alert" kind="error" title="Não foi possível carregar a evolução" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />
       ) : points.length < 2 ? (
         <p style={{ margin: 0, color: 'var(--s-text-3)' }}>
           {points.length === 0
