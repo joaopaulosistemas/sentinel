@@ -40,6 +40,20 @@ def ler_enxame(pasta):
     return {"geradoEm": e["atualizado_em"], "onda": e["onda"], "stage": stage, "melhorias": melhorias}
 
 
+def repos_proibidos(conjuntos):
+    """Repositórios cujo código a Mesa nunca mostra: validação, reservado e os de benchmark fixos desses grupos (spec 003)."""
+    proibidos = set()
+    for grupo in ("validacao", "reservado"):
+        proibidos.update(r.lower() for r in conjuntos.get(grupo, {}).get("repositorios_fixos", []))
+    return proibidos
+
+
+def conferir_separacao(linhas, conjuntos):
+    """Repositórios da amostra que pertencem a validação ou reservado (lista vazia quando está tudo certo)."""
+    proibidos = repos_proibidos(conjuntos)
+    return sorted({l["repo"] for l in linhas if l["repo"].lower() in proibidos})
+
+
 def main():
     pasta_enxame = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("ENXAME_DIR", os.path.join(RAIZ, "..", "sentinel-enxame"))
     linhas = []
@@ -52,6 +66,11 @@ def main():
             "local": m.group(1) if m else local, "url": m.group(2) if m else "",
             "agente": ag, "humano": hu if hu in ("VP", "FP", "?") else "",
         })
+    conjuntos = json.load(open(os.path.join(RAIZ, "audit-rules/calibracao/conjuntos.json"), encoding="utf-8"))
+    vazados = conferir_separacao(linhas, conjuntos)
+    if vazados:
+        print("recusado: a amostra cita repositório de validação ou reservado: " + ", ".join(vazados), file=sys.stderr)
+        sys.exit(1)
     estado = json.load(open(os.path.join(RAIZ, "docs/evolucao/estado.json"), encoding="utf-8"))
     real = json.load(open(os.path.join(RAIZ, "audit-rules/calibracao/codigo-real.json"), encoding="utf-8"))
     saida = {
