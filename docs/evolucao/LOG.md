@@ -2538,3 +2538,22 @@ Pendência aberta pela 12.130.0. O Quarkus 4.0.1 traz o OpenTelemetry 1.67.0 (`o
 - **Guarda contra regressão:** o `OtelPropagatorsTest` agora lê a versão do SDK no classpath (`io.opentelemetry.sdk.common.internal.OtelVersion.VERSION`, a mesma do recurso `telemetry.sdk.version`) e falha se ela for menor que 1.67.0. Também confere que a linha `quarkus.otel.propagators` não voltou sem registro.
 - **Verificado:** versões conferidas no código-fonte do BOM do Quarkus 4.0.1 e da tag v2.33.1 do `opentelemetry-java-instrumentation` (`otelSdkVersion = "1.67.0"`). A classe `OtelVersion` foi conferida na tag v1.67.0 do `opentelemetry-java`.
 - **NÃO verificado aqui:** compilação e testes Java (Maven Central bloqueado nesta sessão; quem valida é o CI) e um trace de ponta a ponta com `traceparent` vindo de fora.
+
+
+## 12.133.0 (2026-12-08): Mesa de decisão (`/revisao-humana`), fases 1 a 9, e OpenPDF 4
+
+Um centralizador do que exige decisão humana na evolução do Sentinel: a tela só lê as fontes e as decisões saem dela em arquivos e no banco, nunca o contrário. Entrou na `main` em nove fases (#455 a #462, #472), mais a troca do OpenPDF (#463).
+
+- **Tela:** `/revisao-humana` com as abas Fila, Decididos, Revisão por amostragem, Vereditos por regra e Relatório e subsídios. Cada pedido tem origem (enxame, ciclo, auditoria ou operação), tipo, impacto, idade e, quando há, o comando pronto para o enxame. Rejeitar exige o motivo.
+- **Decisões:** guardadas no `localStorage` do navegador e baixadas como `docs/evolucao/decisoes-humanas.json`; quem comita é a pessoa. `scripts/aplicar-decisoes-humanas.py` valida e lista, e o agente `sentinel-ciclo` lê o arquivo no início da volta (decisão `registrado` encerra uma pendência).
+- **Vereditos da amostra:** a amostra mostra o achado às cegas, com sorteio por semente. Com o nome do revisor informado, cada marcação (procede, não procede, dúvida) é gravada em `human_verdict` (migração V9) por `PUT`, `DELETE` e `GET` em `/api/v1/reviews/verdicts`, com resumo por regra em `/summary`. O Ranking ganhou a coluna "FP conferido".
+- **Do banco ao ciclo:** `scripts/exportar-vereditos.py` traz o resumo para `docs/evolucao/vereditos-humanos.json`. Regra com 5 ou mais conferidos e metade ou mais de "não procede" entra em `revisar`, e o guia do ciclo manda olhá-la antes de alvo novo.
+- **Separação treino e validação:** `scripts/gerar-dados-revisao-humana.py` recusa uma amostra que cite repositório de validação ou reservado.
+- **OpenPDF 4.0.0:** exige Java 25. A API passa a compilar em bytecode 25 (`audit-api/pom.xml`) e o CI compila com JDK 25; o `audit-cli` e os pacotes seguem em bytecode 21 e o job do Joern em Java 21. Nenhuma linha de código mudou.
+- **Testes:** os da tela, de cada módulo (`pedidos`, `decisoes`, `veredito`, `sorteio`, `Vereditos`), da API (`HumanVerdictServiceTest`, `HumanVerdictResourceTest`) e dos scripts (`test_aplicar_decisoes_humanas`, `test_gerar_dados_revisao_humana`, `test_exportar_vereditos`, `test_conferir_esquema`); o axe cobre as quatro abas navegáveis.
+- **Verificado:** a CI de cada PR passou nos jobs que se aplicam (o 429 do Maven Central derrubou o job de imagens duas vezes; passou ao reexecutar). `conferir-esquema.py` compara o esquema do Hibernate com V1 a V9 num PostgreSQL local.
+- **NÃO verificado:**
+  - o backend Java não foi compilado nesta sessão (Maven Central bloqueado); quem valida é o CI;
+  - o trecho de `exportar-vereditos.py` que chama a API não rodou contra uma API real;
+  - nenhum veredito nem decisão reais existem ainda: `decisoes-humanas.json` e `vereditos-humanos.json` estão vazios, então o fluxo inteiro só foi exercitado em testes;
+  - o ciclo lê os dois arquivos, mas nada o dispara sozinho quando eles mudam.
