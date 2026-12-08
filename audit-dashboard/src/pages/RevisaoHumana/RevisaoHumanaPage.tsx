@@ -1,0 +1,238 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { PageShell } from '../../components/PageShell';
+import { Pill, Tile, mono } from '../Claude/ClaudeParts';
+import type { StateTone } from '../Claude/ClaudeParts';
+import dados from './dados.gerados.json';
+import { ler, gravar } from './estado';
+import { Decididos, Fila } from './Fila';
+import { INTERVENCOES } from './intervencoes';
+import { construirPedidos, textoIdade } from './pedidos';
+import type { IDadosEnxame } from './pedidos';
+import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
+import type { Decisoes, ILinha, Veredito } from './revisao';
+import type { TipoDecisao } from './estado';
+
+const ABAS = [
+  { id: 'fila', nome: 'Fila de decisão' },
+  { id: 'decididos', nome: 'Decididos' },
+  { id: 'amostra', nome: 'Revisão por amostragem' },
+  { id: 'relatorio', nome: 'Relatório e subsídios' },
+] as const;
+type AbaId = (typeof ABAS)[number]['id'];
+const abaDaUrl = (v: string | null): AbaId => ABAS.find((a) => a.id === v)?.id ?? 'fila';
+
+const BASE = dados.amostra as ILinha[];
+const ENXAME = dados.enxame as IDadosEnxame | null;
+const PEDIDOS = construirPedidos(ENXAME, INTERVENCOES);
+const VEREDITOS: { v: Veredito; nome: string }[] = [
+  { v: 'VP', nome: 'Verdadeiro' },
+  { v: 'FP', nome: 'Falso positivo' },
+  { v: '?', nome: 'Dúvida' },
+];
+
+function baixar(nome: string, texto: string) {
+  const url = URL.createObjectURL(new Blob([texto], { type: 'text/markdown;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = nome;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const tomDaSituacao: Record<ReturnType<typeof resumir>['situacao'], { tom: StateTone; texto: string }> = {
+  'sem-revisao': { tom: 'idle', texto: 'Sem revisão humana' },
+  'amostra-pequena': { tom: 'warn', texto: 'Amostra pequena' },
+  'abaixo-do-minimo': { tom: 'bad', texto: 'Abaixo do mínimo' },
+  ok: { tom: 'good', texto: 'Critério atingido' },
+};
+
+function Abas({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) => void }) {
+  return (
+    <div role="tablist" aria-label="Seções da Revisão humana" style={{ display: 'flex', borderBottom: '1px solid var(--s-border-subtle)', flexWrap: 'wrap' }}>
+      {ABAS.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          role="tab"
+          id={`rh-aba-${a.id}`}
+          aria-selected={a.id === aba}
+          aria-controls="rh-painel"
+          onClick={() => onSelect(a.id)}
+          style={{ background: 'none', border: 0, borderBottom: a.id === aba ? '3px solid var(--s-link)' : '3px solid transparent', padding: '10px 16px', fontSize: 14, fontWeight: a.id === aba ? 600 : 400, color: 'var(--s-text)', cursor: 'pointer' }}
+        >
+          {a.nome}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Filtro = 'todos' | 'pendentes' | 'divergentes';
+
+function Amostra({ linhas, onMarcar }: { linhas: ILinha[]; onMarcar: (id: number, v: Veredito | '') => void }) {
+  const [filtro, setFiltro] = useState<Filtro>('pendentes');
+  const [repo, setRepo] = useState('');
+  const repos = useMemo(() => [...new Set(BASE.map((l) => l.repo))].sort(), []);
+  const visiveis = linhas.filter(
+    (l) => (repo === '' || l.repo === repo) && (filtro === 'todos' || (filtro === 'pendentes' ? l.humano === '' : l.humano !== '' && l.humano !== l.agente)),
+  );
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'end' }}>
+        <div role="group" aria-label="Filtrar por situação" style={{ display: 'flex', gap: 6 }}>
+          {(['pendentes', 'divergentes', 'todos'] as const).map((f) => (
+            <button key={f} type="button" className="sentinel-btn" aria-pressed={filtro === f} onClick={() => setFiltro(f)}>
+              {f === 'pendentes' ? 'Pendentes' : f === 'divergentes' ? 'Divergentes' : 'Todos'}
+            </button>
+          ))}
+        </div>
+        <label style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--s-text-3)' }}>
+          Repositório
+          <select value={repo} onChange={(e) => setRepo(e.target.value)} style={{ height: 32, maxWidth: 320 }}>
+            <option value="">Todos</option>
+            {repos.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+        <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{visiveis.length} de {linhas.length} achados</span>
+      </div>
+      {visiveis.length === 0 ? (
+        <div style={{ fontSize: 14, color: 'var(--s-text-3)', padding: '16px 0' }}>Nenhum achado neste filtro.</div>
+      ) : (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <caption style={{ textAlign: 'left', fontSize: 12, color: 'var(--s-text-3)', paddingBottom: 6 }}>Achados para conferir. O veredito do agente aparece na coluna Agente; marque o seu na última coluna.</caption>
+            <thead>
+              <tr style={{ background: 'var(--s-header-row)', textAlign: 'left' }}>
+                {['Repositório', 'Regra', 'Local', 'Agente', 'Seu veredito'].map((h) => (
+                  <th key={h} scope="col" style={{ padding: '8px 10px', fontWeight: 600 }}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {visiveis.map((l) => (
+                <tr key={l.id} style={{ borderBottom: '1px solid var(--s-border)', background: l.humano !== '' && l.humano !== l.agente ? 'var(--s-bad-bg)' : undefined }}>
+                  <td style={{ padding: '8px 10px' }}>{l.repo}</td>
+                  <td style={{ padding: '8px 10px' }}>
+                    <code style={{ fontFamily: mono }}>{l.regra}</code> <span style={{ color: 'var(--s-text-3)' }}>({l.severidade})</span>
+                  </td>
+                  <td style={{ padding: '8px 10px' }}>
+                    <a href={l.url} target="_blank" rel="noreferrer">{l.local}<span className="sentinel-sr-only"> (abre no GitHub)</span></a>
+                  </td>
+                  <td style={{ padding: '8px 10px' }}>{l.agente}</td>
+                  <td style={{ padding: '8px 10px' }}>
+                    <div role="group" aria-label={`Veredito para ${l.regra} em ${l.local}`} style={{ display: 'flex', gap: 4 }}>
+                      {VEREDITOS.map(({ v, nome }) => (
+                        <button key={v} type="button" className="sentinel-btn" aria-pressed={l.humano === v} aria-label={nome} title={nome} style={{ whiteSpace: 'nowrap', minWidth: 40, padding: '0 8px' }} onClick={() => onMarcar(l.id, l.humano === v ? '' : v)}>
+                          {v}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Relatorio({ texto, linhas }: { texto: string; linhas: ILinha[] }) {
+  const [copiado, setCopiado] = useState(false);
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(true);
+    } catch {
+      setCopiado(false);
+    }
+  };
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={() => void copiar()}>Copiar relatório</button>
+        <button type="button" className="sentinel-btn" onClick={() => baixar('revisao-humana-subsidios.md', texto)}>Baixar relatório (.md)</button>
+        <button type="button" className="sentinel-btn" onClick={() => baixar('revisao-humana-linhas.md', linhasMarkdown(linhas))}>Baixar linhas da tabela (.md)</button>
+        <span role="status" style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{copiado ? 'Copiado.' : ''}</span>
+      </div>
+      <p style={{ margin: 0, fontSize: 13, color: 'var(--s-text-3)' }}>
+        Para valer no projeto: cole as linhas da tabela em <code style={{ fontFamily: mono }}>docs/evolucao/revisao-humana.md</code>, rode <code style={{ fontFamily: mono }}>python scripts/concordancia-revisao.py</code> e leve o relatório para o PLACAR.
+      </p>
+      <pre aria-label="Relatório gerado" style={{ margin: 0, padding: 14, background: 'var(--s-surface)', border: '1px solid var(--s-border)', fontFamily: mono, fontSize: 12.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{texto}</pre>
+    </div>
+  );
+}
+
+/**
+ * PROTÓTIPO · Revisão humana: a tela que centraliza o que só uma pessoa pode fazer para o Sentinel evoluir
+ * (fila de intervenções, revisão por amostragem com concordância ao vivo e relatório de subsídios).
+ * Os dados vêm de scripts/gerar-dados-revisao-humana.py; as marcações ficam só no navegador e saem pela exportação.
+ */
+export function RevisaoHumanaPage() {
+  const [params, setParams] = useSearchParams();
+  const aba = abaDaUrl(params.get('aba'));
+  const [guardado, setGuardado] = useState(ler);
+  useEffect(() => gravar(guardado), [guardado]);
+
+  const linhas = useMemo(() => aplicar(BASE, guardado.decisoes), [guardado.decisoes]);
+  const resumo = useMemo(() => resumir(linhas), [linhas]);
+  const feitos = useMemo(() => Object.keys(guardado.pedidos), [guardado.pedidos]);
+  const abertos = useMemo(() => PEDIDOS.filter((p) => !feitos.includes(p.id)), [feitos]);
+  const bloqueantes = abertos.filter((p) => p.bloqueante).length;
+  const maisAntigo = abertos.reduce<number | null>((m, p) => (p.idadeH !== null && (m === null || p.idadeH > m) ? p.idadeH : m), null);
+  const relatorio = useMemo(() => gerarRelatorio({ linhas, intervencoes: INTERVENCOES, feitos, data: new Date().toISOString().slice(0, 10) }), [linhas, feitos]);
+  const situacao = tomDaSituacao[resumo.situacao];
+  const nCorrigir = regrasParaCorrigir(linhas).length;
+
+  const marcar = (id: number, v: Veredito | '') =>
+    setGuardado((g) => {
+      const decisoes: Decisoes = { ...g.decisoes };
+      if (v === '') delete decisoes[id];
+      else decisoes[id] = v;
+      return { ...g, decisoes };
+    });
+  const decidir = (id: string, tipo: TipoDecisao, nota: string) =>
+    setGuardado((g) => ({ ...g, pedidos: { ...g.pedidos, [id]: { tipo, nota, em: new Date().toISOString() } } }));
+  const desfazer = (id: string) =>
+    setGuardado((g) => {
+      const pedidos = { ...g.pedidos };
+      delete pedidos[id];
+      return { ...g, pedidos };
+    });
+  const zerar = () => setGuardado({ decisoes: {}, pedidos: {} });
+
+  return (
+    <PageShell crumbs={[{ label: 'Início', to: '/' }, { label: 'Revisão humana' }]}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <h1 style={{ margin: 0, fontSize: 26, fontWeight: 400 }}>Revisão humana</h1>
+        <span style={{ color: 'var(--s-text-3)' }}>
+          A Mesa de decisão da evolução do Sentinel: o que o enxame, o ciclo e as auditorias precisam de uma pessoa, em uma fila só. Protótipo: lê as fontes e não escreve nelas; as decisões ficam neste navegador.
+        </span>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+        <Tile label="Pedidos abertos" value={`${abertos.length} / ${PEDIDOS.length}`} tone={abertos.length > 0 ? 'warn' : 'good'} />
+        <Tile label="Bloqueantes" value={bloqueantes} tone={bloqueantes > 0 ? 'bad' : 'good'} />
+        <Tile label="Espera mais longa" value={textoIdade(maisAntigo)} />
+        <Tile label={`Conferidos (meta ${MIN_REVISADOS})`} value={`${resumo.revisadas} / ${resumo.total}`} tone={resumo.revisadas >= MIN_REVISADOS ? 'good' : 'warn'} />
+      </div>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Pill tone={situacao.tom}>{situacao.texto}</Pill>
+        <span style={{ fontSize: 13, color: 'var(--s-text-3)' }}>
+          Concordância agente × pessoa: {resumo.taxa === null ? 'n/d' : `${Math.round(resumo.taxa * 100)}%`} (mínimo {Math.round(MIN_CONCORDANCIA * 100)}%) · regras a corrigir: {nCorrigir}. Eixos 2 e 10 do PLACAR dependem disto.
+        </span>
+        <button type="button" className="sentinel-btn sentinel-btn--danger" onClick={zerar}>Zerar marcações</button>
+      </div>
+      <Abas aba={aba} onSelect={(id) => setParams({ aba: id })} />
+      <div role="tabpanel" id="rh-painel" aria-labelledby={`rh-aba-${aba}`}>
+        {aba === 'fila' && <Fila pedidos={abertos} onDecidir={decidir} onAbrirAmostra={() => setParams({ aba: 'amostra' })} />}
+        {aba === 'decididos' && <Decididos pedidos={PEDIDOS} decididos={guardado.pedidos} onDesfazer={desfazer} />}
+        {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} />}
+        {aba === 'relatorio' && <Relatorio texto={relatorio} linhas={linhas} />}
+      </div>
+    </PageShell>
+  );
+}

@@ -54,6 +54,7 @@ describe('AppShell', () => {
       'Sistemas',
       'Informações de Auditoria',
       'Claude (MCP)',
+      'Revisão humana',
       'Ranking de Sistemas',
       'Guia de código',
       'Relatórios',
