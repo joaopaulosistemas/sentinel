@@ -903,6 +903,27 @@
     "JAVASCRIPT"
    ],
    "repo": "zenato/puppeteer-renderer"
+  },
+  {
+   "commit": "f5719ae0f757a7482e54d1ebda945dd304cf2529",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "DOCKER",
+    "JAVA",
+    "KUBERNETES"
+   ],
+   "repo": "snyk-labs/java-goof"
+  },
+  {
+   "commit": "e5c6c7a5b7edaaddf5c2856d491023edffd59877",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVA",
+    "SPRING"
+   ],
+   "repo": "DataDog/vulnerable-java-application"
   }
  ]
 }

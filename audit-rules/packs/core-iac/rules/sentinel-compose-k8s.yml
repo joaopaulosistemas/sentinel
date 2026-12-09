@@ -145,7 +145,7 @@ rules:
       owasp: A05:2021 - Security Misconfiguration
 
   - id: sentinel-k8s-imagem-latest
-    pattern-regex: '(?m)^[ \t]*image:[ \t]*["'']?[\w./\-]+:latest\b'
+    pattern-regex: '(?m)^[ \t]*(?:-[ \t]+)?image:[ \t]*["'']?[\w./\-${}]+:latest\b'
     message: >
       Imagem com a tag :latest num manifesto: o deploy deixa de ser reprodutível e o rollback não sabe voltar para
       o que rodava. Fixe a versão (ou o digest).

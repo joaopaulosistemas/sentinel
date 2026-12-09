@@ -56,3 +56,37 @@ Cookie c = new Cookie("b_id", basketId); c.setHttpOnly(true); response.addCookie
 <h3>Exemplo de injeção</h3>
 <!-- ok: sentinel-jsp-sql-concatenado -->
 <pre>String q = "SELECT * FROM Users WHERE name = '" + nome + "'";</pre>
+
+<%-- casos de sentinel-jsp-xss-el-parametro --%>
+<!-- ruleid: sentinel-jsp-xss-el-parametro -->
+<h1>Search results for title: '${param.title}' </h1>
+<!-- ruleid: sentinel-jsp-xss-el-parametro -->
+<div align="center">No todo with title '${param["title"]}'</div>
+<!-- ruleid: sentinel-jsp-xss-el-parametro -->
+<p>Origem: ${header.referer}</p>
+<!-- ruleid: sentinel-jsp-xss-el-parametro -->
+<td><tl:highlight pattern="${param.title}" cssClass="label">${todo.title}</tl:highlight></td>
+<!-- ok: sentinel-jsp-xss-el-parametro -->
+<h1>Busca: <c:out value="${param.title}"/></h1>
+<!-- ok: sentinel-jsp-xss-el-parametro -->
+<h1>Busca: ${fn:escapeXml(param.title)}</h1>
+<!-- ok: sentinel-jsp-xss-el-parametro -->
+<c:if test="${param.error != null}"><p>Erro no login</p></c:if>
+<!-- ok: sentinel-jsp-xss-el-parametro -->
+<s:textfield name="title" value="${param.title}"/>
+<!-- ok: sentinel-jsp-xss-el-parametro -->
+<p>Total: ${requestScope.totalCount}</p>
+<%--
+    Comentário longo que cita ${param.title} como exemplo.
+    linha 3
+    linha 4
+    linha 5
+    linha 6
+    linha 7
+    linha 8
+    linha 9
+    linha 10
+    linha 11
+    <!-- ok: sentinel-jsp-xss-el-parametro -->
+    ${param.exemplo}
+--%>
