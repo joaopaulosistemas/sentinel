@@ -188,5 +188,79 @@ class TaintEntreFuncoes(unittest.TestCase):
             self.assertEqual([], testar_pacote.verifica(pacote))
 
 
+PACOTES = os.path.join(os.path.dirname(AQUI), "audit-rules", "packs")
+
+
+def _chaves_de_remediacao(pacotes=PACOTES):
+    """Chaves de todos os remediation/*.yml, em minúsculas, como o PackLoader instala no RemediationCatalog."""
+    import glob
+    import yaml
+    chaves = set()
+    for arquivo in glob.glob(os.path.join(pacotes, "*", "remediation", "*.y*ml")):
+        with open(arquivo, encoding="utf-8") as f:
+            for item in yaml.safe_load(f) or []:
+                chaves.add(str(item["key"]).lower())
+    return chaves
+
+
+def _regras_error(pacotes=PACOTES):
+    """(arquivo, id) de toda regra severity ERROR em <pacote>/rules/ (os testes ficam de fora)."""
+    import glob
+    import yaml
+    regras = []
+    for arquivo in sorted(glob.glob(os.path.join(pacotes, "*", "rules", "**", "*.y*ml"), recursive=True)):
+        if f"{os.sep}tests{os.sep}" in arquivo:
+            continue
+        with open(arquivo, encoding="utf-8") as f:
+            doc = yaml.safe_load(f)
+        if not isinstance(doc, dict):
+            continue
+        for regra in doc.get("rules") or []:
+            if str(regra.get("severity", "")).upper() == "ERROR":
+                regras.append((os.path.relpath(arquivo, pacotes), regra["id"]))
+    return regras
+
+
+def _sem_remediacao(regras, chaves):
+    """Mesma regra do RemediationCatalog.forFinding: há orientação se o id (minúsculo) CONTÉM alguma chave."""
+    return [(arq, rid) for arq, rid in regras if not any(c in rid.lower() for c in chaves)]
+
+
+class RemediacaoDasRegrasError(unittest.TestCase):
+    """L-043: toda regra ERROR dos pacotes precisa de orientação de correção no RemediationCatalog."""
+
+    def test_toda_regra_error_tem_remediacao(self):
+        regras = _regras_error()
+        self.assertTrue(regras, "nenhuma regra ERROR encontrada: caminho dos pacotes errado?")
+        faltando = _sem_remediacao(regras, _chaves_de_remediacao())
+        self.assertEqual([], faltando, "regras ERROR sem chave em remediation/*.yml (RemediationCatalog casa por contains)")
+
+    def test_casamento_por_contains_como_no_catalogo(self):
+        regras = [("a.yml", "Sentinel-JDBC-Senha-Fixa"), ("a.yml", "sentinel-outra")]
+        self.assertEqual([("a.yml", "sentinel-outra")], _sem_remediacao(regras, {"sentinel-jdbc-senha-fixa"}))
+
+    def test_entradas_novas_tem_summary_before_after_e_refs_owasp_e_cwe(self):
+        import yaml
+        arquivo = os.path.join(PACOTES, "core-security", "remediation", "remediation.yml")
+        with open(arquivo, encoding="utf-8") as f:
+            por_chave = {str(i["key"]).lower(): i for i in yaml.safe_load(f)}
+        esperado = {
+            "sentinel-jdbc-senha-fixa": "CWE-798",
+            "sentinel-spring-oauth-segredo-fixo": "CWE-798",
+            "sentinel-spring-usuario-memoria-senha-fixa": "CWE-798",
+            "sentinel-node-node-serialize-unserialize": "CWE-502",
+        }
+        for chave, cwe in esperado.items():
+            with self.subTest(chave=chave):
+                item = por_chave.get(chave)
+                self.assertIsNotNone(item, f"falta a chave {chave}")
+                for campo in ("summary", "before", "after"):
+                    self.assertTrue(str(item.get(campo) or "").strip(), f"{chave}: '{campo}' vazio")
+                refs = item.get("refs") or []
+                self.assertTrue(any("cheatsheetseries.owasp.org" in r for r in refs), f"{chave}: sem Cheat Sheet OWASP")
+                numero = cwe.split("-")[1]
+                self.assertIn(f"https://cwe.mitre.org/data/definitions/{numero}.html", refs, f"{chave}: sem {cwe}")
+
+
 if __name__ == "__main__":
     unittest.main()
