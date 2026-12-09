@@ -111,8 +111,11 @@ rules:
           while (...) { ... }
       - pattern-not-inside: |
           do { ... } while (...);
+      # THI03-J exige só que wait() fique dentro de um laço que reteste a condição, de qualquer tipo.
+      - pattern-not-inside: |
+          for (...) { ... }
     message: >
-      wait() precisa ficar dentro de um while que reteste a condição: a thread pode acordar sem notify (acordo
+      wait() precisa ficar dentro de um laço que reteste a condição: a thread pode acordar sem notify (acordo
       espúrio) ou depois que outra thread já consumiu a condição. Use while (!condicao) { lock.wait(); }.
     severity: WARNING
     languages: [java]

@@ -71,6 +71,27 @@ class Exemplo {
                 lock.wait();
             }
         }
+        for (;;) {
+            synchronized (lock) {
+                if (pronto) {
+                    break;
+                }
+                // ok: sentinel-cert-wait-fora-de-loop
+                lock.wait();
+            }
+        }
+        for (int tentativa = 0; tentativa < 3 && !pronto; tentativa++) {
+            synchronized (lock) {
+                // ok: sentinel-cert-wait-fora-de-loop
+                lock.wait(100);
+            }
+        }
+        for (Object item : new Object[] {lock}) {
+            synchronized (item) {
+                // ok: sentinel-cert-wait-fora-de-loop
+                item.wait(100);
+            }
+        }
     }
 
     void travas(String nome, Integer numero) {
