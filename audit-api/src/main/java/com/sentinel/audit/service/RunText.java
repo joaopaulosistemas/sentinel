@@ -22,6 +22,8 @@ final class RunText {
     private static final int MAX_TOOL_SOURCE  = 100;
     private static final int MAX_CVE_ID       = 50;
     private static final int MAX_ERROR_MESSAGE = 1000;
+    private static final int MAX_CONFIDENCE_REASON = 300;
+    private static final int MAX_AI_RECOMMENDATION = 2000;
 
     private RunText() {
     }
@@ -58,6 +60,8 @@ final class RunText {
         f.setRuleId(truncate(f.getRuleId(), MAX_RULE_ID));
         f.setToolSource(truncate(f.getToolSource(), MAX_TOOL_SOURCE));
         f.setCveId(truncate(f.getCveId(), MAX_CVE_ID));
+        f.setConfidenceReason(truncate(f.getConfidenceReason(), MAX_CONFIDENCE_REASON));
+        f.setAiRecommendation(truncate(f.getAiRecommendation(), MAX_AI_RECOMMENDATION));
     }
 
     static String truncate(String value, int max) {
