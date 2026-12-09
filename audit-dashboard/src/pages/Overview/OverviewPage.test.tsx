@@ -11,6 +11,8 @@ const system = (over: Partial<ISystemSummaryResponse>): ISystemSummaryResponse =
 });
 
 let pendingFor: (requestUrl: string) => unknown[] = () => [];
+let auditsStatus = 200;
+let pendingStatus = 200;
 
 function renderPage(systems: ISystemSummaryResponse[], onCall?: (url: string, init?: RequestInit) => void) {
   vi.stubGlobal(
@@ -22,6 +24,7 @@ function renderPage(systems: ISystemSummaryResponse[], onCall?: (url: string, in
         return new Response(JSON.stringify({ id: 77, systemId: 5, systemName: 'conta', branch: 'develop', status: 'PENDING', riskScore: null, findingsSummary: {}, startedAt: daysAgo(0), completedAt: null }), { status: 202 });
       }
       if (requestUrl.startsWith('/api/v1/audits')) {
+        if (auditsStatus !== 200) return new Response(JSON.stringify({ message: 'falha no servidor' }), { status: auditsStatus });
         return new Response(
           JSON.stringify([
             { id: 9, systemId: 2, systemName: 'portal', branch: 'main', status: 'PENDING', riskScore: null, findingsSummary: {}, startedAt: daysAgo(0), completedAt: null },
@@ -31,6 +34,7 @@ function renderPage(systems: ISystemSummaryResponse[], onCall?: (url: string, in
         );
       }
       if (requestUrl.includes('/pending-actions/')) {
+        if (pendingStatus !== 200) return new Response(JSON.stringify({ message: 'falha no servidor' }), { status: pendingStatus });
         return new Response(JSON.stringify(pendingFor(requestUrl)), { status: 200 });
       }
       return new Response(JSON.stringify(systems), { status: 200 });
@@ -48,6 +52,8 @@ function renderPage(systems: ISystemSummaryResponse[], onCall?: (url: string, in
 afterEach(() => {
   vi.unstubAllGlobals();
   pendingFor = () => [];
+  auditsStatus = 200;
+  pendingStatus = 200;
 });
 
 describe('OverviewPage', () => {
@@ -110,5 +116,30 @@ describe('OverviewPage', () => {
     renderPage([system({ id: 1, name: 'conta', lastAuditScore: 63, scoreDelta: 2 })]);
     expect(await screen.findByText('+2 desde a auditoria anterior')).toBeInTheDocument();
     expect(screen.getByText('nota subiu 2 pontos', { exact: false })).toBeInTheDocument();
+  });
+
+  it('com /api/v1/audits devolvendo 500, o KPI de execução fica indisponível em vez de mostrar 0', async () => {
+    auditsStatus = 500;
+    renderPage([system({ id: 2, name: 'portal' })]);
+    const kpi = (await screen.findByText('Em execução agora')).parentElement as HTMLElement;
+    expect(await within(kpi).findByText('indisponível')).toBeInTheDocument();
+    expect(within(kpi).getByText('-')).toBeInTheDocument();
+    expect(within(kpi).queryByText('0')).not.toBeInTheDocument();
+    expect(within(kpi).queryByText('nenhuma auditoria')).not.toBeInTheDocument();
+  });
+
+  it('sem pedidos e sem erro, o aviso do Claude não aparece', async () => {
+    renderPage([system({ id: 5, name: 'conta' })]);
+    expect(await screen.findByText('Precisam de atenção')).toBeInTheDocument();
+    expect(screen.queryByText(/pedidos? do Claude/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Não foi possível verificar os pedidos do Claude/)).not.toBeInTheDocument();
+  });
+
+  it('com a consulta de pedidos do Claude falhando, o aviso indica erro em vez de sumir', async () => {
+    pendingStatus = 500;
+    renderPage([system({ id: 5, name: 'conta' })]);
+    const alert = await screen.findByText('Não foi possível verificar os pedidos do Claude de 1 sistema');
+    expect(alert.closest('[role="alert"]')).not.toBeNull();
+    expect(screen.getByText(/conta/, { selector: '[role="alert"] *' })).toBeInTheDocument();
   });
 });
