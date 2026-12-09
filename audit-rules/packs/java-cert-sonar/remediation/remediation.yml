@@ -34,7 +34,7 @@
   regression-risk: MEDIUM
 
 - key: "sentinel-cert-wait-fora-de-loop"
-  summary: "Coloque o wait() dentro de um while que reteste a condição; trate acordos espúrios e notificações perdidas."
+  summary: "Coloque o wait() dentro de um laço (while, do-while ou for) que reteste a condição; trate acordos espúrios e notificações perdidas."
   before: "synchronized (lock) { lock.wait(); }"
   after: "synchronized (lock) { while (!pronto) { lock.wait(); } }"
   effort: S
