@@ -98,6 +98,32 @@ class RunTextTest {
     }
 
     @Test
+    void motivoDaConfiancaERecomendacaoDaIaCabemNaColuna() {
+        // confidence_reason varchar(300) e ai_recommendation varchar(2000): V1__baseline.sql e Finding.
+        Finding f = new Finding();
+        f.setConfidenceReason("m".repeat(400));
+        f.setAiRecommendation("a".repeat(2500));
+
+        RunText.fitColumns(f);
+
+        assertEquals(300, f.getConfidenceReason().length());
+        assertTrue(f.getConfidenceReason().endsWith("..."));
+        assertEquals(2000, f.getAiRecommendation().length());
+        assertTrue(f.getAiRecommendation().endsWith("..."));
+    }
+
+    @Test
+    void motivoDaConfiancaCurtoOuNuloFicaComoEsta() {
+        Finding f = new Finding();
+        f.setConfidenceReason("arquivo de teste");
+
+        RunText.fitColumns(f);
+
+        assertEquals("arquivo de teste", f.getConfidenceReason());
+        assertNull(f.getAiRecommendation());
+    }
+
+    @Test
     void achadoCurtoENuloFicamComoEstao() {
         Finding f = new Finding();
         f.setTitle("SQL injection");
