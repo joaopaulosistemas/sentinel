@@ -1,0 +1,1 @@
+sentinel-arch-conv-ui-sem-acesso-a-dados@libs/loja/ui-lista/src/lista.ts:4

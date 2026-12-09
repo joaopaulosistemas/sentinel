@@ -26,7 +26,9 @@ conventions:
     title: "Biblioteca ui acessa dados"
     files: ["libs/**/ui-*/**/*.ts", "libs/**/ui/**/*.ts"]
     exclude: ["**/*.spec.ts", "**/*.stories.ts"]
-    forbid: "@angular/common/http|\\bHttpClient\\b|@ngrx/"
+    # Preso à instrução import (um achado por import, na linha do import): comentário, parâmetro de construtor
+    # e inject(HttpClient) não repetem a mesma violação. [^;'"] não deixa o casamento passar para o import seguinte.
+    forbid: "^[ \\t]*import\\b[^;'\"]*?(\\bHttpClient\\b|['\"](@angular/common/http|@ngrx/))"
     severity: medium
     message: "Componente de UI (burro) não usa HttpClient nem store. Receba os dados por @Input e emita eventos por @Output; a feature faz a busca."
   - id: componente-standalone
