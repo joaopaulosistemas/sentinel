@@ -12,6 +12,7 @@ interface IPendingBySystem {
 /**
  * Pedidos do Claude (via MCP) que esperam decisão de uma pessoa, somados de todos os sistemas.
  * Compartilha a chave com o painel do sistema, então aprovar lá atualiza aqui.
+ * `failed` lista os sistemas cuja consulta falhou sem dado anterior: eles não entram no total como zero.
  */
 export function usePendingClaude() {
   const { data: systems } = useSystems();
@@ -23,6 +24,7 @@ export function usePendingClaude() {
       refetchInterval: 60_000,
     })),
   });
+  const failed = list.filter((_, i) => results[i]?.isError && !Array.isArray(results[i]?.data));
   const bySystem: IPendingBySystem[] = list
     .map((system, i) => {
       const data = results[i]?.data;
@@ -31,5 +33,5 @@ export function usePendingClaude() {
     })
     .filter((r) => r.count > 0);
   const total = bySystem.reduce((acc, r) => acc + r.count, 0);
-  return { total, bySystem };
+  return { total, bySystem, failed };
 }

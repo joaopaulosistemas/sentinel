@@ -52,23 +52,30 @@ function criticalKpi(list: ISystemSummaryResponse[]): IKpi {
 
 interface IKpiInput {
   list: ISystemSummaryResponse[];
-  recent: IAuditRunResponse[];
+  /** null quando a consulta das auditorias falhou e não há dado anterior. */
+  recent: IAuditRunResponse[] | null;
   now: number;
+}
+
+function runningKpi(recent: IAuditRunResponse[] | null): IKpi {
+  const label = 'Em execução agora';
+  if (recent === null) return { label, value: '-', color: 'var(--s-text-3)', note: 'indisponível' };
+  const runningRuns = recent.filter(isActiveRun);
+  return {
+    label,
+    value: runningRuns.length,
+    color: 'var(--s-link)',
+    note: runningRuns.length > 0 ? names([...new Set(runningRuns.map((r) => r.systemName))]) : 'nenhuma auditoria',
+  };
 }
 
 function buildKpis({ list, recent, now }: IKpiInput): IKpi[] {
   const avg = averageScore(list);
-  const runningRuns = recent.filter(isActiveRun);
   const staleSystems = list.filter((s) => isStale(s, now));
   return [
     { label: 'Nota média', value: avg ?? '-', color: scoreColor(avg), note: averageNote(averageDelta(list), list.length) },
     criticalKpi(list),
-    {
-      label: 'Em execução agora',
-      value: runningRuns.length,
-      color: 'var(--s-link)',
-      note: runningRuns.length > 0 ? names([...new Set(runningRuns.map((r) => r.systemName))]) : 'nenhuma auditoria',
-    },
+    runningKpi(recent),
     {
       label: `Sem auditar há mais de ${STALE_DAYS} dias`,
       value: staleSystems.length,
@@ -132,8 +139,18 @@ function StartedNotice({ run }: { run: IAuditRunResponse }) {
   );
 }
 
-function PendingClaudeNotice({ pending }: { pending: ReturnType<typeof usePendingClaude> }) {
-  if (pending.total === 0) return null;
+function PendingClaudeError({ failed }: { failed: ISystemSummaryResponse[] }) {
+  return (
+    <div role="alert" style={{ ...noticeBox, borderLeft: '4px solid var(--s-danger-text)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <strong style={{ fontWeight: 600 }}>
+        Não foi possível verificar os pedidos do Claude de {failed.length} {plural(failed.length, systemsWord)}
+      </strong>
+      <span style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{names(failed.map((s) => s.name))}. Pode haver pedidos esperando sua decisão.</span>
+    </div>
+  );
+}
+
+function PendingClaudeList({ pending }: { pending: ReturnType<typeof usePendingClaude> }) {
   return (
     <div role="status" style={{ ...noticeBox, display: 'flex', flexDirection: 'column', gap: 6 }}>
       <strong style={{ fontWeight: 600 }}>
@@ -147,6 +164,16 @@ function PendingClaudeNotice({ pending }: { pending: ReturnType<typeof usePendin
         ))}
       </span>
     </div>
+  );
+}
+
+/** Pedidos do Claude: a lista quando há pendentes e um alerta quando a consulta falhou, para não sumir em silêncio. */
+function PendingClaudeNotice({ pending }: { pending: ReturnType<typeof usePendingClaude> }) {
+  return (
+    <>
+      {pending.failed.length > 0 && <PendingClaudeError failed={pending.failed} />}
+      {pending.total > 0 && <PendingClaudeList pending={pending} />}
+    </>
   );
 }
 
@@ -217,7 +244,7 @@ function OverviewError({ error }: { error: unknown }) {
 /** Visão geral: quatro números, quem precisa de atenção e as últimas auditorias; daqui se inicia uma auditoria. */
 export function OverviewPage() {
   const { data: systems, isLoading, error } = useSystems();
-  const { data: recent } = useRecentAudits(20);
+  const { data: recent, error: recentError } = useRecentAudits(20);
   const [pickedId, setPickedId] = useState('');
   const [started, setStarted] = useStartedNotice();
   const pendingClaude = usePendingClaude();
@@ -235,7 +262,7 @@ export function OverviewPage() {
       <OverviewHeader list={list} picked={picked} onPick={setPickedId} onStart={() => picked && setStartTarget(picked)} />
       {started && <StartedNotice run={started} />}
       <PendingClaudeNotice pending={pendingClaude} />
-      <KpiGrid kpis={buildKpis({ list, recent: recent ?? [], now })} />
+      <KpiGrid kpis={buildKpis({ list, recent: recent ?? (recentError ? null : []), now })} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(380px, 100%), 1fr))', gap: 24, alignItems: 'start' }}>
         <AttentionList rows={attentionRows(list, now)} />
         <RecentAudits />
