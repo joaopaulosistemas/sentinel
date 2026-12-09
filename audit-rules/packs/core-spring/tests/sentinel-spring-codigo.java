@@ -34,6 +34,49 @@ class Exemplos {
     public void criarValido2(@RequestBody @Valid ContaDto dto) {
     }
 
+    // ok: sentinel-spring-requestbody-sem-valid
+    public void criarComComentario(@Valid /* corpo validado */ @RequestBody ContaDto dto) {
+    }
+
+    // ok: sentinel-spring-requestbody-sem-valid
+    public void criarDoisEspacos(@Valid  @RequestBody ContaDto dto) {
+    }
+
+    public void criarLinhaAnterior(
+            @Valid
+            // ok: sentinel-spring-requestbody-sem-valid
+            @RequestBody ContaDto dto) {
+    }
+
+    // ok: sentinel-spring-requestbody-sem-valid
+    public void criarQualificado(@jakarta.validation.Valid @RequestBody ContaDto dto) {
+    }
+
+    // ok: sentinel-spring-requestbody-sem-valid
+    public void criarGrupo(@Validated(Grupo.class) @RequestBody ContaDto dto) {
+    }
+
+    // ok: sentinel-spring-requestbody-sem-valid
+    public void criarQualificadoDepois(@RequestBody @jakarta.validation.Valid ContaDto dto) {
+    }
+
+    // ok: sentinel-spring-requestbody-sem-valid
+    public void criarOpcional(@RequestBody(required = false) @Valid ContaDto dto) {
+    }
+
+    void documentar() {
+        // ok: sentinel-spring-requestbody-sem-valid
+        String dica = "anote o parâmetro com @RequestBody e @Valid";
+    }
+
+    // ruleid: sentinel-spring-requestbody-sem-valid
+    public void criarValidaOutro(@RequestBody ContaDto dto, @Valid @PathVariable Long id) {
+    }
+
+    // ruleid: sentinel-spring-requestbody-sem-valid
+    public void criarSoNotNull(@RequestBody @NotNull ContaDto dto) {
+    }
+
     void regras(HttpSecurity http) throws Exception {
         // ruleid: sentinel-spring-permitall-geral
         http.authorizeHttpRequests(a -> a.anyRequest().permitAll());
@@ -125,4 +168,12 @@ class ValueComSegredoPadrao {
     // ok: sentinel-spring-value-segredo-padrao
     @Value("${app.token.ttl:3600}")
     private int ttl;
+}
+
+interface ContaApi {
+    // ruleid: sentinel-spring-requestbody-sem-valid
+    void criar(@RequestBody ContaDto dto);
+
+    // ok: sentinel-spring-requestbody-sem-valid
+    void criarValido(@Valid @RequestBody ContaDto dto);
 }

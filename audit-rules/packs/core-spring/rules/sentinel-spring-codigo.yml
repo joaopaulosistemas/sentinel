@@ -20,14 +20,32 @@ rules:
       owasp: A01:2021 - Broken Access Control
 
   - id: sentinel-spring-requestbody-sem-valid
-    pattern-regex: '(?<!@Valid )(?<!@Validated )@RequestBody\b(?!\s+@Valid)(?!\s+@Validated)'
+    # Padrão estrutural em vez de regex: o regex antigo só aceitava "@Valid @RequestBody" com UM espaço e acusava
+    # comentário entre as anotações, quebra de linha, nome qualificado, @Validated(Grupo.class),
+    # @RequestBody(required = false) @Valid e até texto dentro de string.
+    patterns:
+      - pattern-either:
+          - pattern: $RET $M(..., @RequestBody $T $P, ...) { ... }
+          - pattern: $RET $M(..., @RequestBody $T $P, ...);
+          - pattern: $RET $M(..., @RequestBody(...) $T $P, ...) { ... }
+          - pattern: $RET $M(..., @RequestBody(...) $T $P, ...);
+      - focus-metavariable: $P
+      - pattern-not-inside: $RET $M(..., @Valid $T $P, ...) { ... }
+      - pattern-not-inside: $RET $M(..., @Valid $T $P, ...);
+      - pattern-not-inside: $RET $M(..., @jakarta.validation.Valid $T $P, ...) { ... }
+      - pattern-not-inside: $RET $M(..., @jakarta.validation.Valid $T $P, ...);
+      - pattern-not-inside: $RET $M(..., @javax.validation.Valid $T $P, ...) { ... }
+      - pattern-not-inside: $RET $M(..., @javax.validation.Valid $T $P, ...);
+      - pattern-not-inside: $RET $M(..., @Validated $T $P, ...) { ... }
+      - pattern-not-inside: $RET $M(..., @Validated $T $P, ...);
+      - pattern-not-inside: $RET $M(..., @Validated(...) $T $P, ...) { ... }
+      - pattern-not-inside: $RET $M(..., @Validated(...) $T $P, ...);
     message: >
       Corpo da requisição recebido sem validação. Acrescente @Valid (ou @Validated) ao parâmetro e declare as
       restrições (@NotNull, @Size, @Email...) no DTO; sem isso entrada inválida chega à regra de negócio.
     severity: WARNING
-    languages: [regex]
+    languages: [java]
     paths:
-      include: ["*.java"]
       exclude: ["**/test/**", "**/target/**"]
     metadata:
       category: security
