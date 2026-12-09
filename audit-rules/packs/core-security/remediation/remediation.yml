@@ -1063,3 +1063,55 @@
     window.location.href = interno ? destino : '/'
   refs:
     - "https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html"
+
+- key: "sentinel-jdbc-senha-fixa"
+  summary: "Tire a senha do banco do código: leia de variável de ambiente ou cofre de segredos (ou use o DataSource do container) e troque a senha atual, que já está exposta."
+  before: "Connection c = DriverManager.getConnection(url, \"app\", \"S3nh@Fixa\");"
+  after: |-
+    String senha = System.getenv("DB_PASSWORD");   // ou cofre de segredos / DataSource configurado fora do código
+    Connection c = DriverManager.getConnection(url, System.getenv("DB_USER"), senha);
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+    - "https://cwe.mitre.org/data/definitions/798.html"
+
+- key: "sentinel-spring-oauth-segredo-fixo"
+  summary: "Não grave o client secret do OAuth2 no código: leia de configuração externa ou cofre, guarde-o codificado (PasswordEncoder) e rotacione o segredo já exposto."
+  before: "clients.inMemory().withClient(\"app\").secret(\"segredo123\")"
+  after: |-
+    @Value("${oauth.client-secret}") String segredo;   // injetado por variável de ambiente ou cofre
+    clients.inMemory().withClient("app").secret(passwordEncoder.encode(segredo))
+  effort: S
+  regression-risk: LOW
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+    - "https://cwe.mitre.org/data/definitions/798.html"
+
+- key: "sentinel-spring-usuario-memoria-senha-fixa"
+  summary: "Não defina usuário com senha fixa no código: use um repositório de usuários real (UserDetailsService) ou leia a senha de configuração externa, sempre com hash (PasswordEncoder), e troque a senha exposta."
+  before: "auth.inMemoryAuthentication().withUser(\"admin\").password(\"{noop}admin123\").roles(\"ADMIN\")"
+  after: |-
+    @Bean
+    UserDetailsService usuarios(DataSource ds) {
+        return new JdbcUserDetailsManager(ds);   // senhas guardadas com hash (BCrypt/Argon2), fora do código
+    }
+  effort: M
+  regression-risk: MEDIUM
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html"
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html"
+    - "https://cwe.mitre.org/data/definitions/798.html"
+
+- key: "sentinel-node-node-serialize-unserialize"
+  summary: "Não passe texto externo ao `unserialize` do `node-serialize` (executa funções embutidas, CVE-2017-5941). Troque por JSON.parse e valide o formato do resultado."
+  before: "const perfil = serialize.unserialize(Buffer.from(req.cookies.perfil, 'base64').toString())"
+  after: |-
+    const perfil = JSON.parse(Buffer.from(req.cookies.perfil, 'base64').toString())
+    if (typeof perfil?.nome !== 'string') throw new Error('perfil inválido')   // valide os campos esperados
+  effort: S
+  regression-risk: MEDIUM
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
+    - "https://cwe.mitre.org/data/definitions/502.html"
+    - "https://nvd.nist.gov/vuln/detail/CVE-2017-5941"
