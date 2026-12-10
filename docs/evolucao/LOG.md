@@ -2594,3 +2594,19 @@ Lote do enxame, revisado e mergeado de uma vez (#464 a #471). Cada correção ve
 - **NÃO verificado:** validação, Benchmark, JUnit e painel (não mudaram). 4 disparos da `auditoria-completa` nesta execução (antes, depois e 2 regressões).
 - **Sem regra (backlog):** Zip Slip por biblioteca (`ZipUtil.unpack` do zt-zip, hoje só pelo CVE-2018-1002201 do Trivy no pom), IDOR em update/delete por id, upload só por content-type, senha comparada em consulta JPA nomeada, `toString` com senha, regex montada com atributo de tag (`Pattern.compile(this.pattern)`), saída sem escape em `SimpleTagSupport`, `struts.devMode=true`, `readonly=false` no `web.xml` do Tomcat, XSS armazenado por `${obj.campo}` (origem desconhecida para padrão). As fontes de taint de `sentinel-log-injection` não conhecem campo de Action do Struts.
 - **Branch:** 1 volta em `ciclo/estabilizacao-19`, com push a pedido do João; sem PR (a branch fecha com 6 voltas ou 2 sem ganho).
+
+
+## 12.135.0 (2026-12-10): oito correções do enxame (L-043 a L-059) e a volta 60 do ciclo
+
+Lote do enxame, aprovado pelo João e mergeado em 2026-12-09 (#475 a #482), na mesma janela da volta 60 do ciclo (#483, entrada "Ciclo, volta 60" acima). Cada correção veio com teste.
+
+- **L-043 (#475):** quatro regras ERROR de segurança saíam sem remediação porque `RemediationCatalog` casa pelo id da regra e faltavam as entradas; `remediation.yml` do `core-security` ganhou resumo, antes e depois de código, esforço, risco e referências (senha de banco, client secret do OAuth2 e usuário com senha fixa, entre elas).
+- **L-050 (#476):** só testes: `RoleAuthorizationFilterTest` cobre os cinco ramos do filtro de papéis (token OIDC, chave de API e os casos de recusa).
+- **L-052 (#477):** `sentinel-spring-requestbody-sem-valid` virou padrão estrutural em Java em vez de regex. O regex acusava comentário entre as anotações, quebra de linha, nome qualificado (`jakarta`/`javax`), `@Validated(Grupo.class)` e até texto dentro de string.
+- **L-054 (#478):** `ui-sem-acesso-a-dados` do pacote `arq-angular-nx` contava a mesma violação várias vezes (import, parâmetro de construtor, `inject`) e casava em comentário; agora o `forbid` fica preso à instrução `import`, um achado por import.
+- **L-055 (#479):** a Visão geral mostrava "0 em execução" e escondia os pedidos do Claude quando a API falhava; `usePendingClaude` passa a separar os sistemas cuja consulta falhou (`failed`) em vez de contá-los como zero, e a tela avisa.
+- **L-057 (#480):** `RunText.fitColumns` cortava oito campos, mas não `confidenceReason` (coluna de 300) nem `aiRecommendation` (coluna de 2000), e o persist do lote estourava; os dois entram no corte, com reticências.
+- **L-058 (#481):** `sentinel-cert-wait-fora-de-loop` acusava `wait()` dentro de `for`, mas a regra THI03-J pede só um laço que reteste a condição, de qualquer tipo; `for`, `for (;;)` e `for-each` passam a ser aceitos, e a remediação diz "laço".
+- **L-059 (#482):** falso negativo de SQL injection (CWE-89) na regra MyBatis de anotação: o regex só via `${...}` em string simples. Agora cobre `@Select(value = ...)` (e `@Update`, `@Delete`, `@Insert`), a lista `{"...", "..."}` e text block.
+- **Verificado:** a CI de push da `main` depois do lote (e9603fc) passou em todos os jobs. O check "Auditar vulnerable_react_app" é do workflow manual "Auditoria completa", falhou em "Cadastro do sistema falhou" e não faz parte da CI.
+- **NÃO verificado:** o código Java não foi compilado nesta sessão (Maven Central bloqueado); quem valida é a CI. A causa da falha do cadastro na "Auditoria completa" não foi investigada.

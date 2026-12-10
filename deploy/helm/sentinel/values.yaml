@@ -5,7 +5,7 @@
 # O chart recusa renderizar imagem sem tag ou com :latest quando não há digest, e digest fora do formato.
 
 api:
-  image: sentinel-audit-api:12.134.0        # tag fixa (nunca :latest); publique a imagem no seu registry com esta tag
+  image: sentinel-audit-api:12.135.0        # tag fixa (nunca :latest); publique a imagem no seu registry com esta tag
   imageDigest: ""                         # opcional: sha256:<64 hex>; fixa a imagem por conteúdo
   imagePullPolicy: IfNotPresent
   replicas: 1                             # >1 exige o agendador desligado em todas menos uma réplica (ver README)
@@ -42,7 +42,7 @@ api:
     capabilities: { drop: [ALL] }
 
 dashboard:
-  image: sentinel-audit-dashboard:12.134.0   # idem; a imagem roda como usuário sem privilégios na porta 8080
+  image: sentinel-audit-dashboard:12.135.0   # idem; a imagem roda como usuário sem privilégios na porta 8080
   imageDigest: ""
   imagePullPolicy: IfNotPresent
   replicas: 1
