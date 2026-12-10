@@ -1,9 +1,9 @@
 {
   "_comentario": "Estado do laço entre execuções (a sessão não lembra da anterior). O agente LÊ este arquivo no início e o ATUALIZA no mesmo commit de cada volta; o LOG continua sendo a narrativa. conjuntosSha256 é conferido por scripts/verificar-separacao.py (rode com --atualizar-hash depois de editar conjuntos.json).",
-  "ultimaVolta": 60,
-  "ultimoRepositorioTreino": "snyk-labs/java-goof",
-  "ultimaStack": "JAVA",
-  "branchAtual": "ciclo/estabilizacao-19",
+  "ultimaVolta": 61,
+  "ultimoRepositorioTreino": "fatihtuzunn/vulnerable_react_app",
+  "ultimaStack": "REACT",
+  "branchAtual": "ciclo/estabilizacao-20",
   "proximaBranch": null,
   "voltasNaBranch": 1,
   "voltasSemGanhoSeguidas": 0,
@@ -12,7 +12,7 @@
   "gabaritosValidacao": [
     "bnematzadeh/vulnerable-rest-api"
   ],
-  "conjuntosSha256": "fd6e25015032fcec09844a3374de86dedf25e6372b10d3c01bec6a0a2dbbd629",
+  "conjuntosSha256": "0900fc44211dea82632d828a61c39077b398a77bd4c66dcad214ff08a0f78006",
   "pendencias": [
     "Volta dedicada a avaliar o Joern para JS/TS (decisão pendente desde a 12.65.0)",
     "Aplicar no GitHub a proteção de .github/agente/protecao-main.json (exige o João)",
@@ -75,25 +75,11 @@
         "nota": "app Java web de treino; linguagem principal listada como CSS, conferir antes"
       },
       {
-        "repo": "nccgroup/GOATCasino",
-        "branch": "master",
-        "stack": "JAVASCRIPT",
-        "estrelas": 122,
-        "nota": "app Node de treino da NCC Group"
-      },
-      {
         "repo": "edu-secmachine/leaky-angular",
         "branch": "master",
         "stack": "JAVASCRIPT",
         "estrelas": 4,
         "nota": "Angular com falhas de propósito; único candidato Angular, mesmo autor de javulna e reactvulna (treino)"
-      },
-      {
-        "repo": "fatihtuzunn/vulnerable_react_app",
-        "branch": "master",
-        "stack": "JAVASCRIPT",
-        "estrelas": 7,
-        "nota": "React vulnerável; tamanho e quantidade de falhas não conferidos"
       }
     ]
   }

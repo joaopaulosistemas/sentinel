@@ -1,0 +1,169 @@
+{
+ "_comentario": "Falhas de fatihtuzunn/vulnerable_react_app (React + Express/Mongoose, JAVASCRIPT/REACT) lidas no codigo (treino), volta 61: XSS por dangerouslySetInnerHTML e innerHTML em 8 pontos, redirecionamento aberto por parametro de URL, prototype pollution em merge sem checagem, NoSQL injection no login (a checagem de tipo foi comentada), segredos fixos (JWT, API key, config), CORS aberto, senha salva em texto puro, token em localStorage e login/autorizacao feitos no navegador comparando com segredo do bundle. Escrito pelo mesmo agente que corrige, ANTES de ver os achados; entradas sem regra sao lacuna assumida. Regras aceitas conferidas contra o catalogo (ids existentes), nao contra os achados.",
+ "repo": "fatihtuzunn/vulnerable_react_app",
+ "falhas": [
+  {
+   "arquivo": "src/pages/Xss.jsx",
+   "linha": 40,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-react-dangerously"
+   ]
+  },
+  {
+   "arquivo": "src/pages/Xss.jsx",
+   "linha": 19,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-inner-html"
+   ]
+  },
+  {
+   "arquivo": "src/pages/Xss.jsx",
+   "linha": 77,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-inner-html"
+   ]
+  },
+  {
+   "arquivo": "src/pages/XssAll.jsx",
+   "linha": 27,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-inner-html"
+   ]
+  },
+  {
+   "arquivo": "src/pages/XssAll.jsx",
+   "linha": 57,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-react-dangerously"
+   ]
+  },
+  {
+   "arquivo": "src/pages/XssAll.jsx",
+   "linha": 90,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-xss-inner-html"
+   ]
+  },
+  {
+   "arquivo": "src/pages/XssAll.jsx",
+   "linha": 132,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-react-dangerously"
+   ]
+  },
+  {
+   "arquivo": "src/components/XssTest.jsx",
+   "linha": 25,
+   "cwe": "CWE-79",
+   "regras": [
+    "sentinel-react-dangerously"
+   ]
+  },
+  {
+   "arquivo": "src/pages/OpenRedirect.jsx",
+   "linha": 23,
+   "cwe": "CWE-601",
+   "regras": [
+    "sentinel-dom-open-redirect",
+    "sentinel-open-redirect"
+   ]
+  },
+  {
+   "arquivo": "src/pages/ProtoPollution.jsx",
+   "linha": 15,
+   "cwe": "CWE-1321",
+   "regras": [
+    "sentinel-node-prototype-pollution"
+   ]
+  },
+  {
+   "arquivo": "backend/server.js",
+   "linha": 58,
+   "cwe": "CWE-943",
+   "regras": [
+    "sentinel-node-nosql-operador",
+    "sentinel-node-mongo-corpo-inteiro"
+   ]
+  },
+  {
+   "arquivo": "backend/server.js",
+   "linha": 11,
+   "cwe": "CWE-798",
+   "regras": [
+    "sentinel-api-jwt-chave-fixa-js",
+    "sentinel-api-jwt-segredo-padrao-js",
+    "sentinel-senha-fixa-no-codigo"
+   ]
+  },
+  {
+   "arquivo": "backend/server.js",
+   "linha": 14,
+   "cwe": "CWE-942",
+   "regras": [
+    "sentinel-api-cors-aberto-js",
+    "sentinel-api-cors-wildcard"
+   ]
+  },
+  {
+   "arquivo": "backend/server.js",
+   "linha": 40,
+   "cwe": "CWE-256",
+   "regras": []
+  },
+  {
+   "arquivo": "src/components/Search.jsx",
+   "linha": 4,
+   "cwe": "CWE-798",
+   "regras": [
+    "sentinel-node-credencial-literal-atribuida",
+    "sentinel-senha-fixa-no-codigo"
+   ]
+  },
+  {
+   "arquivo": "src/config.js",
+   "linha": 6,
+   "cwe": "CWE-798",
+   "regras": [
+    "sentinel-node-credencial-literal-atribuida",
+    "sentinel-api-jwt-chave-fixa-js"
+   ]
+  },
+  {
+   "arquivo": "src/pages/Login.jsx",
+   "linha": 13,
+   "cwe": "CWE-922",
+   "regras": [
+    "sentinel-ts-token-em-localstorage"
+   ]
+  },
+  {
+   "arquivo": "src/components/Auth.jsx",
+   "linha": 15,
+   "cwe": "CWE-922",
+   "regras": [
+    "sentinel-ts-token-em-localstorage"
+   ]
+  },
+  {
+   "arquivo": "src/pages/nosql/Login.jsx",
+   "linha": 17,
+   "cwe": "CWE-922",
+   "regras": [
+    "sentinel-ts-token-em-localstorage"
+   ]
+  },
+  {
+   "arquivo": "src/pages/Login.jsx",
+   "linha": 11,
+   "cwe": "CWE-603",
+   "regras": []
+  }
+ ]
+}

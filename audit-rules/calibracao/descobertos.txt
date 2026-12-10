@@ -79,3 +79,4 @@ psiinon/bodgeit
 wyxu95/JSecCode
 snyk-labs/java-goof
 DataDog/vulnerable-java-application
+nccgroup/GOATCasino
