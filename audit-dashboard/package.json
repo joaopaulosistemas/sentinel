@@ -1,6 +1,6 @@
 {
   "name": "audit-dashboard",
-  "version": "12.134.0",
+  "version": "12.135.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
