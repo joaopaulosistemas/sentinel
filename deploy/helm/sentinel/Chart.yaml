@@ -3,4 +3,4 @@ name: sentinel
 description: Sentinel Audit Tool — API, dashboard e (opcionalmente) PostgreSQL
 type: application
 version: 0.2.0
-appVersion: "12.135.0"
+appVersion: "12.136.0"
