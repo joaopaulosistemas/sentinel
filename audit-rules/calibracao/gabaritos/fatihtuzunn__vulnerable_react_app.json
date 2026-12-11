@@ -72,7 +72,8 @@
    "cwe": "CWE-601",
    "regras": [
     "sentinel-dom-open-redirect",
-    "sentinel-open-redirect"
+    "sentinel-open-redirect",
+    "sentinel-react-open-redirect-estado"
    ]
   },
   {
@@ -99,7 +100,8 @@
    "regras": [
     "sentinel-api-jwt-chave-fixa-js",
     "sentinel-api-jwt-segredo-padrao-js",
-    "sentinel-senha-fixa-no-codigo"
+    "sentinel-senha-fixa-no-codigo",
+    "sentinel-node-credencial-literal-atribuida"
    ]
   },
   {
