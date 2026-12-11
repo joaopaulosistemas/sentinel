@@ -89,3 +89,33 @@ rules:
       category: security
       cwe: "CWE-601: URL Redirection to Untrusted Site ('Open Redirect')"
       owasp: A01:2021 - Broken Access Control
+
+  - id: sentinel-react-open-redirect-estado
+    patterns:
+      - pattern: $W.location.href = $S
+      - pattern-inside: |
+          function $F(...) {
+            ...
+            const [$S, $SET] = useState(...);
+            ...
+            const $P = new URLSearchParams(...);
+            ...
+            const $U = $P.get(...);
+            ...
+            $SET($U);
+            ...
+          }
+    message: >
+      Redirecionamento aberto no navegador (CWE-601): o destino lido de um parâmetro da URL (`URLSearchParams.get`) é
+      guardado no estado do componente e a página navega para ele sem conferir. Um link montado por quem ataca leva a
+      vítima para outro site. Aceite só caminhos do próprio site (comece por `/` e não por `//`) ou compare o destino
+      com uma lista de permissão antes de gravar no estado.
+    severity: WARNING
+    languages: [javascript, typescript]
+    paths:
+      exclude: ["**/node_modules/**", "**/dist/**", "**/test/**", "**/*.spec.*", "**/*.test.*"]
+    metadata:
+      side: front
+      category: security
+      cwe: "CWE-601: URL Redirection to Untrusted Site ('Open Redirect')"
+      owasp: A01:2021 - Broken Access Control

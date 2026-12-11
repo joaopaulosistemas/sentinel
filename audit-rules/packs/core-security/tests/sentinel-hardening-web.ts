@@ -92,3 +92,29 @@ export function irSemConferir() {
     window.location.assign(destino);
   }
 }
+
+// ---------- redirecionamento aberto com o destino guardado no estado do componente (React) ----------
+export function PaginaRedireciona() {
+  const [destino, setDestino] = useState('/inicio')
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const url = params.get('redirect')
+    if (url) {
+      setDestino(url)
+    }
+  }, [])
+  const ir = () => {
+    // ruleid: sentinel-react-open-redirect-estado
+    window.location.href = destino
+  }
+  return ir
+}
+
+export function PaginaDestinoFixo() {
+  const [destino, setDestino] = useState('/inicio')
+  const ir = () => {
+    // ok: sentinel-react-open-redirect-estado
+    window.location.href = destino
+  }
+  return [ir, setDestino]
+}

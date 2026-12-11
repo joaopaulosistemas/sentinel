@@ -1585,7 +1585,7 @@ rules:
       # nome de credencial (o `secret` solto fica com sentinel-node-session-secret-literal, que já cobre a sessão)
       - metavariable-regex:
           metavariable: $K
-          regex: (?i)^(\w+\.)*(\w*password|passwd|\w*senha\w*|\w*api_?key|\w*client_?secret|\w*secret_?key|\w*private_?key|\w*access_?token)$
+          regex: (?i)^(\w+\.)*(\w*password|passwd|\w*senha\w*|\w*api_?key|\w*client_?secret|\w*secret_?key|(?:\w*_?(?:jwt|app|session|cookie|signing|hmac|auth|token|encryption)_?secret)|\w*private_?key|\w*access_?token)$
       # 8+ caracteres sem espaço: frase, rótulo de tela e campo vazio não são segredo
       - metavariable-regex:
           metavariable: $VAL

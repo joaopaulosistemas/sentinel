@@ -1326,6 +1326,16 @@ export const vazio = { password: '' }
 export const campo = { password: 'password' }
 // ok: sentinel-node-credencial-literal-atribuida
 export const curta = { password: 'abc' }
+// ruleid: sentinel-node-credencial-literal-atribuida
+export const cfgJwt = { JWT_SECRET: 'VERY_INSECURE_JWT_SECRET' }
+// ruleid: sentinel-node-credencial-literal-atribuida
+export const sessaoSecret = { sessionSecret: 'chave-da-sessao-2024' }
+// ok: sentinel-node-credencial-literal-atribuida
+export const jwtDoAmbiente = { JWT_SECRET: process.env.JWT_SECRET }
+// ok: sentinel-node-credencial-literal-atribuida
+export const rotuloSecret = { secretLabel: 'Segredo do cofre de chaves' }
+// ok: sentinel-node-credencial-literal-atribuida
+export const secretCurto = { secret: 'abc' }
 
 // ---------- volta 54: eco com texto fixo antes do dado, redirecionamento para host fixo, insert do corpo ----------
 export function ecoComTextoFixo (req: any, res: any) {
