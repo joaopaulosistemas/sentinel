@@ -126,7 +126,7 @@ jobs:
       - run: bash scripts/instalar-opengrep.sh
       - name: Testes dos scripts de regras (runner, dedup, perfis, CWEs)
         run: |
-          python3 -m unittest scripts/test_testar_pacote.py scripts/test_verificar_regras.py scripts/test_dedup.py scripts/test_checkstyle_config.py scripts/test_conferir_esquema.py scripts/test_medicao.py scripts/test_verificar_separacao.py scripts/test_metricas_enxame.py scripts/test_aplicar_decisoes_humanas.py scripts/test_gerar_dados_revisao_humana.py scripts/test_exportar_vereditos.py
+          python3 -m unittest scripts/test_testar_pacote.py scripts/test_verificar_regras.py scripts/test_dedup.py scripts/test_checkstyle_config.py scripts/test_conferir_esquema.py scripts/test_medicao.py scripts/test_verificar_separacao.py scripts/test_metricas_enxame.py scripts/test_aplicar_decisoes_humanas.py scripts/test_gerar_dados_revisao_humana.py scripts/test_exportar_vereditos.py scripts/test_leitura_grande.py
           python3 .github/workflows/testes/test_ci_metricas_enxame.py
           python3 scripts/verificar-regras.py
       - name: Rodar os testes de cada pacote
