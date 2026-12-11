@@ -34,7 +34,7 @@ final class CodeQualityWriter {
         Map<String, Integer> seen = new HashMap<>();
         if (findings != null) {
             for (JsonNode f : findings) {
-                if (AuditCli.counts(f)) {
+                if (Severities.counts(f)) {
                     report.add(issueOf(f, seen));
                 }
             }
@@ -55,7 +55,7 @@ final class CodeQualityWriter {
         ObjectNode issue = MAPPER.createObjectNode();
         issue.put("description", description.isBlank() ? title : title + " — " + description);
         issue.put("check_name", ruleId);
-        issue.put("fingerprint", fingerprint(f, ruleId, path, title, line, seen));
+        issue.put("fingerprint", fingerprint(f, new Place(ruleId, path, title, line), seen));
         issue.put("severity", severity(text(f, "severity", "MEDIUM")));
         ObjectNode location = issue.putObject("location");
         location.put("path", path);
@@ -75,16 +75,19 @@ final class CodeQualityWriter {
         };
     }
 
+    /** Onde e o que o achado é, para montar a impressão digital: regra, arquivo, título e linha (a partir de 1). */
+    record Place(String ruleId, String path, String title, int line) { }
+
     /**
      * SHA-256 de regra + arquivo + identidade do achado. Com a impressão digital do servidor, a linha não entra
      * (o achado não vira "novo" só porque o código acima dele andou); sem ela, usa título e linha.
      * Achados idênticos no relatório ganham sufixo de ocorrência, para o GitLab não descartar nenhum;
      * como são idênticos, a ordem em que chegam não muda o conjunto de fingerprints.
      */
-    static String fingerprint(JsonNode f, String ruleId, String path, String title, int line, Map<String, Integer> seen) {
+    static String fingerprint(JsonNode f, Place place, Map<String, Integer> seen) {
         String server = text(f, "fingerprint", "");
-        String identity = server.isEmpty() ? title + "\u0000" + line : "fp\u0000" + server;
-        String base = ruleId + "\u0000" + path + "\u0000" + identity;
+        String identity = server.isEmpty() ? place.title() + "\u0000" + place.line() : "fp\u0000" + server;
+        String base = place.ruleId() + "\u0000" + place.path() + "\u0000" + identity;
         int occurrence = seen.merge(base, 1, Integer::sum);
         return sha256(occurrence == 1 ? base : base + "\u0000#" + occurrence);
     }

@@ -30,8 +30,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -52,10 +50,6 @@ public class SarifAnalyzer implements CodeAnalyzer {
     private static final long BYTES_PER_MB = 1024L * 1024;
     private static final String ELLIPSIS = "...";
     private static final int TITLE_MAX_CHARS = 500;
-    /** Coluna {@code Finding.description}: a evidência do codeFlow só entra no que sobra dela. */
-    private static final int DESCRIPTION_MAX_CHARS = 2000;
-    private static final int FLOW_MAX_STEPS = 10;
-    private static final String FLOW_HEADER = "\nCaminho do dado:";
     /** Prefixo {@code **}{@code /} de um glob, que também casa na raiz. */
     private static final String ANY_DIR_PREFIX = "**/";
     /** Faixas de severidade da nota CVSS (FIRST): crítico a partir de 9,0, alto de 7,0 e médio de 4,0. */
@@ -63,9 +57,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
     private static final double CVSS_HIGH_FROM = 7.0;
     private static final double CVSS_MEDIUM_FROM = 4.0;
     /** "CWE-89", "CWE-400: texto" e "external/cwe/cwe-089" (CodeQL): o número vem depois de "cwe" e não de outra palavra. */
-    private static final Pattern CWE_NUMBER = Pattern.compile("(?<![a-z0-9])cwe[-_ ]?(\\d{1,7})(?!\\d)", Pattern.CASE_INSENSITIVE);
     /** Taxa do SARIF cujo id é só o número ("89"): vale quando o componente da taxonomia se chama CWE. */
-    private static final Pattern DIGITS_ONLY = Pattern.compile("\\d{1,7}");
 
 
     private static final Logger LOG = Logger.getLogger(SarifAnalyzer.class);
@@ -390,125 +382,19 @@ public class SarifAnalyzer implements CodeAnalyzer {
         f.setCategory(spec.category());
         f.setSeverity(severity(result, rule, spec));
         f.setRuleId(spec.id() + "-" + ruleId);
-        f.setFilePath(relativeUri(projectPath, phys.path("artifactLocation").path("uri").asString("")));
+        f.setFilePath(SarifFlow.relativeUri(projectPath, phys.path("artifactLocation").path("uri").asString("")));
         f.setLineNumber(phys.path("region").path("startLine").asInt(0));
         String title = message.lines().findFirst().orElse(ruleId);
         f.setTitle(title.length() > TITLE_MAX_CHARS ? title.substring(0, TITLE_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : title);
         String help = rule == null ? "" : rule.path("helpUri").asString("");
         String base = message + (help.isBlank() ? "" : " Detalhes: " + help);
-        f.setDescription(withFlow(base, result, projectPath));
+        f.setDescription(SarifFlow.append(base, result, projectPath));
         String snippet = phys.path("region").path("snippet").path("text").asString("");
         if (!snippet.isBlank()) {
             f.setCodeSnippet(SemgrepMapper.limitar(snippet));
         }
-        f.setCveId(cweOf(result, rule));
+        f.setCveId(SarifCwe.of(result, rule));
         return f;
-    }
-
-    /**
-     * Acrescenta à descrição os passos de {@code codeFlows[0].threadFlows[0].locations} (SARIF 2.1.0, seção 3.36), um por linha
-     * em {@code arquivo:linha  código} (o texto do passo é o código, em {@code location.message} ou ao lado de {@code location}), no máximo {@value #FLOW_MAX_STEPS}. A mensagem original nunca é cortada pela evidência:
-     * passo que não cabe nos {@value #DESCRIPTION_MAX_CHARS} caracteres da coluna não entra (o último que cabe pode ser abreviado).
-     */
-    static String withFlow(String base, JsonNode result, Path projectPath) {
-        String head = base.length() > DESCRIPTION_MAX_CHARS ? base.substring(0, DESCRIPTION_MAX_CHARS - ELLIPSIS.length()) + ELLIPSIS : base;
-        StringBuilder out = new StringBuilder(head);
-        boolean header = false;
-        int steps = 0;
-        for (JsonNode step : result.path("codeFlows").path(0).path("threadFlows").path(0).path("locations")) {
-            if (steps >= FLOW_MAX_STEPS) {
-                break;
-            }
-            JsonNode loc = step.path("location");
-            JsonNode phys = loc.path("physicalLocation");
-            String file = relativeUri(projectPath, phys.path("artifactLocation").path("uri").asString(""));
-            if (file.isBlank()) {
-                continue;
-            }
-            int line = phys.path("region").path("startLine").asInt(0);
-            // a spec põe o texto em location.message; o Joern real o põe ao lado de location, no próprio passo
-            String text = loc.path("message").path("text").asString(step.path("message").path("text").asString(""));
-            String code = text.strip().replaceAll("\\s+", " ");
-            String entry = "\n" + (steps + 1) + ". " + file + (line > 0 ? ":" + line : "") + (code.isEmpty() ? "" : "  " + code);
-            int need = entry.length() + (header ? 0 : FLOW_HEADER.length());
-            if (out.length() + need > DESCRIPTION_MAX_CHARS) {
-                int room = DESCRIPTION_MAX_CHARS - out.length() - (header ? 0 : FLOW_HEADER.length()) - ELLIPSIS.length();
-                if (room > file.length() + 8) {                  // cabe ao menos "n. arquivo:linha" e um pedaço do código
-                    appendHeader(out, header);
-                    out.append(entry, 0, room).append(ELLIPSIS);
-                }
-                break;
-            }
-            header = appendHeader(out, header);
-            out.append(entry);
-            steps++;
-        }
-        return out.toString();
-    }
-
-    private static boolean appendHeader(StringBuilder out, boolean done) {
-        if (!done) {
-            out.append(FLOW_HEADER);
-        }
-        return true;
-    }
-
-    /**
-     * CWE do achado, no formato {@code CWE-NN} sem zeros à esquerda, ou {@code null} se a ferramenta não disse.
-     * Ordem: {@code result.taxa} (o mais específico), {@code rule.relationships[].target} e {@code rule.properties.tags}
-     * (SARIF 2.1.0, seção 3.19; tags são a convenção de CodeQL, Joern e Semgrep). A primeira que trouxer um CWE vale.
-     * Não reaproveita {@code SemgrepMapper.extractCwe}: aquele lê um só campo do Semgrep e não normaliza zeros.
-     */
-    static String cweOf(JsonNode result, JsonNode rule) {
-        String cwe = fromReferences(result.path("taxa"));
-        if (cwe == null && rule != null) {
-            for (JsonNode rel : rule.path("relationships")) {
-                cwe = fromReference(rel.path("target"));
-                if (cwe != null) {
-                    break;
-                }
-            }
-        }
-        if (cwe == null && rule != null) {
-            for (JsonNode tag : rule.path("properties").path("tags")) {
-                cwe = fromText(tag.asString(""));
-                if (cwe != null) {
-                    break;
-                }
-            }
-        }
-        return cwe;
-    }
-
-    private static String fromReferences(JsonNode refs) {
-        for (JsonNode ref : refs) {
-            String cwe = fromReference(ref);
-            if (cwe != null) {
-                return cwe;
-            }
-        }
-        return null;
-    }
-
-    /** {@code reportingDescriptorReference}: id "CWE-89" ou "89" (este só se o componente for a taxonomia CWE). */
-    private static String fromReference(JsonNode ref) {
-        String id = ref.path("id").asString("").trim();
-        String component = ref.path("toolComponent").path("name").asString("").trim();
-        if (DIGITS_ONLY.matcher(id).matches() && component.toUpperCase(Locale.ROOT).startsWith("CWE")) {
-            return normalize(id);
-        }
-        return fromText(id);
-    }
-
-    private static String fromText(String text) {
-        Matcher m = CWE_NUMBER.matcher(text);
-        return m.find() ? normalize(m.group(1)) : null;
-    }
-
-    /** Tira zeros à esquerda; CWE-0 não existe e vira ausência. */
-    private static String normalize(String digits) {
-        String n = digits.replaceFirst("^0+", "");
-        return n.isEmpty() ? null : "CWE-" + n;
     }
 
     /** Severidade: mapa do pacote por nível > {@code security-severity} (convenção do GitHub) > padrão por nível. */
@@ -559,22 +445,6 @@ public class SarifAnalyzer implements CodeAnalyzer {
         } catch (NumberFormatException e) {
             return 0;
         }
-    }
-
-    private static String relativeUri(Path root, String uri) {
-        if (uri == null || uri.isBlank()) {
-            return "";
-        }
-        String path = uri;
-        if (path.startsWith("file://")) {                       // file:///abs/x  ou  file://host/abs/x
-            path = path.substring("file://".length());
-            if (!path.startsWith("/")) {
-                path = path.substring(Math.max(path.indexOf('/'), 0));
-            }
-        } else if (path.startsWith("file:")) {                  // file:/abs/x (Checkstyle)
-            path = path.substring("file:".length());
-        }
-        return ExternalTools.relativize(root, path);
     }
 
     @Override
