@@ -2638,3 +2638,14 @@ A Auditoria #88 (branch `main`, commit d3e07a6, nota 86,2) listou 67 achados ati
 - **Não corrigível:** "34% dos commits fora do padrão de mensagem" é histórico do git; vale só daqui para frente (regra no `CLAUDE.md`).
 - **Verificado:** `eslint --max-warnings 0`, `tsc --noEmit` e `vitest` (654 testes) do dashboard; `javac` compila `ProjectRoots` isolado; `AbaBotao`, `Severities` e `ReportFiles` têm testes novos.
 - **NÃO verificado:** o código Java (API e CLI) não foi compilado nem testado nesta sessão (Maven Central bloqueado); quem valida é a CI. Os efeitos das mudanças na nota só aparecem na próxima auditoria do Sentinel. O Spectral foi testado com um ruleset mínimo, não com a imagem completa do `market-tools`.
+
+## Hook de leitura direcionada (2026-12-11, PR em rascunho do enxame)
+
+Os agentes que trabalham neste repositório (o sentinel-ciclo e as skills speckit) passam a ler arquivo grande só em trecho, para gastar menos da cota do plano Claude sem API paga. A ideia vem do plugin que a Spotify testou em Claude Code (ByteByteGo, 9/12/2026); daqui sai só o hook e a skill, sem o modelo externo barato que eles usaram. O mesmo hook já está no `sentinel-enxame` (main, a8ecc88).
+
+- **Hook:** `.claude/hooks/leitura_grande.py`, registrado em `.claude/settings.json` para Read e Bash. Acima de 350 linhas, só trecho (`offset`/`limit` até 200); `cat`, `less`, `head`/`tail` grandes e `sed -n` com intervalo grande contam como leitura; saída filtrada por pipe ou mandada para arquivo passa. Lockfiles, `docs/figma/` e `*.gerados.json` não se leem. A calibração continua legível (o ciclo usa os gabaritos de treino), mas só em trecho.
+- **Modo observar:** nesta primeira versão o hook nunca nega; só registra em `.claude/leituras/` (fora do git) o que teria negado, o tamanho de cada leitura e os tokens da sessão. `python3 .claude/hooks/leitura_grande.py resumo` mostra a conta. O sentinel-ciclo copia o resumo para a entrada da volta neste LOG. Passar para `bloquear` é uma linha no `leitura_grande.json`, decisão do João depois da linha de base.
+- **Skill:** `.claude/skills/leitura-direcionada/` (Grep e depois o trecho; em segurança e concorrência, o método inteiro e quem o chama).
+- **Erro do hook libera a leitura:** ele nunca trava uma volta agendada.
+- **Verificado:** `python3 -m unittest scripts/test_leitura_grande.py` (22 testes: decisões da Read e do Bash, modo observar, registro, soma de tokens da transcrição, relatório, entrada quebrada e a config deste repositório).
+- **NÃO verificado:** o hook ainda não rodou numa sessão real do Claude Code neste repositório; a economia só aparece depois de uma semana de voltas. Não confirmei se a Edit aceita arquivo lido só em parte (se não aceitar, o modo bloquear precisa de ajuste antes de ser ligado). Maven e o dashboard não foram rodados: o PR não toca código Java nem TypeScript.

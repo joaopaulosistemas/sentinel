@@ -81,3 +81,6 @@ O repositório de VALIDAÇÃO nunca é aberto, só medido por contagens e pelo g
 
 ## Entrega
 Ao fim de cada volta: o que subiu, o que foi verificado, o que não foi e o próximo passo. Na entrada do LOG, separe sempre "Ruído removido: N achados" de "Detecção nova: N achados conferidos" e não cite a nota geral como prova de melhoria (ela já caiu quando a detecção melhorou). Ao fechar a branch: tabela antes e depois por volta.
+
+## Leitura direcionada
+Arquivo com mais de 350 linhas não se lê inteiro: ache o trecho com o Grep e leia com `offset` e `limit` (até 200 linhas). O hook `.claude/hooks/leitura_grande.py` nega a leitura inteira (no modo observar, só registra); detalhes em `.claude/skills/leitura-direcionada/SKILL.md`. O `LOG.md` se lê pelo fim. Na entrega de cada volta, rode `python3 .claude/hooks/leitura_grande.py resumo` e copie para a entrada da volta no `LOG.md` a linha de caracteres lidos e a de leituras negadas ou que teriam sido negadas: o registro bruto (`.claude/leituras/`) fica fora do git e some com a sessão.
