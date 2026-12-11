@@ -57,7 +57,9 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
     private static final int MAX_FINDINGS = 500;
 
     /** Grupo 1: {@code static} (se houver); grupo 2: nome importado; grupo 3: {@code .*} do import curinga (se houver). */
+    /** Grupo 1: "static" (se houver); grupo 2: o nome importado; grupo 3: ".*" (se for curinga). */
     private static final Pattern JAVA_IMPORT = Pattern.compile("^\\s*import\\s+(static\\s+)?([\\w.]+?)(\\.\\*)?\\s*;");
+    private static final int IMPORT_WILDCARD_GROUP = 3;
     /** Membro fictício do pacote de um import curinga: {@code app.repository.*} é julgado como {@code app.repository.X}. */
     private static final String WILDCARD_MEMBER = ".X";
     private static final Pattern TS_IMPORT = Pattern.compile(
@@ -189,7 +191,7 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
             Matcher m = JAVA_IMPORT.matcher(line);
             if (m.find()) {
                 String fqn = m.group(2);
-                boolean packageWildcard = m.group(3) != null && m.group(1) == null;
+                boolean packageWildcard = m.group(IMPORT_WILDCARD_GROUP) != null && m.group(1) == null;
                 // "import a.b.*;" traz os tipos do pacote a.b (ou os aninhados da classe a.b): primeiro como pacote,
                 // senão como classe. "import static a.b.C.*;" traz os membros da classe a.b.C.
                 String layer = packageWildcard ? layerOfJavaImport(fqn + WILDCARD_MEMBER, c) : null;
@@ -273,24 +275,30 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
 
     private String layerOfTsImport(String fromFile, String spec, Compiled c) {
         if (spec.startsWith(".")) {
-            Path base = Path.of(fromFile).getParent();
-            Path resolved = (base == null ? Path.of(spec) : base.resolve(spec)).normalize();
-            String r = resolved.toString().replace('\\', '/');
-            if (r.startsWith("..")) {
-                return null;
-            }
-            for (Layer l : c.pol.layers()) {
-                for (String suf : TS_SUFFIXES) {
-                    if (ArchGlobs.matchesAny(c.pathMatchers.get(l.name()), r + suf)) {
-                        return l.name();
-                    }
-                }
-            }
+            return layerOfRelativeTsImport(fromFile, spec, c);
+        }
+        // biblioteca de terceiro (ex.: @sentry/utils) não é util do workspace
+        return ProjectRoots.ownsTs(c.tsScopes, spec) ? layerOfTsPackage(spec, c) : null;
+    }
+
+    private String layerOfRelativeTsImport(String fromFile, String spec, Compiled c) {
+        Path base = Path.of(fromFile).getParent();
+        Path resolved = (base == null ? Path.of(spec) : base.resolve(spec)).normalize();
+        String resolvedPath = resolved.toString().replace('\\', '/');
+        if (resolvedPath.startsWith("..")) {
             return null;
         }
-        if (!ProjectRoots.ownsTs(c.tsScopes, spec)) {
-            return null;                                       // biblioteca de terceiro (ex.: @sentry/utils): não é util do workspace
+        for (Layer l : c.pol.layers()) {
+            for (String suffix : TS_SUFFIXES) {
+                if (ArchGlobs.matchesAny(c.pathMatchers.get(l.name()), resolvedPath + suffix)) {
+                    return l.name();
+                }
+            }
         }
+        return null;
+    }
+
+    private String layerOfTsPackage(String spec, Compiled c) {
         for (Layer l : c.pol.layers()) {
             if (ArchGlobs.matchesAnyPackage(c.packagePatterns.get(l.name()), spec)) {
                 return l.name();
@@ -431,146 +439,6 @@ public class ArchitecturePolicyAnalyzer implements CodeAnalyzer {
                 out.add(head + tail);
             }
             return out;
-        }
-    }
-
-    /**
-     * Separa código do projeto de biblioteca pelos pacotes que os fontes Java auditados declaram. Os globs de caminho das
-     * camadas ({@code **}{@code /repository/**}) descrevem pastas do projeto: um import só é convertido em caminho e
-     * comparado com eles quando o pacote importado mora numa raiz do projeto. Assim {@code org.springframework.data.repository.*}
-     * deixa de ser a camada repository, sem lista fixa de prefixos de biblioteca (que falharia com projetos que moram dentro
-     * do pacote do framework, como o spring-petclinic em {@code org.springframework.samples.petclinic}).
-     * <p>Raiz: os pacotes declarados são agrupados pelos dois primeiros segmentos ({@code br.com}, {@code org.springframework})
-     * e cada grupo vira o maior prefixo comum entre eles; um grupo de um pacote só vira o pacote pai, para que camadas
-     * irmãs sem fonte na árvore auditada continuem contando. Sem nenhum {@code package} declarado não há como separar:
-     * a lista fica vazia e vale o comportamento anterior.
-     */
-    static final class ProjectRoots {
-        private static final int MAX_HEADER_LINES = 300;
-
-        private ProjectRoots() { }
-
-        static List<String> of(Path root, List<Path> files) {
-            Set<String> pkgs = new java.util.TreeSet<>();
-            for (Path f : files) {
-                if (f.getFileName().toString().endsWith(".java")) {
-                    String pkg = packageOf(f);
-                    if (pkg != null) {
-                        pkgs.add(pkg);
-                    }
-                }
-            }
-            return fromPackages(pkgs);
-        }
-
-        static List<String> fromPackages(java.util.Collection<String> packages) {
-            Map<String, List<String[]>> groups = new java.util.TreeMap<>();
-            for (String p : new java.util.TreeSet<>(packages)) {
-                String[] seg = p.split("\\.");
-                String key = seg.length >= 2 ? seg[0] + "." + seg[1] : seg[0];
-                groups.computeIfAbsent(key, k -> new ArrayList<>()).add(seg);
-            }
-            List<String> roots = new ArrayList<>();
-            for (List<String[]> g : groups.values()) {
-                String[] first = g.get(0);
-                int common = first.length;
-                for (String[] seg : g) {
-                    int i = 0;
-                    while (i < common && i < seg.length && seg[i].equals(first[i])) {
-                        i++;
-                    }
-                    common = i;
-                }
-                if (g.size() == 1 && common > 1) {
-                    common--;                                   // um pacote só: a raiz é o pai (camadas irmãs contam)
-                }
-                roots.add(String.join(".", java.util.Arrays.copyOf(first, Math.max(1, common))));
-            }
-            return roots;
-        }
-
-        private static final Pattern TS_PATH_KEY = Pattern.compile("\"(@[\\w.-]+)/[^\"]*\"\\s*:\\s*\\[");
-        private static final Pattern PKG_NAME = Pattern.compile("\"name\"\\s*:\\s*\"(@[\\w.-]+)/");
-
-        /**
-         * Escopos npm do próprio workspace: chaves de {@code paths} dos {@code tsconfig*.json} ({@code "@org/loja/x": [...]}) e
-         * escopo do {@code name} dos {@code package.json}. Dependências ({@code "@sentry/utils": "1.0"}) não entram. Os padrões de
-         * pacote da política ({@code @*}{@code /utils}) só valem para esses escopos: sem eles {@code @sentry/utils} viraria a camada util.
-         */
-        static List<String> tsScopesOf(List<Path> files) {
-            Set<String> scopes = new java.util.TreeSet<>();
-            for (Path f : files) {
-                String name = f.getFileName().toString();
-                boolean tsconfig = name.startsWith("tsconfig") && name.endsWith(".json");
-                if (!tsconfig && !name.equals("package.json")) {
-                    continue;
-                }
-                try {
-                    Matcher m = (tsconfig ? TS_PATH_KEY : PKG_NAME).matcher(Files.readString(f, StandardCharsets.UTF_8));
-                    while (m.find()) {
-                        scopes.add(m.group(1));
-                    }
-                } catch (IOException | RuntimeException e) {
-                    // ilegível: não contribui com escopo
-                }
-            }
-            return new ArrayList<>(scopes);
-        }
-
-        /** Import TS do workspace: sem escopo conhecido, ou sem escopo no import ({@code @/app}, {@code ~/x}), ou escopo declarado. */
-        static boolean ownsTs(List<String> scopes, String spec) {
-            if (scopes.isEmpty() || !spec.startsWith("@")) {
-                return true;
-            }
-            int slash = spec.indexOf('/');
-            return slash <= 1 || scopes.contains(spec.substring(0, slash));
-        }
-
-        /**
-         * Uma raiz do projeto nunca termina numa pasta de camada: com um pacote só, {@code app.repository.impl} daria a raiz
-         * {@code app.repository} e deixaria {@code app.resource} de fora. Tira do fim os segmentos que o caminho de alguma camada
-         * já classifica ({@code app.repository} vira {@code app}), mantendo ao menos um segmento.
-         */
-        static List<String> withoutLayerFolders(List<String> roots, java.util.function.Predicate<String> isLayerPath) {
-            List<String> out = new ArrayList<>();
-            for (String r : roots) {
-                String cur = r;
-                while (cur.contains(".") && isLayerPath.test(cur.replace('.', '/') + "/X.java")) {
-                    cur = cur.substring(0, cur.lastIndexOf('.'));
-                }
-                if (!out.contains(cur)) {
-                    out.add(cur);
-                }
-            }
-            return out;
-        }
-
-        static boolean owns(List<String> roots, String fqn) {
-            if (roots.isEmpty()) {
-                return true;
-            }
-            for (String r : roots) {
-                if (fqn.equals(r) || fqn.startsWith(r + ".")) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private static String packageOf(Path file) {
-            try (java.io.BufferedReader in = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
-                String line;
-                int n = 0;
-                while ((line = in.readLine()) != null && n++ < MAX_HEADER_LINES) {
-                    Matcher m = PACKAGE_DECL.matcher(line);
-                    if (m.find()) {
-                        return m.group(1);
-                    }
-                }
-            } catch (IOException | RuntimeException e) {
-                return null;                                   // binário ou codificação inválida
-            }
-            return null;
         }
     }
 }

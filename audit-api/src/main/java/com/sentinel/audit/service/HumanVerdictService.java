@@ -63,7 +63,7 @@ public class HumanVerdictService {
      */
     @Transactional
     public void remove(String ruleId, String filePath, int lineNumber, String reviewer) {
-        if (ruleId == null || ruleId.isBlank() || filePath == null || filePath.isBlank() || reviewer == null || reviewer.isBlank() || lineNumber < 1) {
+        if (isBlank(ruleId) || isBlank(filePath) || isBlank(reviewer) || lineNumber < 1) {
             throw new InvalidInputException("Informe regra, arquivo, linha (a partir de 1) e quem conferiu.");
         }
         repository.findItem(ruleId.trim(), filePath.trim(), lineNumber, reviewer.trim()).ifPresent(v -> repository.delete(v));
@@ -78,19 +78,39 @@ public class HumanVerdictService {
         return summarize(repository.findAllRecentFirst());
     }
 
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
+    }
+
+    /** Contagem dos vereditos de uma regra; dúvida não entra na taxa. */
+    private static final class Tally {
+        long truePositive;
+        long falsePositive;
+        long unsure;
+
+        void add(VerdictKind kind) {
+            switch (kind) {
+                case TRUE_POSITIVE -> truePositive++;
+                case FALSE_POSITIVE -> falsePositive++;
+                default -> unsure++;
+            }
+        }
+
+        RuleVerdictSummary toSummary(String ruleId) {
+            long decided = truePositive + falsePositive;
+            double rate = decided == 0 ? 0.0 : (double) falsePositive / decided;
+            return new RuleVerdictSummary(ruleId, decided + unsure, truePositive, falsePositive, unsure, rate);
+        }
+    }
+
     /** Conta por regra; as com maior taxa de falso positivo primeiro (desempate: mais conferidas, depois pelo nome). */
     static List<RuleVerdictSummary> summarize(List<HumanVerdict> verdicts) {
-        Map<String, long[]> byRule = new TreeMap<>();
+        Map<String, Tally> byRule = new TreeMap<>();
         for (HumanVerdict v : verdicts) {
-            long[] c = byRule.computeIfAbsent(v.getRuleId(), k -> new long[3]);
-            c[v.getVerdict() == VerdictKind.TRUE_POSITIVE ? 0 : v.getVerdict() == VerdictKind.FALSE_POSITIVE ? 1 : 2]++;
+            byRule.computeIfAbsent(v.getRuleId(), rule -> new Tally()).add(v.getVerdict());
         }
         return byRule.entrySet().stream()
-                .map(e -> {
-                    long[] c = e.getValue();
-                    long decided = c[0] + c[1];
-                    return new RuleVerdictSummary(e.getKey(), decided + c[2], c[0], c[1], c[2], decided == 0 ? 0.0 : (double) c[1] / decided);
-                })
+                .map(entry -> entry.getValue().toSummary(entry.getKey()))
                 .sorted(Comparator.comparingDouble(RuleVerdictSummary::falsePositiveRate).reversed()
                         .thenComparing(Comparator.comparingLong(RuleVerdictSummary::total).reversed())
                         .thenComparing(RuleVerdictSummary::ruleId))

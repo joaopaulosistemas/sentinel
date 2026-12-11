@@ -45,8 +45,38 @@ function Formulario({ rotulo, confirmar, onConfirmar, onCancelar }: { rotulo: st
   );
 }
 
+type ModoFormulario = '' | 'rejeitar' | 'registrar';
+
+interface IAcoesProps {
+  pedido: IPedido;
+  onDecidir: IFilaProps['onDecidir'];
+  onAbrirAmostra: () => void;
+  onModo: (modo: ModoFormulario) => void;
+}
+
+/** Botões do cartão: pedidos com comando se aprovam ou rejeitam; os de amostra levam à aba de trabalho; o resto só registra. */
+function Acoes({ pedido, onDecidir, onAbrirAmostra, onModo }: IAcoesProps) {
+  if (pedido.comandos) {
+    return (
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={() => onDecidir(pedido.id, 'aprovado', '')}>Aprovar</button>
+        <button type="button" className="sentinel-btn sentinel-btn--danger" onClick={() => onModo('rejeitar')}>Rejeitar…</button>
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+      {pedido.abaDeTrabalho ? (
+        <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={onAbrirAmostra}>Conferir amostra</button>
+      ) : (
+        <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={() => onModo('registrar')}>Registrar decisão…</button>
+      )}
+    </div>
+  );
+}
+
 function Cartao({ p, onDecidir, onAbrirAmostra }: { p: IPedido; onDecidir: IFilaProps['onDecidir']; onAbrirAmostra: () => void }) {
-  const [modo, setModo] = useState<'' | 'rejeitar' | 'registrar'>('');
+  const [modo, setModo] = useState<ModoFormulario>('');
   return (
     <li style={{ ...caixa, borderLeft: p.bloqueante ? '4px solid var(--s-danger-text)' : '1px solid var(--s-border)' }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -64,20 +94,7 @@ function Cartao({ p, onDecidir, onAbrirAmostra }: { p: IPedido; onDecidir: IFila
           ))}
         </ul>
       )}
-      {modo === '' && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {p.comandos ? (
-            <>
-              <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={() => onDecidir(p.id, 'aprovado', '')}>Aprovar</button>
-              <button type="button" className="sentinel-btn sentinel-btn--danger" onClick={() => setModo('rejeitar')}>Rejeitar…</button>
-            </>
-          ) : p.abaDeTrabalho ? (
-            <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={onAbrirAmostra}>Conferir amostra</button>
-          ) : (
-            <button type="button" className="sentinel-btn sentinel-btn--primary" onClick={() => setModo('registrar')}>Registrar decisão…</button>
-          )}
-        </div>
-      )}
+      {modo === '' && <Acoes pedido={p} onDecidir={onDecidir} onAbrirAmostra={onAbrirAmostra} onModo={setModo} />}
       {modo === 'rejeitar' && <Formulario rotulo="Motivo da rejeição" confirmar="Confirmar rejeição" onConfirmar={(n) => onDecidir(p.id, 'rejeitado', n)} onCancelar={() => setModo('')} />}
       {modo === 'registrar' && <Formulario rotulo="O que foi decidido" confirmar="Registrar" onConfirmar={(n) => onDecidir(p.id, 'registrado', n)} onCancelar={() => setModo('')} />}
     </li>
@@ -118,21 +135,46 @@ export function Fila({ pedidos, onDecidir, onAbrirAmostra }: IFilaProps) {
   );
 }
 
-export function comandoDaDecisao(p: IPedido, d: IDecisaoPedido): string | null {
-  if (!p.comandos || d.tipo === 'registrado') return null;
-  return d.tipo === 'aprovado' ? p.comandos.aprovar : p.comandos.rejeitar(d.nota);
+function comandoDaDecisao(pedido: IPedido, decisao: IDecisaoPedido): string | null {
+  if (!pedido.comandos || decisao.tipo === 'registrado') return null;
+  return decisao.tipo === 'aprovado' ? pedido.comandos.aprovar : pedido.comandos.rejeitar(decisao.nota);
+}
+
+const ROTULO_DECISAO: Record<TipoDecisao, string> = { aprovado: 'Aprovado', rejeitado: 'Rejeitado', registrado: 'Registrado' };
+
+interface IItemDecididoProps {
+  id: string;
+  decisao: IDecisaoPedido;
+  pedido: IPedido | undefined;
+  copiado: boolean;
+  onCopiar: (id: string, texto: string) => void;
+  onDesfazer: (id: string) => void;
+}
+
+function ItemDecidido({ id, decisao, pedido, copiado, onCopiar, onDesfazer }: IItemDecididoProps) {
+  const comando = pedido ? comandoDaDecisao(pedido, decisao) : null;
+  return (
+    <li style={caixa}>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+        <Pill tone={decisao.tipo === 'rejeitado' ? 'bad' : 'good'}>{ROTULO_DECISAO[decisao.tipo]}</Pill>
+        <span style={{ fontSize: 12, color: 'var(--s-text-3)' }}>{decisao.em.slice(0, 16).replace('T', ' ')}</span>
+      </div>
+      <strong style={{ fontWeight: 600 }}>{pedido?.titulo ?? id}</strong>
+      {decisao.nota !== '' && <span style={{ fontSize: 14, color: 'var(--s-text-2)' }}>{decisao.nota}</span>}
+      {comando && <code style={{ fontFamily: mono, fontSize: 12.5, background: 'var(--s-layer)', padding: '6px 8px', overflowWrap: 'anywhere' }}>{comando}</code>}
+      <div style={{ display: 'flex', gap: 6 }}>
+        {comando && <button type="button" className="sentinel-btn" onClick={() => onCopiar(id, comando)}>{copiado ? 'Copiado' : 'Copiar comando'}</button>}
+        <button type="button" className="sentinel-btn" onClick={() => onDesfazer(id)}>Desfazer</button>
+      </div>
+    </li>
+  );
 }
 
 export function Decididos({ pedidos, decididos, onDesfazer, onBaixar }: { pedidos: IPedido[]; decididos: Record<string, IDecisaoPedido>; onDesfazer: (id: string) => void; onBaixar: (nome: string, texto: string) => void }) {
   const [copiado, setCopiado] = useState('');
-  const itens = Object.entries(decididos).sort((a, b) => b[1].em.localeCompare(a[1].em));
-  const copiar = async (id: string, texto: string) => {
-    try {
-      await navigator.clipboard.writeText(texto);
-      setCopiado(id);
-    } catch {
-      setCopiado('');
-    }
+  const itens = Object.entries(decididos).sort((primeiro, segundo) => segundo[1].em.localeCompare(primeiro[1].em));
+  const copiar = (id: string, texto: string) => {
+    navigator.clipboard.writeText(texto).then(() => setCopiado(id), () => setCopiado(''));
   };
   if (itens.length === 0) return <div style={{ fontSize: 14, color: 'var(--s-text-3)', padding: '16px 0' }}>Nenhuma decisão registrada ainda. Cada decisão aparece aqui com o comando pronto para rodar na fonte.</div>;
   return (
@@ -144,25 +186,9 @@ export function Decididos({ pedidos, decididos, onDesfazer, onBaixar }: { pedido
         </button>
       </div>
       <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-        {itens.map(([id, d]) => {
-          const p = pedidos.find((x) => x.id === id);
-          const cmd = p ? comandoDaDecisao(p, d) : null;
-          return (
-            <li key={id} style={caixa}>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Pill tone={d.tipo === 'rejeitado' ? 'bad' : 'good'}>{d.tipo === 'aprovado' ? 'Aprovado' : d.tipo === 'rejeitado' ? 'Rejeitado' : 'Registrado'}</Pill>
-                <span style={{ fontSize: 12, color: 'var(--s-text-3)' }}>{d.em.slice(0, 16).replace('T', ' ')}</span>
-              </div>
-              <strong style={{ fontWeight: 600 }}>{p?.titulo ?? id}</strong>
-              {d.nota !== '' && <span style={{ fontSize: 14, color: 'var(--s-text-2)' }}>{d.nota}</span>}
-              {cmd && <code style={{ fontFamily: mono, fontSize: 12.5, background: 'var(--s-layer)', padding: '6px 8px', overflowWrap: 'anywhere' }}>{cmd}</code>}
-              <div style={{ display: 'flex', gap: 6 }}>
-                {cmd && <button type="button" className="sentinel-btn" onClick={() => void copiar(id, cmd)}>{copiado === id ? 'Copiado' : 'Copiar comando'}</button>}
-                <button type="button" className="sentinel-btn" onClick={() => onDesfazer(id)}>Desfazer</button>
-              </div>
-            </li>
-          );
-        })}
+        {itens.map(([id, decisao]) => (
+          <ItemDecidido key={id} id={id} decisao={decisao} pedido={pedidos.find((pedido) => pedido.id === id)} copiado={copiado === id} onCopiar={copiar} onDesfazer={onDesfazer} />
+        ))}
       </ul>
     </div>
   );

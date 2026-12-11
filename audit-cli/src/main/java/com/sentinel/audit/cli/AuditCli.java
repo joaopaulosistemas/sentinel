@@ -56,9 +56,6 @@ public class AuditCli {
     private static final int HTTP_OK = 200;
     private static final int HTTP_ACCEPTED = 202;
     private static final int HTTP_NOT_FOUND = 404;
-    static final int RANK_CRITICAL = 5;
-    static final int RANK_HIGH = 4;
-    private static final int RANK_MEDIUM = 3;
 
 
     private static final int POLL_INTERVAL_SECONDS = 10;
@@ -99,7 +96,7 @@ public class AuditCli {
      */
     public int run(CliArgs args) {
         try {
-            printHeader(args);
+            ConsoleReport.header(args);
 
             long auditRunId = createAudit(args);
             System.out.printf("Auditoria criada com ID: %d%n", auditRunId);
@@ -116,7 +113,7 @@ public class AuditCli {
                 return abnormalExit;
             }
 
-            printSummary(finalResult);
+            ConsoleReport.summary(finalResult);
             return verdict(args, finalResult, auditRunId);
 
         } catch (Exception e) {
@@ -130,7 +127,7 @@ public class AuditCli {
         JsonNode findings = null;
         if (needsFindings(args)) {
             findings = fetchFindings(args, auditRunId);
-            writeReports(args, findings, auditRunId);
+            ReportFiles.writeAll(args, findings, auditRunId, objectMapper);
         }
 
         // Todas as verificações rodam (cada uma explica sua falha); basta uma para reprovar.
@@ -197,15 +194,6 @@ public class AuditCli {
         System.err.println("Corrija os analisadores ou use --allow-incomplete para aceitar.");
     }
 
-    private static void printHeader(CliArgs args) {
-        System.out.println("=== Sentinel Audit CLI ===");
-        System.out.printf("API:    %s%n", args.apiUrl);
-        System.out.printf("Repo:   %s%n", args.repo != null ? args.repo : "(cadastrado no sistema)");
-        System.out.printf("Branch: %s%n", args.branch);
-        System.out.printf("System: %s%n", args.systemId);
-        System.out.println();
-    }
-
     /** Auditoria cancelada ou que falhou: avisa e devolve o código de saída; {@code null} se terminou normalmente. */
     private static Integer exitForAbnormalEnd(JsonNode finalResult) {
         String status = finalResult.path("status").asText();
@@ -223,7 +211,11 @@ public class AuditCli {
 
     /** Relatórios e --fail-on precisam da lista de achados. */
     private static boolean needsFindings(CliArgs args) {
-        return args.sarifFile != null || args.junitFile != null || args.jsonFile != null || args.failOn != null
+        return wantsReportFile(args) || args.failOn != null;
+    }
+
+    private static boolean wantsReportFile(CliArgs args) {
+        return args.sarifFile != null || args.junitFile != null || args.jsonFile != null
                 || args.prCommentFile != null || args.gitlabCodeQualityFile != null;
     }
 
@@ -244,7 +236,7 @@ public class AuditCli {
         if (args.failOn == null) {
             return null;
         }
-        long count = countAtLeast(findings, args.failOn);
+        long count = Severities.countAtLeast(findings, args.failOn);
         if (count > 0) {
             String worst = ExitCodes.worstAtLeast(findings, args.failOn);
             fail(reasons, String.format("%d finding(s) com severidade %s ou maior (--fail-on %s); o mais grave é %s",
@@ -295,7 +287,7 @@ public class AuditCli {
             return null;
         }
         JsonNode newFindings = diff.path("newFindings");
-        long count = countAtLeast(newFindings, args.failOnNew);
+        long count = Severities.countAtLeast(newFindings, args.failOnNew);
         if (count > 0) {
             String worst = ExitCodes.worstAtLeast(newFindings, args.failOnNew);
             fail(reasons, String.format("%d finding(s) NOVO(S) com severidade %s ou maior desde a auditoria #%d; o mais grave é %s",
@@ -372,63 +364,6 @@ public class AuditCli {
         return fetchJson(args, "/api/v1/audits/" + auditRunId + "/findings");
     }
 
-    private void writeReports(CliArgs args, JsonNode findings, long auditRunId) throws Exception {
-        if (args.sarifFile != null) {
-            write(args.sarifFile, SarifWriter.write(findings, "1.0.0"));
-        }
-        if (args.junitFile != null) {
-            write(args.junitFile, JUnitWriter.write(findings, "Sentinel Audit #" + auditRunId));
-        }
-        if (args.gitlabCodeQualityFile != null) {
-            write(args.gitlabCodeQualityFile, CodeQualityWriter.write(findings));
-        }
-        if (args.jsonFile != null) {
-            write(args.jsonFile, objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(findings));
-        }
-        if (args.prCommentFile != null) {
-            write(args.prCommentFile, MarkdownWriter.write(findings, "Sentinel Audit #" + auditRunId, args.baseRef));
-        }
-    }
-
-    private static void write(String file, String content) throws Exception {
-        Path path = Path.of(file).toAbsolutePath();
-        if (path.getParent() != null) {
-            Files.createDirectories(path.getParent());
-        }
-        Files.writeString(path, content, StandardCharsets.UTF_8);
-        System.out.println("Relatório gravado em " + path);
-    }
-
-    /** Quantos findings têm severidade igual ou maior que {@code minimum}. */
-    static long countAtLeast(JsonNode findings, String minimum) {
-        int min = severityRank(minimum);
-        long count = 0;
-        if (findings != null) {
-            for (JsonNode f : findings) {
-                if (counts(f) && severityRank(f.path("severity").asText("")) >= min) {
-                    count++;
-                }
-            }
-        }
-        return count;
-    }
-
-    /** Modo sombra e suprimidos não derrubam o pipeline (também não pesam no score). */
-    static boolean counts(JsonNode finding) {
-        return !finding.path("shadow").asBoolean(false) && !"SUPPRESSED".equals(finding.path("status").asText(""));
-    }
-
-    static int severityRank(String severity) {
-        return switch (severity) {
-            case "CRITICAL" -> RANK_CRITICAL;
-            case "HIGH" -> RANK_HIGH;
-            case "MEDIUM" -> RANK_MEDIUM;
-            case "LOW" -> 2;
-            case "INFO" -> 1;
-            default -> 0;
-        };
-    }
-
     /** Envia a chave em X-API-Key e Authorization: Bearer (a API aceita qualquer um dos dois). */
     private static void addAuth(HttpRequest.Builder builder, String token) {
         if (token != null && !token.isBlank()) {
@@ -495,45 +430,6 @@ public class AuditCli {
         }
 
         return null; // timeout
-    }
-
-    private void printSummary(JsonNode result) {
-        System.out.println("\n========== RESUMO DA AUDITORIA ==========");
-        System.out.printf("Sistema:     %s%n", result.path("systemName").asText());
-        System.out.printf("Branch:      %s%n", result.path("branch").asText());
-        System.out.printf("Status:      %s%n", result.path("status").asText());
-        System.out.printf("Início:      %s%n", result.path("startedAt").asText());
-        System.out.printf("Conclusão:   %s%n", result.path("completedAt").asText());
-
-        JsonNode riskScore = result.path("riskScore");
-        if (!riskScore.isMissingNode()) {
-            System.out.println("\n--- Score de Risco ---");
-            System.out.printf("  Geral:          %.2f%n", riskScore.path("overall").asDouble());
-            System.out.printf("  Segurança:      %.2f%n", riskScore.path("security").asDouble());
-            System.out.printf("  Qualidade:      %.2f%n", riskScore.path("quality").asDouble());
-            System.out.printf("  Arquitetura:    %.2f%n", riskScore.path("architecture").asDouble());
-            System.out.printf("  Dependências:   %.2f%n", riskScore.path("dependencies").asDouble());
-            System.out.printf("  Observabilidade:%.2f%n", riskScore.path("observability").asDouble());
-            if (riskScore.hasNonNull("performance")) {
-                System.out.printf("  Desempenho:     %.2f%n", riskScore.path("performance").asDouble());
-            }
-        }
-
-        JsonNode summary = result.path("findingsSummary");
-        if (!summary.isMissingNode()) {
-            System.out.println("\n--- Findings por Severidade ---");
-            printSeverityCount(summary, "CRITICAL");
-            printSeverityCount(summary, "HIGH");
-            printSeverityCount(summary, "MEDIUM");
-            printSeverityCount(summary, "LOW");
-            printSeverityCount(summary, "INFO");
-        }
-        System.out.println("=========================================");
-    }
-
-    private void printSeverityCount(JsonNode summary, String severity) {
-        long count = summary.path(severity).asLong(0);
-        System.out.printf("  %-10s %d%n", severity + ":", count);
     }
 
     /**

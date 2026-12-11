@@ -1,7 +1,7 @@
 import { mono } from '../Claude/ClaudeParts';
 import type { IRuleQuality, IRuleVerdictSummary } from '../../types';
 
-export interface ILinhaVeredito {
+interface ILinhaVeredito {
   ruleId: string;
   procede: number;
   naoProcede: number;

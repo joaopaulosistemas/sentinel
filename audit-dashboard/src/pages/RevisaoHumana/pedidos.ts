@@ -29,7 +29,7 @@ export interface IPedido {
   abaDeTrabalho?: 'amostra';
 }
 
-export interface IPropostaEnxame {
+interface IPropostaEnxame {
   id: string;
   titulo: string;
   area: string;
@@ -111,7 +111,7 @@ export function pedidosDeAuditorias(regras: IRuleQuality[] | undefined, veredito
 const ORIGEM_DA_CATEGORIA = { amostragem: 'auditoria', autorizacao: 'ciclo', decisao: 'ciclo', operacao: 'operacao' } as const;
 const BLOQUEANTES = new Set(['alerta-volta-51']);
 
-export function pedidosDoCatalogo(itens: IIntervencao[]): IPedido[] {
+function pedidosDoCatalogo(itens: IIntervencao[]): IPedido[] {
   return itens.map((i) => ({
     id: i.id,
     origem: ORIGEM_DA_CATEGORIA[i.categoria],
@@ -135,9 +135,12 @@ export function construirPedidos(enxame: IDadosEnxame | null, catalogo: IInterve
   return ordenar([...pedidosDoEnxame(enxame), ...pedidosDeAuditorias(regras, vereditos), ...pedidosDoCatalogo(catalogo)]);
 }
 
-export function textoIdade(h: number | null): string {
-  if (h === null) return 'sem data';
-  if (h < 1) return 'menos de 1 h';
-  if (h < 48) return `${h} h`;
-  return `${Math.round(h / 24)} dias`;
+const HORAS_POR_DIA = 24;
+const LIMITE_EM_HORAS = 2 * HORAS_POR_DIA;
+
+export function textoIdade(horas: number | null): string {
+  if (horas === null) return 'sem data';
+  if (horas < 1) return 'menos de 1 h';
+  if (horas < LIMITE_EM_HORAS) return `${horas} h`;
+  return `${Math.round(horas / HORAS_POR_DIA)} dias`;
 }

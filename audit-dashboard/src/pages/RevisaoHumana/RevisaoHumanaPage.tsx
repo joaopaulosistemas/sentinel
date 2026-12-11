@@ -13,7 +13,7 @@ import { construirPedidos, textoIdade } from './pedidos';
 import { sortear } from './sorteio';
 import { Vereditos } from './Vereditos';
 import { chaveDoVeredito, corpoDoVeredito } from './veredito';
-import type { IDadosEnxame } from './pedidos';
+import type { IDadosEnxame, IPedido } from './pedidos';
 import { MIN_CONCORDANCIA, MIN_REVISADOS, aplicar, gerarRelatorio, linhasMarkdown, regrasParaCorrigir, resumir } from './revisao';
 import type { Decisoes, ILinha, Veredito } from './revisao';
 import type { TipoDecisao } from './estado';
@@ -36,12 +36,40 @@ const VEREDITOS: { v: Veredito; nome: string }[] = [
   { v: '?', nome: 'Dúvida' },
 ];
 
+/** A maior espera, em horas, entre os pedidos abertos; null se nenhum tem data. */
+function idadeMaisAntiga(abertos: IPedido[]): number | null {
+  const idades = abertos.map((pedido) => pedido.idadeH).filter((idade): idade is number => idade !== null);
+  return idades.length === 0 ? null : Math.max(...idades);
+}
+
+/** Leva a marcação ao servidor (grava, ou remove quando volta a pendente) e devolve a mensagem para a tela; vazia quando não há o que enviar. */
+async function sincronizarVeredito(linha: ILinha, revisor: string, veredito: Veredito | ''): Promise<string> {
+  if (veredito === '') {
+    const chave = chaveDoVeredito(linha, revisor);
+    if (!chave) return '';
+    try {
+      await api.deleteHumanVerdict(chave);
+      return 'Veredito removido do servidor.';
+    } catch {
+      return 'Não consegui remover do servidor; o veredito gravado continua lá.';
+    }
+  }
+  const corpo = corpoDoVeredito(linha, revisor, veredito);
+  if (!corpo) return '';
+  try {
+    await api.putHumanVerdict(corpo);
+    return 'Veredito gravado no servidor.';
+  } catch {
+    return 'Não consegui gravar no servidor; a marcação ficou só neste navegador.';
+  }
+}
+
 function baixar(nome: string, texto: string) {
   const url = URL.createObjectURL(new Blob([texto], { type: nome.endsWith('.json') ? 'application/json;charset=utf-8' : 'text/markdown;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nome;
-  a.click();
+  const ancora = document.createElement('a');
+  ancora.href = url;
+  ancora.download = nome;
+  ancora.click();
   URL.revokeObjectURL(url);
 }
 
@@ -221,7 +249,7 @@ export function RevisaoHumanaPage() {
   const feitos = useMemo(() => Object.keys(guardado.pedidos), [guardado.pedidos]);
   const abertos = useMemo(() => pedidos.filter((p) => !feitos.includes(p.id)), [pedidos, feitos]);
   const bloqueantes = abertos.filter((p) => p.bloqueante).length;
-  const maisAntigo = abertos.reduce<number | null>((m, p) => (p.idadeH !== null && (m === null || p.idadeH > m) ? p.idadeH : m), null);
+  const maisAntigo = idadeMaisAntiga(abertos);
   const relatorio = useMemo(() => gerarRelatorio({ linhas, intervencoes: INTERVENCOES, feitos, data: new Date().toISOString().slice(0, 10) }), [linhas, feitos]);
   const situacao = tomDaSituacao[resumo.situacao];
   const nCorrigir = regrasParaCorrigir(linhas).length;
@@ -235,23 +263,9 @@ export function RevisaoHumanaPage() {
       return { ...g, decisoes };
     });
     setEnvio('');
-    const linha = BASE.find((l) => l.id === id);
-    if (v === '') {
-      const chave = linha ? chaveDoVeredito(linha, guardado.revisor) : null;
-      if (chave) {
-        api.deleteHumanVerdict(chave).then(
-          () => setEnvio('Veredito removido do servidor.'),
-          () => setEnvio('Não consegui remover do servidor; o veredito gravado continua lá.'),
-        );
-      }
-      return;
-    }
-    const corpo = linha ? corpoDoVeredito(linha, guardado.revisor, v) : null;
-    if (!corpo) return;
-    api.putHumanVerdict(corpo).then(
-      () => setEnvio('Veredito gravado no servidor.'),
-      () => setEnvio('Não consegui gravar no servidor; a marcação ficou só neste navegador.'),
-    );
+    const linha = BASE.find((candidata) => candidata.id === id);
+    if (!linha) return;
+    sincronizarVeredito(linha, guardado.revisor, v).then(setEnvio).catch(() => setEnvio(''));
   };
   const decidir = (id: string, tipo: TipoDecisao, nota: string) =>
     setGuardado((g) => ({ ...g, pedidos: { ...g.pedidos, [id]: { tipo, nota, em: new Date().toISOString() } } }));

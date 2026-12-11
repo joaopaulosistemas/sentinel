@@ -56,16 +56,16 @@ final class ExitCodes {
      * severidade igual ou maior que {@code minimum}; {@code null} se nenhum reprova.
      */
     static String worstAtLeast(JsonNode findings, String minimum) {
-        int min = AuditCli.severityRank(minimum);
+        int min = Severities.rank(minimum);
         String worst = null;
         int worstRank = 0;
         if (findings != null) {
             for (JsonNode f : findings) {
-                if (!AuditCli.counts(f)) {
+                if (!Severities.counts(f)) {
                     continue;
                 }
                 String sev = f.path("severity").asText("");
-                int rank = AuditCli.severityRank(sev);
+                int rank = Severities.rank(sev);
                 if (rank >= min && rank > worstRank) {
                     worst = sev;
                     worstRank = rank;
@@ -83,7 +83,7 @@ final class ExitCodes {
         if (b == null) {
             return a;
         }
-        return AuditCli.severityRank(b) > AuditCli.severityRank(a) ? b : a;
+        return Severities.rank(b) > Severities.rank(a) ? b : a;
     }
 
     /** Frase curta que explica o código (vai para o comentário do PR). */
