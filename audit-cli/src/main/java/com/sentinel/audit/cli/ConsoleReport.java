@@ -1,6 +1,7 @@
 package com.sentinel.audit.cli;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.sentinel.audit.cli.AuditCli.CliArgs;
 
 /** Texto que a CLI escreve no terminal: cabeçalho da execução e resumo da auditoria (o stdout é o produto da CLI). */
 final class ConsoleReport {
