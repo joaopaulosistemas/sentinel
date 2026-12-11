@@ -2610,3 +2610,15 @@ Lote do enxame, aprovado pelo João e mergeado em 2026-12-09 (#475 a #482), na m
 - **L-059 (#482):** falso negativo de SQL injection (CWE-89) na regra MyBatis de anotação: o regex só via `${...}` em string simples. Agora cobre `@Select(value = ...)` (e `@Update`, `@Delete`, `@Insert`), a lista `{"...", "..."}` e text block.
 - **Verificado:** a CI de push da `main` depois do lote (e9603fc) passou em todos os jobs. O check "Auditar vulnerable_react_app" é do workflow manual "Auditoria completa", falhou em "Cadastro do sistema falhou" e não faz parte da CI.
 - **NÃO verificado:** o código Java não foi compilado nesta sessão (Maven Central bloqueado); quem valida é a CI. A causa da falha do cadastro na "Auditoria completa" não foi investigada.
+
+
+## 12.136.0 (2026-12-11): três correções do enxame (L-053, L-060, L-063)
+
+Lote do enxame, aprovado pelo João e mergeado de uma vez (#485 a #487). Cada correção veio com teste.
+
+- **L-053 (#486):** `sentinel-crossorigin-aberto` acusava `@CrossOrigin` em Javadoc e comentário, e deixava passar a anotação com atributos que não definem a origem (`maxAge`, `methods`...), que no Spring libera todas as origens. O regex agora exige a anotação no início da linha e acusa a forma sem `origins`, `originPatterns` ou `value`, além de qualquer `"*"`.
+- **L-060 (#487):** as regras K8s de `sentinel-compose-k8s.yml` (`privileged`, `hostNetwork/PID/IPC`, `allowPrivilegeEscalation`, `runAsNonRoot`/`runAsUser: 0`, `hostPath`) perdiam o YAML inline (`securityContext: {privileged: true}`) porque o regex ancorava no começo da linha; passam a casar também depois de `{` ou `,`, e `image: ...:latest` aceita porta de registro no nome. Casos novos nos testes positivos e negativos.
+- **L-063 (#485):** só testes: `WebhookResourceTest` cobre a porta pública do webhook (sem chave de API): JSON inválido, assinatura errada ou ausente, repositório sem sistema com segredo, `ping`, evento que não é push e push em tag, sem disparar auditoria.
+- **Verificado:** a CI de cada PR passou, e a da `main` depois do lote (d3e07a6).
+- **NÃO verificado:** o código Java não foi compilado nesta sessão; quem valida é a CI.
+- **Fora do lote:** a branch `ciclo/estabilizacao-20` (volta 61, `fatihtuzunn/vulnerable_react_app` como treino novo, só com o gabarito) segue aberta, sem PR: a volta ainda não mediu o recall nem corrigiu regra.
