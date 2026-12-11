@@ -2649,3 +2649,29 @@ Os agentes que trabalham neste repositório (o sentinel-ciclo e as skills specki
 - **Erro do hook libera a leitura:** ele nunca trava uma volta agendada.
 - **Verificado:** `python3 -m unittest scripts/test_leitura_grande.py` (22 testes: decisões da Read e do Bash, modo observar, registro, soma de tokens da transcrição, relatório, entrada quebrada e a config deste repositório).
 - **NÃO verificado:** o hook ainda não rodou numa sessão real do Claude Code neste repositório; a economia só aparece depois de uma semana de voltas. Não confirmei se a Edit aceita arquivo lido só em parte (se não aceitar, o modo bloquear precisa de ajuste antes de ser ligado). Maven e o dashboard não foram rodados: o PR não toca código Java nem TypeScript.
+
+## 12.138.0 (2026-12-11): SQL injection sem alarme falso de mapa e de número, e linha de base do OWASP Benchmark em dia
+
+Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Evoluir sentinel"). Eixos atacados: 1 (cobertura, medida no OWASP Benchmark) e 2 (precisão).
+
+- **Medir:** o Benchmark rodado aqui (Opengrep 1.30.0, mesmos passos do job `benchmark`) deu os mesmos números da CI da `main` (run 48882969969): média 0,699, treino 0,758, validação 0,649. A linha de base (`audit-rules/calibracao/benchmark/baseline.json`) estava parada em 0,461, então a CI deixava a média cair até 0,24 sem reprovar, e `sqli` podia voltar de 0,61 para 0,25.
+- **Lacuna:** `sqli` era a categoria com mais alarme falso na validação (FPR 60%, contra 35% no treino). Lendo só os casos de treino (1 a 1370), 10 dos 35 alarmes falsos de `sentinel-sql-injection` vinham de mapa lido por uma chave constante que só guardou texto constante, enquanto o dado da requisição estava em outra chave: o propagador de `map.put` marca o mapa inteiro.
+- **Mudança:** `sentinel-sql-injection` ganhou os sanitizadores que a `sentinel-command-injection-requisicao` já tinha: leitura do mapa pela mesma chave constante que só recebeu texto constante (com a chave sobrescrita por outro valor continua achado) e conversão para número ou booleano (`Integer.parseInt`, `Long.parseLong`, `Double.parseDouble`, `Boolean.parseBoolean`, `UUID.fromString`). `core-security` 1.8.0 → 1.8.1.
+- **Testes:** quatro casos novos em `tests/sentinel-injection.java` (chave constante: ok; chave do usuário: achado; chave constante sobrescrita: achado; número convertido: ok para injeção e achado para a regra de qualidade da concatenação). Antes da mudança, `testar-pacote.py` falhou nas duas linhas `ok:`; depois, 0 problemas.
+- **Resultado no Benchmark (local, mesmo comando da CI):**
+
+  | Conjunto | `sqli` antes | `sqli` depois | Média antes | Média depois |
+  |---|---:|---:|---:|---:|
+  | treino | 0,606 (FPR 35%) | 0,705 (FPR 25%) | 0,758 | 0,767 |
+  | validação | 0,405 (FPR 60%) | 0,534 (FPR 47%) | 0,649 | 0,661 |
+  | todos | 0,491 | 0,610 | 0,699 | 0,710 |
+
+  O TPR de `sqli` não mudou (95% no treino, 100% na validação). As outras categorias ficaram iguais.
+- **Linha de base:** regravada com o conjunto completo (média 0,710). Conferido: com as regras da `main` contra a linha de base nova, o script reprova (`sqli caiu de 0.607 para 0.491`).
+- **Diferença treino × validação:** `benchmark-owasp.py` passa a anotar, no conjunto completo, a média do treino, a da validação e a diferença, com aviso (sem reprovar) acima de 0,10, o critério do eixo 1. Hoje: 0,106. Testes em `test_medicao.py` (`TestBenchmarkGeneralizacao`), que já roda na CI.
+- **Tentado e descartado:** `getHeaderNames()` como fonte de `sentinel-servlet-trust-boundary` (o nome do cabeçalho vem do cliente). Subiu a validação de `trustbound` (0,343 → 0,388), mas derrubou o treino (0,581 → 0,437) e o total (0,470 → 0,400), porque os novos achados caem nos casos seguros que usam `switch` e índice de lista com valor constante. Pela regra do Premium (só fica o que a medida aprova), saiu.
+- **Sem regra (fica no backlog):** os alarmes falsos restantes do treino vêm de `switch` sobre caractere constante (35 casos em 7 categorias) e de lista com índice constante depois de `remove(0)` (56 casos); os dois pedem avaliar constantes, o que o motor de padrões não faz, e tratá-los só pelo formato do Benchmark seria ajustar ao teste. Hash e cifra perdem casos com o algoritmo lido de `benchmark.properties` (outro arquivo).
+- **Regressão em código real (Opengrep, regra antes e depois):** WebGoat 17, JavaVulnerableLab 5 e java-goof 0 achados de `sentinel-sql-injection`, idênticos nos dois lados (todos treino).
+- **Placar:** notas sem mudança. Eixo 1: média 0,71 ≥ 0,45 e nenhuma categoria abaixo de 0,10, mas a diferença treino × validação é 0,106 (precisa ≤ 0,10). Eixo 9: N+1 e piso de cobertura já estavam feitos (backlog marcado com a evidência); falta uma auditoria do próprio Sentinel sem achado alto depois da 12.137.0. Placar antes e depois: 2,0.
+- **Verificado:** `testar-pacote.py` do `core-security` (Opengrep, 0 problemas), `python3 -m unittest scripts/test_medicao.py` (55 testes), `verificar-regras.py` (360 regras, 0 problemas), `conferir-numeros.py`, `sincronizar-versao.py --check`, `verificar-separacao.py` (treino 86, validação 8) e o Benchmark completo antes e depois.
+- **NÃO verificado:** `semgrep --test` e `paridade-motores.py` (sem Semgrep nesta sessão; quem roda é a CI); Maven e o dashboard não foram rodados (o PR não toca Java nem TypeScript); recall nos gabaritos de validação reais (as mudanças só tiram achado de leitura de mapa e de número convertido).
