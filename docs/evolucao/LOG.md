@@ -2612,6 +2612,18 @@ Lote do enxame, aprovado pelo João e mergeado em 2026-12-09 (#475 a #482), na m
 - **NÃO verificado:** o código Java não foi compilado nesta sessão (Maven Central bloqueado); quem valida é a CI. A causa da falha do cadastro na "Auditoria completa" não foi investigada.
 
 
+## 12.136.0 (2026-12-11): três correções do enxame (L-053, L-060, L-063)
+
+Lote do enxame, aprovado pelo João e mergeado de uma vez (#485 a #487). Cada correção veio com teste.
+
+- **L-053 (#486):** `sentinel-crossorigin-aberto` acusava `@CrossOrigin` em Javadoc e comentário, e deixava passar a anotação com atributos que não definem a origem (`maxAge`, `methods`...), que no Spring libera todas as origens. O regex agora exige a anotação no início da linha e acusa a forma sem `origins`, `originPatterns` ou `value`, além de qualquer `"*"`.
+- **L-060 (#487):** as regras K8s de `sentinel-compose-k8s.yml` (`privileged`, `hostNetwork/PID/IPC`, `allowPrivilegeEscalation`, `runAsNonRoot`/`runAsUser: 0`, `hostPath`) perdiam o YAML inline (`securityContext: {privileged: true}`) porque o regex ancorava no começo da linha; passam a casar também depois de `{` ou `,`, e `image: ...:latest` aceita porta de registro no nome. Casos novos nos testes positivos e negativos.
+- **L-063 (#485):** só testes: `WebhookResourceTest` cobre a porta pública do webhook (sem chave de API): JSON inválido, assinatura errada ou ausente, repositório sem sistema com segredo, `ping`, evento que não é push e push em tag, sem disparar auditoria.
+- **Verificado:** a CI de cada PR passou, e a da `main` depois do lote (d3e07a6).
+- **NÃO verificado:** o código Java não foi compilado nesta sessão; quem valida é a CI.
+- **Fora do lote:** a branch `ciclo/estabilizacao-20` (volta 61, `fatihtuzunn/vulnerable_react_app` como treino novo, só com o gabarito) segue aberta, sem PR: a volta ainda não mediu o recall nem corrigiu regra.
+
+
 ## 12.137.0 (2026-12-11): achados da Auditoria #88 e CLAUDE.md na raiz
 
 A Auditoria #88 (branch `main`, commit d3e07a6, nota 86,2) listou 67 achados ativos. Este PR corrige o que é código e registra, com motivo e prazo, o que não dá para mudar. O repositório não tinha `CLAUDE.md`: a raiz ganhou um, montado a partir do guia que o próprio Sentinel gera (`stacks.yml` e a parte fixa de `GuideBook`) mais o CONTRIBUTING, e passa a valer para todo código novo.
@@ -2626,4 +2638,3 @@ A Auditoria #88 (branch `main`, commit d3e07a6, nota 86,2) listou 67 achados ati
 - **Não corrigível:** "34% dos commits fora do padrão de mensagem" é histórico do git; vale só daqui para frente (regra no `CLAUDE.md`).
 - **Verificado:** `eslint --max-warnings 0`, `tsc --noEmit` e `vitest` (654 testes) do dashboard; `javac` compila `ProjectRoots` isolado; `AbaBotao`, `Severities` e `ReportFiles` têm testes novos.
 - **NÃO verificado:** o código Java (API e CLI) não foi compilado nem testado nesta sessão (Maven Central bloqueado); quem valida é a CI. Os efeitos das mudanças na nota só aparecem na próxima auditoria do Sentinel. O Spectral foi testado com um ruleset mínimo, não com a imagem completa do `market-tools`.
-
