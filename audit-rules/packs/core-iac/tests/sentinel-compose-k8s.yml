@@ -32,3 +32,32 @@ services:
     - image: ${DOCKER_ACCOUNT}/java-goof:latest
     # ok: sentinel-k8s-imagem-latest
     - image: ${DOCKER_ACCOUNT}/java-goof:1.4.2
+---
+# YAML inline (flow mapping), valor entre aspas, item de lista e registro com porta.
+apiVersion: v1
+kind: Pod
+spec:
+  volumes:
+    # ruleid: sentinel-k8s-hostpath
+    - hostPath:
+        path: /var/log
+    # ruleid: sentinel-k8s-hostpath
+    - {name: etc, hostPath: {path: /etc}}
+  containers:
+    - name: app
+      # ruleid: sentinel-k8s-imagem-latest
+      image: registry.local:5000/app:latest
+      # ruleid: sentinel-compose-privileged
+      securityContext: {privileged: true, readOnlyRootFilesystem: true}
+    - name: side
+      # ruleid: sentinel-k8s-escalada-de-privilegio
+      securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: true}
+    - name: root
+      securityContext:
+        # ruleid: sentinel-k8s-roda-como-root
+        runAsUser: "0"
+    - name: rede
+      # ruleid: sentinel-k8s-host-network
+      spec: {hostNetwork: true}
+  # ruleid: sentinel-k8s-hostpath
+  hostPath: {path: /etc}
