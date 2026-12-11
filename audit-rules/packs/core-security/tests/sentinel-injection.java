@@ -180,6 +180,46 @@ class PropagacaoEmColecoes {
         st.executeQuery("select * from u where n = '" + bar + "'");
     }
 
+    // Mapa lido pela chave constante em que só entrou texto constante: o valor não vem do usuário,
+    // mesmo com o dado da requisição guardado em outra chave (o propagador de map.put marca o mapa inteiro).
+    void sqlMapaLidoPelaChaveConstante(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        java.util.HashMap<String, Object> map = new java.util.HashMap<String, Object>();
+        map.put("keyA", "a_Value");
+        map.put("keyB", param);
+        String bar = (String) map.get("keyA");
+        // ok: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlMapaLidoPelaChaveDoUsuario(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        java.util.HashMap<String, Object> map = new java.util.HashMap<String, Object>();
+        map.put("keyA", "a_Value");
+        map.put("keyB", param);
+        String bar = (String) map.get("keyB");
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlMapaChaveConstanteSobrescrita(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        java.util.HashMap<String, Object> map = new java.util.HashMap<String, Object>();
+        map.put("keyA", "a_Value");
+        map.put("keyA", param);
+        String bar = (String) map.get("keyA");
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    // Número convertido não carrega aspas nem comandos SQL.
+    void sqlParametroConvertidoEmNumero(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        int id = Integer.parseInt(request.getParameter("id"));
+        // A regra de qualidade da concatenação continua valendo; só a de injeção deixa de marcar.
+        // ruleid: sentinel-sql-concatenado-executado
+        st.executeQuery("select * from u where id = " + id);
+    }
+
     void sqlNomeDeCabecalho(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
         String nome = request.getHeaderNames().nextElement();
         // ruleid: sentinel-sql-injection, sentinel-sql-concatenado-executado
