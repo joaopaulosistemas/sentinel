@@ -11,6 +11,8 @@ Métrica por categoria: TPR (casos vulneráveis detectados), FPR (casos seguros 
 de uma regra mapeada para a categoria cai no arquivo do caso. O mapa regra -> categoria está em MAPA_REGRAS.
 Sai com 1 se a pontuação média cair mais que --tolerancia, OU se qualquer categoria cair mais que
 --tolerancia-categoria contra o baseline (a média sozinha deixa uma categoria despencar enquanto outra sobe).
+No conjunto completo, também anota a diferença entre a média do treino e a da validação e avisa (sem reprovar) quando
+ela passa de LIMITE_DIFERENCA, o critério do eixo 1 do placar.
 """
 import argparse, csv, json, os, re, sys
 
@@ -41,6 +43,9 @@ MAPA_REGRAS = {
 }
 # Conjuntos: os casos 1..1370 foram usados para escrever as regras ("treino"); 1371..2740 só medem ("validacao").
 LIMITE_TREINO = 1370
+# Critério do eixo 1 do placar (docs/evolucao/PLACAR.md): a média do treino e a da validação diferem no máximo isto.
+# Diferença maior indica regra ajustada aos casos de treino que não generaliza.
+LIMITE_DIFERENCA = 0.10
 
 
 def carregar_gabarito(conjunto="todos"):
@@ -105,6 +110,23 @@ def medir(achados, casos):
     return tabela, media
 
 
+def diferenca_treino_validacao(achados):
+    """(média do treino, média da validação, diferença absoluta), cada conjunto medido contra o próprio gabarito."""
+    _, treino = medir(achados, carregar_gabarito("treino"))
+    _, validacao = medir(achados, carregar_gabarito("validacao"))
+    return treino, validacao, round(abs(treino - validacao), 3)
+
+
+def avisos_generalizacao(treino, validacao, diferenca, limite=LIMITE_DIFERENCA):
+    """Linhas de anotação do CI sobre a diferença treino × validação (aviso, não reprova)."""
+    linhas = ["::notice title=OWASP Benchmark treino × validação::treino %.3f; validação %.3f; diferença %.3f (critério do eixo 1: até %.2f)"
+              % (treino, validacao, diferenca, limite)]
+    if diferenca > limite:
+        linhas.append("::warning title=Generalização no OWASP Benchmark::a diferença treino × validação (%.3f) passa de %.2f; "
+                      "regra que só melhora o treino não generaliza" % (diferenca, limite))
+    return linhas
+
+
 def regressoes_por_categoria(tabela, base, tolerancia):
     """Categorias cuja pontuação caiu mais que a tolerância contra o baseline: [(categoria, antes, agora)]."""
     out = []
@@ -147,6 +169,9 @@ def main():
         json.dump({"media": media, "categorias": tabela}, open(a.grava_baseline, "w"), indent=1, ensure_ascii=False)
     resumo = "; ".join("%s %.2f" % (c, tabela[c]["pontuacao"]) for c in sorted(tabela))
     print("::notice title=OWASP Benchmark (média %.3f)::%s" % (media, resumo))
+    if a.conjunto == "todos":
+        for linha in avisos_generalizacao(*diferenca_treino_validacao(achados)):
+            print(linha)
     if base and media < base["media"] - a.tolerancia:
         print("::error title=Regressão no OWASP Benchmark::média caiu de %.3f para %.3f" % (base["media"], media))
         sys.exit(1)
