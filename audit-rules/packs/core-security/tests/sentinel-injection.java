@@ -561,3 +561,113 @@ class TaintIntrafileInjecao {
         }
     }
 }
+
+// Ramo que nunca executa: a condição é feita só de literais e de constantes locais, então o motor a avalia
+// e o valor do ramo morto não chega ao destino. Condição que depende de dado externo continua achado.
+class RamoMortoInjecao {
+    void sqlIfVerdadeiroGuardaConstante(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        String bar;
+        int num = 86;
+        if ((7 * 42) - num > 200) bar = "constante";
+        else bar = param;
+        // ok: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlIfVerdadeiroGuardaParametro(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        String bar;
+        int num = 196;
+        if ((500 / 42) + num > 200) bar = param;
+        else bar = "constante";
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlIfFalsoComChaves(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        String bar;
+        int num = 86;
+        if ((500 / 42) + num > 200) {
+            bar = param;
+        } else {
+            bar = "constante";
+        }
+        // ok: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlTernarioVerdadeiro(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        int num = 106;
+        String bar = (7 * 18) + num > 200 ? "constante" : param;
+        // ok: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlTernarioFalso(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        int num = 106;
+        String bar = (7 * 42) - num > 200 ? "constante" : param;
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void sqlCondicaoDoUsuario(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
+        String param = request.getParameter("u");
+        String bar;
+        if (param.length() > 200) bar = "constante";
+        else bar = param;
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(bar);
+    }
+
+    void ldapRamoMorto(javax.naming.directory.DirContext ctx, String usuario) throws Exception {
+        int num = 106;
+        String bar = (7 * 18) + num > 200 ? "admin" : usuario;
+        // ok: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uid=" + bar + ")", null);
+    }
+
+    void ldapRamoVivo(javax.naming.directory.DirContext ctx, String usuario) throws Exception {
+        int num = 106;
+        String bar = (7 * 42) - num > 200 ? "admin" : usuario;
+        // ruleid: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uid=" + bar + ")", null);
+    }
+
+    void xpathRamoMorto(javax.xml.xpath.XPath xp, String id, org.w3c.dom.Document doc) throws Exception {
+        String bar;
+        int num = 86;
+        if ((7 * 42) - num > 200) bar = "1";
+        else bar = id;
+        // ok: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id='" + bar + "']", doc);
+    }
+
+    void xpathRamoVivo(javax.xml.xpath.XPath xp, String id, org.w3c.dom.Document doc) throws Exception {
+        String bar;
+        int num = 196;
+        if ((500 / 42) + num > 200) bar = id;
+        else bar = "1";
+        // ruleid: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id='" + bar + "']", doc);
+    }
+
+    void comandoRamoMorto(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("host");
+        int num = 106;
+        String bar = (7 * 18) + num > 200 ? "localhost" : param;
+        // ok: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, new String[]{"A=1"});
+    }
+
+    void comandoRamoVivo(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String param = request.getParameter("host");
+        int num = 106;
+        String bar = (7 * 42) - num > 200 ? "localhost" : param;
+        // ruleid: sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec(bar, new String[]{"A=1"});
+    }
+}
