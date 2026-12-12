@@ -44,7 +44,17 @@ final class CoverageChecks {
 
     // ------------------------------------------------------------------ leitura
 
+    /** Versão tolerante: XML inválido (ou com DOCTYPE) vira lista vazia. Quem precisa saber da falha usa {@link #parseJacocoXml}. */
     static List<Unit> jacocoXml(String xml) {
+        try {
+            return parseJacocoXml(xml);
+        } catch (IllegalArgumentException e) {
+            return List.of();
+        }
+    }
+
+    /** Lê o relatório JaCoCo; XML inválido lança {@link IllegalArgumentException} para o arquivo não constar como lido. */
+    static List<Unit> parseJacocoXml(String xml) {
         List<Unit> units = new ArrayList<>();
         try {
             DocumentBuilderFactory f = DocumentBuilderFactory.newInstance();
@@ -72,7 +82,7 @@ final class CoverageChecks {
                 units.add(new Unit(name.replace('/', '.'), "src/main/java/" + name + ".java", missed, covered));
             }
         } catch (Exception e) {
-            return List.of();
+            throw new IllegalArgumentException("relatório JaCoCo XML inválido: " + e.getMessage(), e);
         }
         return units;
     }
