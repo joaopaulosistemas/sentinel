@@ -113,6 +113,21 @@ describe('AuditHistoryChart', () => {
     expect(screen.queryByRole('link', { name: /Abrir a auditoria/ })).not.toBeInTheDocument();
   });
 
+  it('com a consulta falhando, avisa o erro em vez de dizer que é a primeira auditoria', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500, statusText: 'Server Error' })));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <AuditHistoryChart systemId={7} systemName="frequency" currentId={44} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível carregar as últimas auditorias');
+    expect(screen.queryByText(/primeira auditoria do sistema/)).not.toBeInTheDocument();
+  });
+
   it('marca a meta e o limite de atenção no gráfico', async () => {
     renderChart(history);
     await screen.findByRole('group', { name: /Gráfico de colunas.*frequency/ });
