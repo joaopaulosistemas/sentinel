@@ -25,3 +25,10 @@ RUN curl -fsSL -o /tmp/install.sh https://exemplo.com/install.sh && sha256sum -c
 ENV DB_PASSWORD=SuperSecreta123
 # ok: sentinel-docker-segredo-em-env
 ENV NODE_ENV=production
+# ruleid: sentinel-docker-segredo-em-env
+ENV API_TOKEN abc123456
+# ARG com segredo é da sentinel-docker-segredo-em-arg (sentinel-dockerfile-extras.yml): aqui não pode repetir o achado.
+# ok: sentinel-docker-segredo-em-env
+ARG DB_PASSWORD=admin123
+# ok: sentinel-docker-segredo-em-env
+ARG API_TOKEN=abc123456

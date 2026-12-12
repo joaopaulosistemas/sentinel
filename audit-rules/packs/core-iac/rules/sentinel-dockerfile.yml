@@ -49,10 +49,11 @@ rules:
       owasp: A08:2021 - Software and Data Integrity Failures
 
   - id: sentinel-docker-segredo-em-env
-    pattern-regex: (?i)^\s*(ENV|ARG)\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY)\w*(\s*=\s*|\s+)["']?[^\s$"'][^\s"']{3,}
+    pattern-regex: (?i)^\s*ENV\s+\w*(PASSWORD|SECRET|TOKEN|API_?KEY)\w*(\s*=\s*|\s+)["']?[^\s$"'][^\s"']{3,}
     message: >
-      Segredo definido em ENV/ARG com valor fixo: fica gravado nas camadas da imagem. Injete em tempo de execução
-      (secrets do orquestrador) ou use BuildKit --mount=type=secret.
+      Segredo definido em ENV com valor fixo: fica gravado nas camadas da imagem. Injete em tempo de execução
+      (secrets do orquestrador) ou use BuildKit --mount=type=secret. (ARG com segredo é da
+      sentinel-docker-segredo-em-arg.)
     severity: ERROR
     languages: [regex]
     paths:
