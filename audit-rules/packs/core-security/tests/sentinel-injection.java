@@ -562,9 +562,9 @@ class TaintIntrafileInjecao {
     }
 }
 
-// Ramo que nunca executa: o Opengrep (--taint-intrafile) avalia a condição feita só de literais e constantes locais
-// e não leva o dado do ramo morto ao destino, sem sanitizador na regra. Estes casos protegem esse comportamento numa
-// troca de versão do motor; condição que depende de dado externo continua achado.
+// Ramo que nunca executa: a condição é feita só de literais e constantes locais. O Opengrep (--taint-intrafile) já
+// descarta esse ramo; o Semgrep não, e o sanitizador de ramo morto nas regras deixa os dois motores iguais.
+// Condição que depende de dado externo continua achado.
 class RamoMortoInjecao {
     void sqlIfVerdadeiroGuardaConstante(javax.servlet.http.HttpServletRequest request, java.sql.Statement st) throws Exception {
         String param = request.getParameter("u");
