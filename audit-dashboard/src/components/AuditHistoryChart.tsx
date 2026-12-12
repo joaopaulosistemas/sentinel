@@ -1,4 +1,4 @@
-import { SkeletonText } from '@carbon/react';
+import { InlineNotification, SkeletonText } from '@carbon/react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
@@ -166,7 +166,7 @@ function ChartBody({ points, systemName, currentId, show, hide, goTop }: IChartB
 const TIP_MIN_SPACE_ABOVE = 220;
 
 export function AuditHistoryChart({ systemId, systemName, currentId }: { systemId: number; systemName: string; currentId: number }) {
-  const { data, isLoading } = useAuditRuns(systemId);
+  const { data, isLoading, error } = useAuditRuns(systemId);
   const points = useMemo(() => buildHistory(data ?? []), [data]);
   const [tip, setTip] = useState<ITip | null>(null);
   const { onTarget, scored } = historySummary(points);
@@ -186,6 +186,9 @@ export function AuditHistoryChart({ systemId, systemName, currentId }: { systemI
       </div>
       {isLoading ? (
         <SkeletonText lineCount={4} />
+      ) : error && !data ? (
+        // Sem isto, a API fora virava a frase de primeira auditoria: um histórico falso.
+        <InlineNotification role="alert" kind="error" title="Não foi possível carregar as últimas auditorias" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />
       ) : points.length < 2 ? (
         <p style={{ margin: 0, color: 'var(--s-text-3)', fontSize: 14 }}>Esta é a primeira auditoria do sistema: rode outra para ver a evolução da nota.</p>
       ) : (
