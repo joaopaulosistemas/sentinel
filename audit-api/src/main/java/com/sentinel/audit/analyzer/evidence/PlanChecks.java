@@ -29,14 +29,28 @@ final class PlanChecks {
     private PlanChecks() {
     }
 
+    /** Versão tolerante: JSON inválido não gera achado. Quem precisa saber da falha usa {@link #parse} e a outra {@code run}. */
     static List<Finding> run(String json, String file, AuditRun run) {
-        List<Finding> out = new ArrayList<>();
         JsonNode root;
         try {
-            root = MAPPER.readTree(json);
-        } catch (Exception e) {
-            return out;
+            root = parse(json);
+        } catch (IllegalArgumentException e) {
+            return new ArrayList<>();
         }
+        return run(root, file, run);
+    }
+
+    /** Lê o plano; JSON inválido lança {@link IllegalArgumentException} para o arquivo não constar como lido. */
+    static JsonNode parse(String json) {
+        try {
+            return MAPPER.readTree(json);
+        } catch (Exception e) {
+            throw new IllegalArgumentException("plano JSON inválido: " + e.getMessage(), e);
+        }
+    }
+
+    static List<Finding> run(JsonNode root, String file, AuditRun run) {
+        List<Finding> out = new ArrayList<>();
         JsonNode first = root.isArray() && !root.isEmpty() ? root.get(0) : root;
         JsonNode plan = first.path("Plan");
         if (plan.isMissingNode()) {
