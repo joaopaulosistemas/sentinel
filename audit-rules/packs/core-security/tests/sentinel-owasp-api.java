@@ -203,3 +203,21 @@ class ApiCaminhoSanitizadores {
         return new File("/dados", escolhido);
     }
 }
+
+// Ramo que nunca executa (condição só de literais e constantes locais): o sanitizador de ramo morto
+// das regras descarta esse ramo nos dois motores (Opengrep e Semgrep).
+class CaminhoRamoMorto {
+    File ramoMorto(@PathParam("arquivo") String arquivo) {
+        int num = 106;
+        String bar = (7 * 18) + num > 200 ? "fixo.txt" : arquivo;
+        // ok: sentinel-api-path-traversal
+        return new File("/dados/" + bar);
+    }
+
+    File ramoVivo(@PathParam("arquivo") String arquivo) {
+        int num = 106;
+        String bar = (7 * 42) - num > 200 ? "fixo.txt" : arquivo;
+        // ruleid: sentinel-api-path-traversal
+        return new File("/dados/" + bar);
+    }
+}
