@@ -41,10 +41,13 @@ public class HumanVerdictService {
         if (reviewer.isEmpty()) {
             throw new InvalidInputException("Informe quem conferiu o achado.");
         }
-        HumanVerdict v = repository.findItem(request.ruleId(), request.filePath(), request.lineNumber(), reviewer)
+        // Mesma normalização de remove e list: sem isso, "r1 " gravado não é achado por remove("r1", ...).
+        String ruleId = request.ruleId().trim();
+        String filePath = request.filePath().trim();
+        HumanVerdict v = repository.findItem(ruleId, filePath, request.lineNumber(), reviewer)
                 .orElseGet(HumanVerdict::new);
-        v.setRuleId(request.ruleId());
-        v.setFilePath(request.filePath());
+        v.setRuleId(ruleId);
+        v.setFilePath(filePath);
         v.setLineNumber(request.lineNumber());
         v.setReviewer(reviewer);
         v.setVerdict(request.verdict());
