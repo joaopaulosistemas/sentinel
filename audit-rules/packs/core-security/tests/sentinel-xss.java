@@ -9,7 +9,8 @@ class XssJavaCases {
     }
 }
 
-// Ramo que nunca executa (condição só de literais e constantes locais): o texto escrito é constante.
+// Ramo que nunca executa (condição só de literais e constantes locais): o motor já descarta o ramo morto (proteção
+// para troca de versão do Opengrep).
 class XssRamoMorto {
     void ramoMorto(javax.servlet.http.HttpServletResponse resp, String nome) throws Exception {
         String bar;

@@ -204,7 +204,8 @@ class ApiCaminhoSanitizadores {
     }
 }
 
-// Ramo que nunca executa (condição só de literais e constantes locais): o caminho é constante.
+// Ramo que nunca executa (condição só de literais e constantes locais): o motor já descarta o ramo morto (proteção
+// para troca de versão do Opengrep).
 class CaminhoRamoMorto {
     File ramoMorto(@PathParam("arquivo") String arquivo) {
         int num = 106;

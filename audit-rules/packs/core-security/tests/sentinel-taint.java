@@ -203,7 +203,8 @@ class SessaoSanitizadores {
     }
 }
 
-// Ramo que nunca executa (condição só de literais e constantes locais): o valor do ramo morto não é dado do cliente.
+// Ramo que nunca executa (condição só de literais e constantes locais): o motor já descarta o ramo morto; estes casos
+// protegem esse comportamento numa troca de versão do Opengrep.
 class RamoMortoTaint {
     void sessaoRamoMorto(javax.servlet.http.HttpServletRequest request) {
         String param = request.getParameter("perfil");

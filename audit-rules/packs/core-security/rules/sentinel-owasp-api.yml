@@ -75,24 +75,6 @@ rules:
               regex: ^(newInputStream|newOutputStream|newBufferedReader|newBufferedWriter|newByteChannel|readAllBytes|readAllLines|readString|lines|write|writeString|delete|deleteIfExists|createFile|list|walk)$
           - focus-metavariable: $P
     pattern-sanitizers:
-      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
-      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = "$L"; else $B = $X;
-              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
-              - pattern: '$COND ? "$L" : $X'
-          - metavariable-comparison:
-              comparison: $COND
-          - focus-metavariable: $X
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = $X; else $B = "$L";
-              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
-              - pattern: '$COND ? $X : "$L"'
-          - metavariable-comparison:
-              comparison: not $COND
-          - focus-metavariable: $X
       # normalize() sozinho não contém o caminho ("/dados/../../etc/passwd" normalizado é "/etc/passwd"); vale
       # normalize + conferência do prefixo: `if (!alvo.startsWith(base)) throw ...` (L-002)
       - by-side-effect: true

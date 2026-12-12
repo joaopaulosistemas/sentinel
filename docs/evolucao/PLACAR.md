@@ -13,7 +13,7 @@ Escala por eixo: 0 ausente · 1 frágil · 2 funciona e é testado · 3 validado
 ## Tabela (atualizada por PR com evidência)
 | # | Eixo | Nota | Para chegar a 3 (critério verificável) |
 |---|---|---:|---|
-| 1 | Cobertura de regras | 2 | recall medido no OWASP Benchmark (CI, `scripts/benchmark-owasp.py`): pontuação média (TPR − FPR) ≥ 0,45 e nenhuma categoria coberta abaixo de 0,10, nos conjuntos de treino **e** de validação com diferença ≤ 0,10. Hoje (12.138.0): 0,710 (treino 0,767 · validação 0,661 · diferença 0,106); falta fechar a diferença |
+| 1 | Cobertura de regras | 2 | recall medido no OWASP Benchmark (CI, `scripts/benchmark-owasp.py`): pontuação média (TPR − FPR) ≥ 0,45 e nenhuma categoria coberta abaixo de 0,10, nos conjuntos de treino **e** de validação com diferença ≤ 0,10. Hoje (12.138.0): 0,710 (treino 0,767 · validação 0,661 · diferença 0,106); falta fechar a diferença, que vem de dois padrões do Benchmark (`switch` sobre letra fixa e lista com `remove(0)`), mais frequentes na validação (ver LOG, 2026-12-12) |
 | 2 | Precisão | 2 | FPR ≤ 25% em cada categoria do OWASP Benchmark **e** taxa de verdadeiro positivo ≥ 80% nas regras de severidade média ou alta em amostra revisada, com concordância ≥ 80% entre o agente e a revisão humana (`revisao-humana.md`) |
 | 3 | Padrões de saída | 2 | SARIF aceito pelo GitHub Code Scanning em execução real; SBOM no release |
 | 4 | Quality gate e tendência | 2 | gate bloqueando um PR real por regressão de nota, com histórico entre execuções |

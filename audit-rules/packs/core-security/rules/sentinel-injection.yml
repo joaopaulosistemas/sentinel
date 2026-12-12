@@ -63,24 +63,6 @@ rules:
               metavariable: $M
               regex: ^(execute|update|query)$
     pattern-sanitizers:
-      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
-      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = "$L"; else $B = $X;
-              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
-              - pattern: '$COND ? "$L" : $X'
-          - metavariable-comparison:
-              comparison: $COND
-          - focus-metavariable: $X
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = $X; else $B = "$L";
-              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
-              - pattern: '$COND ? $X : "$L"'
-          - metavariable-comparison:
-              comparison: not $COND
-          - focus-metavariable: $X
       # Leitura de um mapa pela mesma chave constante em que só se guardou texto constante: o valor é constante,
       # mesmo que outra chave do mapa guarde dado da requisição (o propagador de map.put marca o mapa inteiro).
       # Mesmo sanitizador da sentinel-command-injection-requisicao.
@@ -228,24 +210,6 @@ rules:
                   - pattern: $E.put($K, $ENV)
           - focus-metavariable: $ENV
     pattern-sanitizers:
-      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
-      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = "$L"; else $B = $X;
-              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
-              - pattern: '$COND ? "$L" : $X'
-          - metavariable-comparison:
-              comparison: $COND
-          - focus-metavariable: $X
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = $X; else $B = "$L";
-              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
-              - pattern: '$COND ? $X : "$L"'
-          - metavariable-comparison:
-              comparison: not $COND
-          - focus-metavariable: $X
       # Leitura de um mapa pela mesma chave constante em que só se guardou texto constante: o valor é constante,
       # mesmo que outra chave do mapa guarde dado da requisição (o propagador de map.put marca o mapa inteiro).
       - patterns:
@@ -417,24 +381,6 @@ rules:
               regex: (?i)^(.*\.)?(\w*(ldap|dirctx|dircontext|ctx|context|jndi)\w*|idc)$
     # escape próprio do projeto (Security.escapeXPath, LdapUtils.escapeFilter...) neutraliza o valor
     pattern-sanitizers:
-      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
-      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = "$L"; else $B = $X;
-              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
-              - pattern: '$COND ? "$L" : $X'
-          - metavariable-comparison:
-              comparison: $COND
-          - focus-metavariable: $X
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = $X; else $B = "$L";
-              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
-              - pattern: '$COND ? $X : "$L"'
-          - metavariable-comparison:
-              comparison: not $COND
-          - focus-metavariable: $X
       - patterns:
           - pattern: $O.$F(...)
           - metavariable-regex:
@@ -499,24 +445,6 @@ rules:
               regex: (?i)^(.*\.)?(\w*xpath\w*|xp\w*)$
     # escape próprio do projeto (Security.escapeXPath, LdapUtils.escapeFilter...) neutraliza o valor
     pattern-sanitizers:
-      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
-      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = "$L"; else $B = $X;
-              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
-              - pattern: '$COND ? "$L" : $X'
-          - metavariable-comparison:
-              comparison: $COND
-          - focus-metavariable: $X
-      - patterns:
-          - pattern-either:
-              - pattern: if ($COND) $B = $X; else $B = "$L";
-              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
-              - pattern: '$COND ? $X : "$L"'
-          - metavariable-comparison:
-              comparison: not $COND
-          - focus-metavariable: $X
       - patterns:
           - pattern: $O.$F(...)
           - metavariable-regex:
