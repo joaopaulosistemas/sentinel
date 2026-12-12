@@ -101,3 +101,34 @@ describe('SystemDetailPage', () => {
     expect(await screen.findByTestId('where')).toHaveTextContent('/systems?edit=3');
   });
 });
+
+function renderPageWithRunsError() {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const requestUrl = String(url);
+    if (requestUrl.endsWith('/systems/3/audits')) return new Response(JSON.stringify({ message: 'falha interna' }), { status: 500 });
+    if (requestUrl.endsWith('/systems/3/suppressions')) return new Response('[]', { status: 200 });
+    if (requestUrl.includes('/systems/3/trend')) return new Response('[]', { status: 200 });
+    if (requestUrl.endsWith('/systems/3')) return new Response(JSON.stringify(system), { status: 200 });
+    return new Response(JSON.stringify({}), { status: 200 });
+  }));
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={['/systems/3']}>
+        <Routes>
+          <Route path="/systems/:systemId" element={<SystemDetailPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe('SystemDetailPage com falha ao carregar as auditorias', () => {
+  it('mostra um alerta de erro em vez de lista vazia e não diz que está atualizado', async () => {
+    renderPageWithRunsError();
+    const section = await screen.findByRole('region', { name: 'Últimas auditorias' });
+    const alert = await within(section).findByRole('alert');
+    expect(alert).toHaveTextContent('Não foi possível carregar as auditorias');
+    expect(screen.queryByText('Nenhuma auditoria encontrada.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Atualizado agora')).not.toBeInTheDocument();
+  });
+});
