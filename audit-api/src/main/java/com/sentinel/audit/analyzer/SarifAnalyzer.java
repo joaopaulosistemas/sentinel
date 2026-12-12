@@ -25,7 +25,6 @@ import java.nio.file.PathMatcher;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Locale;
@@ -298,10 +297,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
 
     /** Lê os resultados de uma execução do SARIF; devolve falso quando o limite por ferramenta foi atingido. */
     private boolean collectRun(JsonNode r, ToolSpec spec, Path projectPath, AuditRun run, List<Finding> out) {
-        Map<String, JsonNode> rules = new HashMap<>();
-        for (JsonNode rule : r.path("tool").path("driver").path("rules")) {
-            rules.put(rule.path("id").asString(""), rule);
-        }
+        SarifRules rules = SarifRules.of(r);
         for (JsonNode result : r.path("results")) {
             if (out.size() >= MAX_FINDINGS_PER_TOOL) {
                 LOG.warnf("SARIF de '%s': mais de %d resultados, o restante foi ignorado", spec.id(), MAX_FINDINGS_PER_TOOL);
@@ -367,12 +363,12 @@ public class SarifAnalyzer implements CodeAnalyzer {
         }
     }
 
-    private Finding toFinding(JsonNode result, Map<String, JsonNode> rules, ToolSpec spec, Path projectPath, AuditRun run) {
-        String ruleId = result.path("ruleId").asString(result.path("rule").path("id").asString(""));
+    private Finding toFinding(JsonNode result, SarifRules rules, ToolSpec spec, Path projectPath, AuditRun run) {
+        JsonNode rule = rules.find(result);
+        String ruleId = rules.ruleId(result, rule);
         if (ruleId.isBlank()) {
             return null;
         }
-        JsonNode rule = rules.get(ruleId);
         String message = result.path("message").path("text").asString(ruleId);
         JsonNode phys = result.path("locations").path(0).path("physicalLocation");
 

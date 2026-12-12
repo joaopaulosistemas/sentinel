@@ -2,6 +2,8 @@ package com.sentinel.audit.analyzer;
 
 import tools.jackson.databind.JsonNode;
 
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 
 /** Evidência do caminho do dado (codeFlows do SARIF) na descrição do achado, e os caminhos de arquivo que o SARIF informa. */
@@ -101,6 +103,21 @@ final class SarifFlow {
         } else if (path.startsWith("file:")) {                  // file:/abs/x (Checkstyle)
             path = path.substring("file:".length());
         }
-        return ExternalTools.relativize(root, path);
+        return ExternalTools.relativize(root, percentDecode(path));
+    }
+
+    /**
+     * {@code artifactLocation.uri} é URI (SARIF 2.1.0, seção 3.4.3): "Caf%C3%A9.java" é "Café.java". Decodifica em UTF-8
+     * sem tratar "+" como espaço (isso é de formulário, não de URI); sequência inválida fica como veio.
+     */
+    private static String percentDecode(String path) {
+        if (path.indexOf('%') < 0) {
+            return path;
+        }
+        try {
+            return URLDecoder.decode(path.replace("+", "%2B"), StandardCharsets.UTF_8);
+        } catch (IllegalArgumentException e) {
+            return path;                                        // "%" solto: não é percent-encoding, é parte do nome
+        }
     }
 }
