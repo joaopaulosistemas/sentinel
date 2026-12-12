@@ -708,4 +708,82 @@ class SarifAnalyzerTest {
         assertTrue(snippet.length() <= 2000, "tamanho: " + snippet.length());
         assertTrue(snippet.endsWith("..."));
     }
+
+
+    // ---- regra em tool.extensions, ruleIndex e URI com percent-encoding (L-061) ----
+
+    private static String resultado(String referencia, String uri) {
+        return "{" + referencia + "\"message\":{\"text\":\"m\"},\"locations\":[{\"physicalLocation\":"
+                + "{\"artifactLocation\":{\"uri\":\"" + uri + "\"},\"region\":{\"startLine\":3}}}]}";
+    }
+
+    @Test
+    void regraEmToolExtensionsReferenciadaPorToolComponentIndexDaCweESeveridade() {
+        String regraSql = "{\"id\":\"java/sql-injection\",\"helpUri\":\"https://exemplo/sqli\","
+                + "\"properties\":{\"tags\":[\"external/cwe/cwe-089\"],\"security-severity\":\"9.8\"}}";
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"name\":\"CodeQL\",\"rules\":[]},"
+                + "\"extensions\":[{\"name\":\"codeql/java-queries\",\"rules\":[" + regraSql + "]}]},"
+                + "\"results\":[" + resultado("\"rule\":{\"id\":\"java/sql-injection\",\"index\":0,"
+                + "\"toolComponent\":{\"index\":0}},", "src/A.java") + "]}]}";
+
+        List<Finding> fs = parseSimples(sarif);
+
+        assertEquals(1, fs.size());
+        assertEquals("CWE-89", fs.get(0).getCveId());
+        assertEquals(Severity.CRITICAL, fs.get(0).getSeverity());
+        assertTrue(fs.get(0).getDescription().contains("https://exemplo/sqli"), fs.get(0).getDescription());
+    }
+
+    @Test
+    void indiceDoToolComponentEscolheAExtensaoCertaMesmoComIdRepetido() {
+        String fraca = "{\"id\":\"R\",\"properties\":{\"tags\":[\"CWE-1\"]}}";
+        String forte = "{\"id\":\"R\",\"properties\":{\"tags\":[\"CWE-78\"]}}";
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[" + fraca + "]},"
+                + "\"extensions\":[{\"rules\":[" + fraca + "]},{\"rules\":[" + forte + "]}]},"
+                + "\"results\":[" + resultado("\"ruleId\":\"R\",\"rule\":{\"index\":0,\"toolComponent\":{\"index\":1}},",
+                "A.java") + "]}]}";
+
+        assertEquals("CWE-78", parseSimples(sarif).get(0).getCveId());
+    }
+
+    @Test
+    void resultadoSoComRuleIndexUsaARegraDoDriver() {
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[{\"id\":\"R0\","
+                + "\"properties\":{\"tags\":[\"CWE-79\"]}},{\"id\":\"R1\"}]}},"
+                + "\"results\":[" + resultado("\"ruleIndex\":0,", "A.java") + "]}]}";
+
+        List<Finding> fs = parseSimples(sarif);
+
+        assertEquals(1, fs.size());
+        assertEquals("t-R0", fs.get(0).getRuleId());
+        assertEquals("CWE-79", fs.get(0).getCveId());
+    }
+
+    @Test
+    void ruleIndexForaDaListaSemRuleIdContinuaDescartado() {
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[{\"id\":\"R0\"}]}},"
+                + "\"results\":[" + resultado("\"ruleIndex\":5,", "A.java") + "]}]}";
+
+        assertTrue(parseSimples(sarif).isEmpty());
+    }
+
+    @Test
+    void uriComPercentEncodingViraCaminhoDecodificado() {
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[]}},\"results\":["
+                + resultado("\"ruleId\":\"R\",", "src/main/java/Caf%C3%A9.java") + ","
+                + resultado("\"ruleId\":\"R\",", "src/Meu%20Arquivo+1.java") + "]}]}";
+
+        List<Finding> fs = parseSimples(sarif);
+
+        assertTrue(fs.get(0).getFilePath().endsWith("Café.java"), fs.get(0).getFilePath());
+        assertTrue(fs.get(1).getFilePath().endsWith("Meu Arquivo+1.java"), "'+' não vira espaço: " + fs.get(1).getFilePath());
+    }
+
+    @Test
+    void uriComPercentInvalidoFicaComoVeio() {
+        String sarif = "{\"runs\":[{\"tool\":{\"driver\":{\"rules\":[]}},\"results\":["
+                + resultado("\"ruleId\":\"R\",", "src/100%.java") + "]}]}";
+
+        assertTrue(parseSimples(sarif).get(0).getFilePath().endsWith("100%.java"));
+    }
 }
