@@ -1,4 +1,4 @@
-import { Button, SkeletonText, Tag } from '@carbon/react';
+import { Button, InlineNotification, SkeletonText, Tag } from '@carbon/react';
 import { useNavigate } from 'react-router-dom';
 import { useDiff } from '../hooks/useLifecycle';
 import { PageSection } from './PageSection';
@@ -23,12 +23,15 @@ const MAX_NEW_FINDINGS_SHOWN = 5;
 
 /** O que mudou desde a auditoria anterior: novos, corrigidos e variação do score. */
 export function DiffSummary({ auditId }: { auditId: number }) {
-  const { data, isLoading } = useDiff(auditId);
+  const { data, isLoading, error } = useDiff(auditId);
   const navigate = useNavigate();
 
   return (
     <PageSection id="mudou" title="O que mudou desde a auditoria anterior">
-      {isLoading || !data ? (
+      {error && !data ? (
+        // Sem isto, a API fora deixava o esqueleto girando para sempre.
+        <InlineNotification role="alert" kind="error" title="Não foi possível carregar a comparação" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />
+      ) : isLoading || !data ? (
         <SkeletonText lineCount={3} />
       ) : !data.hasBaseline ? (
         <p style={{ margin: 0, color: 'var(--s-text-3)' }}>Esta é a primeira auditoria concluída desta branch: ainda não há com o que comparar.</p>
