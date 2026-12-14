@@ -2,6 +2,8 @@
 
 O Sentinel é desenvolvido por especificação e valida tudo no CI do GitHub. Este resumo aponta para os documentos que mandam.
 
+As regras de código (limites, convenções por tecnologia, commits) estão no [CLAUDE.md](CLAUDE.md); quem escreve código aqui, pessoa ou agente, as segue.
+
 ## Fluxo
 
 1. **Especifique antes de codar** (funcionalidade nova): `spec.md`, `plan.md` e `tasks.md` em `specs/NNN-nome/`, com o GitHub Spec Kit. Passo a passo e a constituição com os 9 princípios: [docs/sdd.md](docs/sdd.md). Correção pequena não precisa de spec.

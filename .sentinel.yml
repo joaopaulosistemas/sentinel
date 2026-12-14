@@ -277,3 +277,15 @@ suppress:
   - rule: "squawk-*"
     path: "audit-api/src/main/resources/db/migration/V8__desfazer_decisoes.sql"
     reason: "migração já aplicada; ADD COLUMN anulável sem padrão (só catálogo), em tabelas pequenas de decisões"
+
+  # --- Auditoria #88: V9 já foi aplicada; o Flyway recusa o start se o arquivo mudar (checksum) ---
+  # A tabela human_verdict nasce na própria V9, vazia: o bloqueio dos avisos do Squawk não pega tráfego nenhum.
+  # Os nomes das constraints ficam como estão; renomear vira migração nova, com decisão do mantenedor.
+  - rule: "squawk-*"
+    path: "audit-api/src/main/resources/db/migration/V9__veredito_humano.sql"
+    reason: "migração já aplicada; cria tabela nova e vazia (varchar, int, primary key e unique sem tráfego); migração nova só se o mantenedor decidir trocar os tipos"
+    until: 2027-06-30
+  - rule: "sentinel-sqlnorma-constraint-fora-do-padrao"
+    path: "audit-api/src/main/resources/db/migration/V9__veredito_humano.sql"
+    reason: "migração já aplicada (checksum do Flyway); os nomes pk_/fk_/uq_ só mudam por migração nova"
+    until: 2027-06-30

@@ -62,6 +62,26 @@ rules:
           - metavariable-regex:
               metavariable: $M
               regex: ^(execute|update|query)$
+    pattern-sanitizers:
+      # Leitura de um mapa pela mesma chave constante em que só se guardou texto constante: o valor é constante,
+      # mesmo que outra chave do mapa guarde dado da requisição (o propagador de map.put marca o mapa inteiro).
+      # Mesmo sanitizador da sentinel-command-injection-requisicao.
+      - patterns:
+          - pattern-inside: |
+              $MAP.put("$CHAVE", "$VALOR");
+              ...
+          - pattern-not-inside: |
+              $MAP.put("$CHAVE", "$VALOR");
+              ...
+              $MAP.put("$CHAVE", $OUTRO);
+              ...
+          - pattern: $MAP.get("$CHAVE")
+      # conversão para número ou booleano descarta aspas e comandos SQL
+      - pattern: Integer.parseInt(...)
+      - pattern: Long.parseLong(...)
+      - pattern: Double.parseDouble(...)
+      - pattern: Boolean.parseBoolean(...)
+      - pattern: java.util.UUID.fromString(...)
     message: >
       Possível SQL Injection (OWASP A03): a consulta é montada por concatenação ou String.format
       com valores variáveis. Use PreparedStatement / parâmetros nomeados (?) em vez de concatenar.

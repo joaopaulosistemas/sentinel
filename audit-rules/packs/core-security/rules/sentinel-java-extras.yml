@@ -259,7 +259,10 @@ rules:
       owasp: A01:2021 - Broken Access Control
 
   - id: sentinel-crossorigin-aberto
-    pattern-regex: '@CrossOrigin(?!\s*\()|@CrossOrigin\s*\([^)]*"\*"'
+    # Só anotação de verdade: a linha começa com anotações (Javadoc começa com "*", comentário com "//").
+    # Acusa @CrossOrigin sem argumentos, com "()" ou só com atributos que não definem a origem (maxAge, methods...):
+    # sem origins/originPatterns/value o Spring libera todas as origens. Acusa também qualquer "*".
+    pattern-regex: '(?m)^[ \t]*(?:@[\w.]+(?:\([^()\n]*\))?[ \t]+)*@(?:[\w.]+\.)?CrossOrigin\b(?:(?!\s*\()|\s*\(\s*(?:(?!(?:origins|originPatterns|value)\b)\w+\s*=\s*(?:\{[^{}]*\}|"[^"]*"|[^,(){}"])+(?:,\s*(?!(?:origins|originPatterns|value)\b)\w+\s*=\s*(?:\{[^{}]*\}|"[^"]*"|[^,(){}"])+)*)?\)|\s*\([^)]*"\*")'
     message: >
       @CrossOrigin sem origem definida (ou com "*") libera qualquer site a chamar esta API pelo navegador do usuário.
       Liste as origens permitidas (origins = {"https://app.exemplo.com"}).

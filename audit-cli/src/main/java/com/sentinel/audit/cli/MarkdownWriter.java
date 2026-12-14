@@ -32,7 +32,7 @@ final class MarkdownWriter {
             }
             active.add(f);
         }
-        active.sort(Comparator.comparingInt((JsonNode f) -> -AuditCli.severityRank(f.path("severity").asText(""))));
+        active.sort(Comparator.comparingInt((JsonNode f) -> -Severities.rank(f.path("severity").asText(""))));
 
         StringBuilder md = new StringBuilder();
         md.append("### ").append(title).append(baseRef == null ? "" : " — alterações em relação a `" + escCode(baseRef) + "`").append("\n\n");
@@ -70,8 +70,8 @@ final class MarkdownWriter {
 
     /** Contagem de críticos e altos e a tabela dos primeiros achados. */
     private static void appendTable(StringBuilder md, List<JsonNode> active) {
-        long crit = active.stream().filter(f -> AuditCli.severityRank(f.path("severity").asText("")) >= AuditCli.RANK_CRITICAL).count();
-        long high = active.stream().filter(f -> AuditCli.severityRank(f.path("severity").asText("")) == AuditCli.RANK_HIGH).count();
+        long crit = active.stream().filter(f -> Severities.rank(f.path("severity").asText("")) >= Severities.RANK_CRITICAL).count();
+        long high = active.stream().filter(f -> Severities.rank(f.path("severity").asText("")) == Severities.RANK_HIGH).count();
         md.append("**").append(active.size()).append(" problema(s)**");
         md.append(" — ").append(crit).append(" crítico(s), ").append(high).append(" alto(s)\n\n");
         md.append("| Severidade | Regra | Local | Problema |\n|---|---|---|---|\n");

@@ -11,7 +11,7 @@ export interface IDecisaoPedido {
   em: string;
 }
 
-export interface IGuardado {
+interface IGuardado {
   decisoes: Decisoes;
   pedidos: Record<string, IDecisaoPedido>;
   /** Nome de quem confere; sem ele a marcação fica só no navegador */
@@ -21,28 +21,42 @@ export interface IGuardado {
 const VAZIO: IGuardado = { decisoes: {}, pedidos: {}, revisor: '' };
 const TIPOS: TipoDecisao[] = ['aprovado', 'rejeitado', 'registrado'];
 
+function ehObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null;
+}
+
+function lerDecisoes(bruto: unknown): Decisoes {
+  const decisoes: Decisoes = {};
+  if (!ehObjeto(bruto)) return decisoes;
+  for (const [chave, veredito] of Object.entries(bruto)) {
+    if (veredito === 'VP' || veredito === 'FP' || veredito === '?') decisoes[Number(chave)] = veredito;
+  }
+  return decisoes;
+}
+
+function ehDecisaoPedido(valor: unknown): valor is IDecisaoPedido {
+  if (!ehObjeto(valor)) return false;
+  const tipoValido = TIPOS.includes(valor.tipo as TipoDecisao);
+  return tipoValido && typeof valor.nota === 'string' && typeof valor.em === 'string';
+}
+
+function lerPedidos(bruto: unknown): Record<string, IDecisaoPedido> {
+  const pedidos: Record<string, IDecisaoPedido> = {};
+  if (!ehObjeto(bruto)) return pedidos;
+  for (const [chave, decisao] of Object.entries(bruto)) {
+    if (ehDecisaoPedido(decisao)) pedidos[chave] = { tipo: decisao.tipo, nota: decisao.nota, em: decisao.em };
+  }
+  return pedidos;
+}
+
 export function ler(): IGuardado {
   try {
-    const bruto = window.localStorage.getItem(CHAVE);
-    if (!bruto) return VAZIO;
-    const v: unknown = JSON.parse(bruto);
-    if (typeof v !== 'object' || v === null) return VAZIO;
-    const o = v as { decisoes?: unknown; pedidos?: unknown };
-    const decisoes: Decisoes = {};
-    if (typeof o.decisoes === 'object' && o.decisoes !== null) {
-      for (const [k, val] of Object.entries(o.decisoes as Record<string, unknown>)) {
-        if (val === 'VP' || val === 'FP' || val === '?') decisoes[Number(k)] = val;
-      }
-    }
-    const pedidos: Record<string, IDecisaoPedido> = {};
-    if (typeof o.pedidos === 'object' && o.pedidos !== null) {
-      for (const [k, val] of Object.entries(o.pedidos as Record<string, unknown>)) {
-        const d = val as Partial<IDecisaoPedido> | null;
-        if (d && TIPOS.includes(d.tipo as TipoDecisao) && typeof d.nota === 'string' && typeof d.em === 'string') pedidos[k] = { tipo: d.tipo as TipoDecisao, nota: d.nota, em: d.em };
-      }
-    }
-    const revisor = typeof (o as { revisor?: unknown }).revisor === 'string' ? (o as { revisor: string }).revisor : '';
-    return { decisoes, pedidos, revisor };
+    const texto = window.localStorage.getItem(CHAVE);
+    if (!texto) return VAZIO;
+    const guardado: unknown = JSON.parse(texto);
+    if (!ehObjeto(guardado)) return VAZIO;
+    const revisor = typeof guardado.revisor === 'string' ? guardado.revisor : '';
+    return { decisoes: lerDecisoes(guardado.decisoes), pedidos: lerPedidos(guardado.pedidos), revisor };
   } catch {
     return VAZIO;
   }

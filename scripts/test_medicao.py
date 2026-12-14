@@ -477,6 +477,40 @@ class TestBenchmarkJson(unittest.TestCase):
         self.assertFalse(d["casos"]["BenchmarkTest01372"]["vulneravel"])
 
 
+class TestBenchmarkGeneralizacao(unittest.TestCase):
+    """Diferença treino × validação do OWASP Benchmark (critério do eixo 1 do placar)."""
+
+    def setUp(self):
+        spec = importlib.util.spec_from_file_location("bench", AQUI / "benchmark-owasp.py")
+        self.bench = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.bench)
+
+    def test_diferenca_mede_cada_conjunto_no_proprio_gabarito(self):
+        gabarito = self.bench.carregar_gabarito("todos")
+        # acha todo caso vulnerável do treino e nenhum da validação: treino perfeito, validação em zero
+        achados = []
+        for caso, (categoria, vulneravel) in gabarito.items():
+            regra = next(r for r, cats in self.bench.MAPA_REGRAS.items() if categoria in cats)
+            if vulneravel and int(caso[-5:]) <= self.bench.LIMITE_TREINO:
+                achados.append((regra, "src/%s.java" % caso))
+        treino, validacao, diferenca = self.bench.diferenca_treino_validacao(achados)
+        self.assertEqual(treino, 1.0)
+        self.assertEqual(validacao, 0.0)
+        self.assertEqual(diferenca, 1.0)
+
+    def test_aviso_so_quando_passa_do_limite(self):
+        dentro = self.bench.avisos_generalizacao(0.76, 0.67, 0.09)
+        self.assertEqual(len(dentro), 1)
+        self.assertTrue(dentro[0].startswith("::notice"))
+        fora = self.bench.avisos_generalizacao(0.767, 0.661, 0.106)
+        self.assertEqual(len(fora), 2)
+        self.assertTrue(fora[1].startswith("::warning"))
+        self.assertIn("0.106", fora[1])
+
+    def test_limite_e_o_do_placar(self):
+        self.assertEqual(self.bench.LIMITE_DIFERENCA, 0.10)
+
+
 class TestSeguranca(unittest.TestCase):
     def test_sem_execucao_de_codigo(self):
         fonte = (AQUI / "medicao.py").read_text(encoding="utf-8")

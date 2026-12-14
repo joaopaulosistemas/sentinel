@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
@@ -61,7 +62,7 @@ public class ApiKeyFilter implements ContainerRequestFilter {
     Consumer<String> saidaAuditoria = msg -> LOG.warn(msg);
 
     /** IP -> {início da janela, contagem}. */
-    private final ConcurrentHashMap<String, long[]> janelas = new ConcurrentHashMap<>();
+    private final ConcurrentMap<String, long[]> janelas = new ConcurrentHashMap<>();
 
     @Override
     public void filter(ContainerRequestContext ctx) {
@@ -101,7 +102,7 @@ public class ApiKeyFilter implements ContainerRequestFilter {
                 return request.remoteAddress().host();
             }
         } catch (RuntimeException e) {
-            // fora de uma requisição ativa: sem IP
+            LOG.debugf("sem IP de origem (fora de uma requisição ativa): %s", e.getMessage());
         }
         return "desconhecido";
     }

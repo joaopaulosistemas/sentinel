@@ -114,7 +114,7 @@ final class CliParser {
 
     private static String parseSeverity(String flag, String value) {
         String v = value.toUpperCase(java.util.Locale.ROOT);
-        if (AuditCli.severityRank(v) < 2) { // INFO não faz sentido como limite de falha
+        if (Severities.rank(v) < Severities.RANK_LOW) { // INFO não faz sentido como limite de falha
             throw new IllegalArgumentException(flag + " deve ser CRITICAL, HIGH, MEDIUM ou LOW: " + value);
         }
         return v;

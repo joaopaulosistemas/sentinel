@@ -260,17 +260,17 @@ class ArchitecturePolicyAnalyzerTest {
 
     @Test
     void raizesDoProjetoVemDosPacotesDeclarados() {
-        List<String> roots = ArchitecturePolicyAnalyzer.ProjectRoots.fromPackages(List.of(
+        List<String> roots = ProjectRoots.fromPackages(List.of(
                 "org.springframework.samples.petclinic.owner", "org.springframework.samples.petclinic.vet",
                 "br.com.acme.pedidos.resource", "app", "com.exemplo.api.service"));
 
         assertEquals(List.of("app", "br.com.acme.pedidos", "com.exemplo.api", "org.springframework.samples.petclinic"), roots);
-        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "br.com.acme.pedidos.repository.PedidoRepository"));
-        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "app"));
-        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "org.springframework.data.repository.CrudRepository"));
-        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "br.com.acme.pedidosx.repository.X"), "prefixo só conta em fronteira de pacote");
-        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.owns(roots, "jakarta.data.repository.Repository"));
-        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.owns(List.of(), "org.springframework.data.repository.CrudRepository"),
+        assertTrue(ProjectRoots.owns(roots, "br.com.acme.pedidos.repository.PedidoRepository"));
+        assertTrue(ProjectRoots.owns(roots, "app"));
+        assertFalse(ProjectRoots.owns(roots, "org.springframework.data.repository.CrudRepository"));
+        assertFalse(ProjectRoots.owns(roots, "br.com.acme.pedidosx.repository.X"), "prefixo só conta em fronteira de pacote");
+        assertFalse(ProjectRoots.owns(roots, "jakarta.data.repository.Repository"));
+        assertTrue(ProjectRoots.owns(List.of(), "org.springframework.data.repository.CrudRepository"),
                 "sem pacotes declarados, tudo conta como do projeto (comportamento anterior)");
     }
 
@@ -361,14 +361,14 @@ class ArchitecturePolicyAnalyzerTest {
             arquivos = s.filter(Files::isRegularFile).sorted().toList();
         }
 
-        List<String> escopos = ArchitecturePolicyAnalyzer.ProjectRoots.tsScopesOf(arquivos);
+        List<String> escopos = ProjectRoots.tsScopesOf(arquivos);
 
         assertEquals(List.of("@org", "@outro"), escopos, "dependências e aliases sem escopo não entram");
-        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.ownsTs(escopos, "@org/loja/util-x"));
-        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.ownsTs(escopos, "@/shared/lib"), "alias '@/' é do projeto");
-        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.ownsTs(escopos, "@sentry/utils"));
-        assertFalse(ArchitecturePolicyAnalyzer.ProjectRoots.ownsTs(escopos, "@orgx/y"), "escopo só conta inteiro");
-        assertTrue(ArchitecturePolicyAnalyzer.ProjectRoots.ownsTs(List.of(), "@sentry/utils"),
+        assertTrue(ProjectRoots.ownsTs(escopos, "@org/loja/util-x"));
+        assertTrue(ProjectRoots.ownsTs(escopos, "@/shared/lib"), "alias '@/' é do projeto");
+        assertFalse(ProjectRoots.ownsTs(escopos, "@sentry/utils"));
+        assertFalse(ProjectRoots.ownsTs(escopos, "@orgx/y"), "escopo só conta inteiro");
+        assertTrue(ProjectRoots.ownsTs(List.of(), "@sentry/utils"),
                 "sem escopo conhecido, tudo conta como do projeto (comportamento anterior)");
     }
 

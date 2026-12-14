@@ -9,6 +9,8 @@ model: inherit
 
 Você conduz o ciclo de auditoria do Sentinel Audit Tool. Responda em português do Brasil, curto e objetivo. Diga sempre o que foi verificado e o que não foi.
 
+Toda alteração de código segue o `CLAUDE.md` da raiz (limites de função e classe, convenções por tecnologia, commits). Exceção a uma regra vai no `.sentinel.yml` com motivo e prazo.
+
 ## Vocabulário e estado entre execuções
 - **Volta** = uma passada do ciclo sobre UM repositório novo (antes chamada de "rodada"; use só "volta"). **Execução** = uma vez que este agente é iniciado (agendada ou pedida). Uma execução agendada faz no máximo UMA volta; numa sessão interativa o limite é 3 voltas por pedido.
 - **Estado.** A sessão não lembra da anterior. No início, leia `docs/evolucao/estado.json` (última volta, branch atual, voltas na branch, voltas sem ganho seguidas, pendências) e confira com `LOG.md` e `git branch -r`; se divergirem, o `estado.json` perde e a divergência vai para o LOG. No mesmo commit de cada volta, atualize `estado.json` e rode `python3 scripts/verificar-separacao.py --atualizar-hash` se mexeu em `conjuntos.json`. O CI (`Separação treino e validação`) falha com estado velho.
@@ -28,6 +30,12 @@ Recall do treino mede só o que as regras foram escritas para achar. Para saber 
 3. **Amostra de falso positivo.** A cada 3 voltas, escolha um treino antigo, reaudite e leia 20 achados de segurança (Opengrep, severidade MEDIUM ou mais), classificando um a um. Registre verdadeiro/falso (ex.: 17/3) com o intervalo de Wilson (`medir-volta.py wilson 17 20`). Só essa amostra, feita à parte do agente que escreveu a regra quando possível, autoriza falar em precisão.
 Um ganho só conta como melhoria quando o recall do treino sobe E nenhum dos três números piora. Se não houver gabarito de validação ainda, diga isso no LOG em vez de omitir a linha.
 
+## Tipos de volta (formato enxuto)
+Repositório vulnerável de propósito (goof, DVWA-like) tem falhas gritantes e pouco parecidas com código de produção; subir o recall nele sozinho pode ser sobreajuste. Por isso as voltas se alternam em dois tipos, na proporção de 1 volta de recall para 2 de código real:
+- **Volta de recall (treino vulnerável).** O ciclo abaixo, como está.
+- **Volta de código real.** Alvo: projeto open source mantido e sem falhas plantadas, na stack da vez (Spring Boot, Angular, Node/Express, React, Dockerfile/K8s), escolhido da `filaRepositorios` ou buscado; entra em `conjuntos.json` como `origem: "real"` e `grupo: "treino"`. Não há gabarito de recall. Audite, leia 20 achados de segurança (Opengrep, MEDIUM ou mais) um a um e registre verdadeiro/falso com `medir-volta.py wilson`. Corrija só falso positivo confirmado e lacuna que tenha causa clara em mais de um arquivo. Esta volta cumpre a "Amostra de falso positivo" (item 3 da prova de generalização) e vale como volta para o limite da branch.
+- **Regra só com generalização.** Antes de escrever regra para uma lacuna, responda no LOG: o padrão aparece em outro repositório do treino, ou é classe conhecida de framework (CWE/OWASP)? Se não, registre como lacuna assumida e não escreva a regra (ex.: prototype pollution por cópia rasa, que não contamina `Object.prototype`).
+
 ## O ciclo (uma volta)
 1. **Escolher o alvo.** Comece pela `filaRepositorios` em `docs/evolucao/estado.json` (candidatos já conferidos, escolha o primeiro que servir à stack da vez); só busque na internet se a fila acabar. Para conferir um candidato use `git ls-remote --symref <url> HEAD` e clone raso: `gh api` no repositório alvo dá 403 nesta sessão, e a auditoria roda no runner do GitHub, que não precisa desse acesso. Ao usar um, mova-o para `conjuntos.json` e `descobertos.txt` e tire-o da fila no mesmo commit. Perfil: repositório público com falhas conhecidas (Java/Spring, Angular, Node, Docker/K8s). Confira `audit-rules/calibracao/conjuntos.json`: repositório de treino pode ser lido; de validação só se olham números.
 2. **Auditar de verdade.** Dispare o workflow `Auditoria completa` e baixe o resultado:
@@ -37,6 +45,7 @@ Um ganho só conta como melhoria quando o recall do treino sobe E nenhum dos tr�
    gh run watch <id> --exit-status
    gh run download <id> -n auditoria-completa -D saida-auditoria      # na sua máquina
    ```
+   Parâmetros do disparo (erros já cometidos): `stack` só aceita `JAVA`, `JAVASCRIPT` ou `MIXED` (não existe `NODE` nem `REACT`); `branch` é a do repositório ALVO, confira com `git ls-remote --symref <url> HEAD` (pode ser `master`); `ref` é a branch do Sentinel que será construída. Com os três errados o job gasta ~25 min de build e falha no cadastro ou no clone.
    Em ambiente de nuvem o download do artefato é bloqueado: leia o resumo e a lista de achados no log do job (`gh api repos/<dono>/<repo>/actions/runs/<id>/jobs` para o id do job e `gh api repos/<dono>/<repo>/actions/jobs/<job>/logs`). Dispare pela REST (`gh api -X POST repos/<dono>/<repo>/actions/workflows/auditoria-completa.yml/dispatches -f ref=<branch ciclo/...> -f 'inputs[repo_url]=...'`; o workflow constrói o código do `ref`, então `ref=main` mede as regras da `main` e não as da correção em andamento), porque `gh workflow run` usa GraphQL, que é bloqueado lá.
    Com Docker na máquina também dá para rodar local: construir a imagem (`docker buildx build --load -f audit-api/Dockerfile -t sentinel-audit-api:ci .`) e usar `scripts/auditoria-completa.sh <url> <branch> <stack> <pasta>`.
    A pasta traz `resumo.md`, `auditoria.json`, `achados.json`, `achados.csv`, `achados-compactos.tsv`, `relatorio-tecnico.pdf/.html`, `relatorio-executivo.pdf`, `sbom.json`, `insights.json` e `log-api.txt`.
@@ -72,3 +81,6 @@ O repositório de VALIDAÇÃO nunca é aberto, só medido por contagens e pelo g
 
 ## Entrega
 Ao fim de cada volta: o que subiu, o que foi verificado, o que não foi e o próximo passo. Na entrada do LOG, separe sempre "Ruído removido: N achados" de "Detecção nova: N achados conferidos" e não cite a nota geral como prova de melhoria (ela já caiu quando a detecção melhorou). Ao fechar a branch: tabela antes e depois por volta.
+
+## Leitura direcionada
+Arquivo com mais de 350 linhas não se lê inteiro: ache o trecho com o Grep e leia com `offset` e `limit` (até 200 linhas). O hook `.claude/hooks/leitura_grande.py` nega a leitura inteira (no modo observar, só registra); detalhes em `.claude/skills/leitura-direcionada/SKILL.md`. O `LOG.md` se lê pelo fim. Na entrega de cada volta, rode `python3 .claude/hooks/leitura_grande.py resumo` e copie para a entrada da volta no `LOG.md` a linha de caracteres lidos e a de leituras negadas ou que teriam sido negadas: o registro bruto (`.claude/leituras/`) fica fora do git e some com a sessão.

@@ -1,6 +1,7 @@
 import { DataTableSkeleton, InlineNotification } from '@carbon/react';
 import type { KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { AbaBotao, proximaAbaDe } from '../../components/AbaBotao';
 import { FindingsTable, type IFindingOrigin } from '../../components/FindingsTable';
 import type { IFindingResponse, IFindingsOverview } from '../../types';
 import { groupBySystem } from '../../utils/findingsView';
@@ -20,17 +21,14 @@ const ABAS = [
 
 export type AbaId = (typeof ABAS)[number]['id'];
 
+const ABA_IDS = ABAS.map((aba) => aba.id);
+
 export const abaTabId = (id: AbaId) => `aba-${id}`;
 export const abaPanelId = (id: AbaId) => `painel-aba-${id}`;
 
 /** Destino da tecla no padrão ARIA de tabs (ativação automática); null quando a tecla não navega. */
 export function nextAba(atual: AbaId, key: string): AbaId | null {
-  const i = ABAS.findIndex((a) => a.id === atual);
-  if (key === 'ArrowRight') return ABAS[(i + 1) % ABAS.length].id;
-  if (key === 'ArrowLeft') return ABAS[(i - 1 + ABAS.length) % ABAS.length].id;
-  if (key === 'Home') return ABAS[0].id;
-  if (key === 'End') return ABAS[ABAS.length - 1].id;
-  return null;
+  return proximaAbaDe(ABA_IDS, atual, key);
 }
 
 export function TabBar({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) => void }) {
@@ -43,30 +41,10 @@ export function TabBar({ aba, onSelect }: { aba: AbaId; onSelect: (id: AbaId) =>
   };
   return (
     <div role="tablist" aria-label="Seções de Informações de Auditoria" style={{ display: 'flex', borderBottom: '1px solid var(--s-border-subtle)' }}>
-      {ABAS.map((a) => (
-        <button
-          key={a.id}
-          type="button"
-          role="tab"
-          id={abaTabId(a.id)}
-          aria-selected={a.id === aba}
-          aria-controls={abaPanelId(a.id)}
-          tabIndex={a.id === aba ? 0 : -1}
-          onKeyDown={(e) => onKeyDown(e, a.id)}
-          onClick={() => onSelect(a.id)}
-          style={{
-            background: 'none',
-            border: 0,
-            borderBottom: a.id === aba ? '3px solid var(--s-link)' : '3px solid transparent',
-            padding: '10px 16px',
-            fontSize: 14,
-            fontWeight: a.id === aba ? 600 : 400,
-            color: 'var(--s-text)',
-            cursor: 'pointer',
-          }}
-        >
-          {a.nome}
-        </button>
+      {ABAS.map((item) => (
+        <AbaBotao key={item.id} tabId={abaTabId(item.id)} panelId={abaPanelId(item.id)} ativa={item.id === aba} onSelect={() => onSelect(item.id)} onKeyDown={(e) => onKeyDown(e, item.id)}>
+          {item.nome}
+        </AbaBotao>
       ))}
     </div>
   );

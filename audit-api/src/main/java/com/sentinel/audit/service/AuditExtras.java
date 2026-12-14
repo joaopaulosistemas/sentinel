@@ -1,7 +1,6 @@
 package com.sentinel.audit.service;
 
 import com.sentinel.audit.config.JsonMappers;
-import tools.jackson.databind.ObjectMapper;
 import com.sentinel.audit.analyzer.deps.DependencyExtractor;
 import com.sentinel.audit.analyzer.deps.SbomWriter;
 import com.sentinel.audit.insights.AnalyzerRunInfo;

@@ -2605,3 +2605,83 @@ Lote do enxame, revisado e mergeado de uma vez (#464 a #471). Cada correção ve
 - **Verificado:** `testar-pacote.py` core-security (0 problemas), `paridade-motores.py` (1.276 achados, motores concordam), `verificar-regras.py` (361 regras), `conferir-numeros.py`, `sincronizar-versao.py --check`, 155 testes de script. **NÃO verificado:** validação, Benchmark OWASP.
 - **Amostra de 20 achados:** `docs/evolucao/amostras/volta-61-amostra-20.md`, para o João classificar.
 - **Falhas de execução (minhas):** 3 disparos perdidos por parâmetro errado (stack `NODE`, branch `main` em vez de `master`).
+
+## 12.135.0 (2026-12-10): oito correções do enxame (L-043 a L-059) e a volta 60 do ciclo
+
+Lote do enxame, aprovado pelo João e mergeado em 2026-12-09 (#475 a #482), na mesma janela da volta 60 do ciclo (#483, entrada "Ciclo, volta 60" acima). Cada correção veio com teste.
+
+- **L-043 (#475):** quatro regras ERROR de segurança saíam sem remediação porque `RemediationCatalog` casa pelo id da regra e faltavam as entradas; `remediation.yml` do `core-security` ganhou resumo, antes e depois de código, esforço, risco e referências (senha de banco, client secret do OAuth2 e usuário com senha fixa, entre elas).
+- **L-050 (#476):** só testes: `RoleAuthorizationFilterTest` cobre os cinco ramos do filtro de papéis (token OIDC, chave de API e os casos de recusa).
+- **L-052 (#477):** `sentinel-spring-requestbody-sem-valid` virou padrão estrutural em Java em vez de regex. O regex acusava comentário entre as anotações, quebra de linha, nome qualificado (`jakarta`/`javax`), `@Validated(Grupo.class)` e até texto dentro de string.
+- **L-054 (#478):** `ui-sem-acesso-a-dados` do pacote `arq-angular-nx` contava a mesma violação várias vezes (import, parâmetro de construtor, `inject`) e casava em comentário; agora o `forbid` fica preso à instrução `import`, um achado por import.
+- **L-055 (#479):** a Visão geral mostrava "0 em execução" e escondia os pedidos do Claude quando a API falhava; `usePendingClaude` passa a separar os sistemas cuja consulta falhou (`failed`) em vez de contá-los como zero, e a tela avisa.
+- **L-057 (#480):** `RunText.fitColumns` cortava oito campos, mas não `confidenceReason` (coluna de 300) nem `aiRecommendation` (coluna de 2000), e o persist do lote estourava; os dois entram no corte, com reticências.
+- **L-058 (#481):** `sentinel-cert-wait-fora-de-loop` acusava `wait()` dentro de `for`, mas a regra THI03-J pede só um laço que reteste a condição, de qualquer tipo; `for`, `for (;;)` e `for-each` passam a ser aceitos, e a remediação diz "laço".
+- **L-059 (#482):** falso negativo de SQL injection (CWE-89) na regra MyBatis de anotação: o regex só via `${...}` em string simples. Agora cobre `@Select(value = ...)` (e `@Update`, `@Delete`, `@Insert`), a lista `{"...", "..."}` e text block.
+- **Verificado:** a CI de push da `main` depois do lote (e9603fc) passou em todos os jobs. O check "Auditar vulnerable_react_app" é do workflow manual "Auditoria completa", falhou em "Cadastro do sistema falhou" e não faz parte da CI.
+- **NÃO verificado:** o código Java não foi compilado nesta sessão (Maven Central bloqueado); quem valida é a CI. A causa da falha do cadastro na "Auditoria completa" não foi investigada.
+
+
+## 12.136.0 (2026-12-11): três correções do enxame (L-053, L-060, L-063)
+
+Lote do enxame, aprovado pelo João e mergeado de uma vez (#485 a #487). Cada correção veio com teste.
+
+- **L-053 (#486):** `sentinel-crossorigin-aberto` acusava `@CrossOrigin` em Javadoc e comentário, e deixava passar a anotação com atributos que não definem a origem (`maxAge`, `methods`...), que no Spring libera todas as origens. O regex agora exige a anotação no início da linha e acusa a forma sem `origins`, `originPatterns` ou `value`, além de qualquer `"*"`.
+- **L-060 (#487):** as regras K8s de `sentinel-compose-k8s.yml` (`privileged`, `hostNetwork/PID/IPC`, `allowPrivilegeEscalation`, `runAsNonRoot`/`runAsUser: 0`, `hostPath`) perdiam o YAML inline (`securityContext: {privileged: true}`) porque o regex ancorava no começo da linha; passam a casar também depois de `{` ou `,`, e `image: ...:latest` aceita porta de registro no nome. Casos novos nos testes positivos e negativos.
+- **L-063 (#485):** só testes: `WebhookResourceTest` cobre a porta pública do webhook (sem chave de API): JSON inválido, assinatura errada ou ausente, repositório sem sistema com segredo, `ping`, evento que não é push e push em tag, sem disparar auditoria.
+- **Verificado:** a CI de cada PR passou, e a da `main` depois do lote (d3e07a6).
+- **NÃO verificado:** o código Java não foi compilado nesta sessão; quem valida é a CI.
+- **Fora do lote:** a branch `ciclo/estabilizacao-20` (volta 61, `fatihtuzunn/vulnerable_react_app` como treino novo, só com o gabarito) segue aberta, sem PR: a volta ainda não mediu o recall nem corrigiu regra.
+
+
+## 12.137.0 (2026-12-11): achados da Auditoria #88 e CLAUDE.md na raiz
+
+A Auditoria #88 (branch `main`, commit d3e07a6, nota 86,2) listou 67 achados ativos. Este PR corrige o que é código e registra, com motivo e prazo, o que não dá para mudar. O repositório não tinha `CLAUDE.md`: a raiz ganhou um, montado a partir do guia que o próprio Sentinel gera (`stacks.yml` e a parte fixa de `GuideBook`) mais o CONTRIBUTING, e passa a valer para todo código novo.
+
+- **Command Injection (HIGH):** `PackSources.run` monta o `ProcessBuilder` direto da lista de argumentos já validada (`requireValid`), sem copiá-la para um `ArrayList` que a regra lê como texto concatenado.
+- **God Object (3):** `ArchitecturePolicyAnalyzer` perdeu `ProjectRoots` (agora classe própria); `SarifAnalyzer` perdeu a leitura do CWE (`SarifCwe`) e a evidência do caminho do dado (`SarifFlow`); `AuditCli` perdeu o texto de terminal (`ConsoleReport`), a gravação dos relatórios (`ReportFiles`) e a ordem das severidades (`Severities`). As três classes ficam abaixo de 500 linhas.
+- **Complexidade e parâmetros:** `SarifAnalyzer.withFlow` virou funções pequenas; `ArchitecturePolicyAnalyzer.layerOfTsImport` foi dividido em relativo e por pacote; `CodeQualityWriter.fingerprint` recebe um `Place` em vez de seis parâmetros; `HumanVerdictService` troca o `long[3]` por uma classe `Tally` e extrai `isBlank`; `AuditCli.needsFindings` separa a condição.
+- **Catch vazio e acoplamento:** `ApiKeyFilter` registra no log o catch de `ipOrigem` e declara `janelas` como `ConcurrentMap`; `ArchitecturePolicyAnalyzer` registra o arquivo ilegível; import sem uso removido de `AuditExtras`; número 3 do grupo do import virou constante (`IMPORT_WILDCARD_GROUP`).
+- **Dashboard:** `estado.ts` (`ler`, complexidade 19), `RevisaoHumanaPage` (14, com `sincronizarVeredito` e `idadeMaisAntiga` fora do componente, e `promise/catch-or-return` resolvido), `Fila.tsx` (`Cartao` e `Decididos`, 11 cada) divididos; nomes de uma letra trocados; aspas de `RankingPage` escapadas; `export` morto removido de `revisao.ts`, `Vereditos`, `decisoes`, `estado`, `pedidos`, `ClaudePage` e `Fila`; as duas barras de abas (`ClaudePage` e `FindingsParts`, trecho de 13 linhas duplicado) passam a usar `AbaBotao` e `proximaAbaDe`, com teste.
+- **glob 7.2.3 (CVE-2026-144291):** `overrides` do `audit-rules/lint/extras` fixa `glob` em `^14.0.6` (a causa era o `@rollup/plugin-commonjs` do Spectral); lockfile regerado. Conferido: `require('glob').sync` existe na 14 e o Spectral compila um ruleset em JS.
+- **V9 (Squawk e nomes de constraint):** a migração já foi aplicada e o Flyway recusa o start se o arquivo mudar; entram duas supressões no `.sentinel.yml` com motivo e `until: 2027-06-30`. Trocar os tipos e os nomes é migração nova, decisão do mantenedor.
+- **Não corrigível:** "34% dos commits fora do padrão de mensagem" é histórico do git; vale só daqui para frente (regra no `CLAUDE.md`).
+- **Verificado:** `eslint --max-warnings 0`, `tsc --noEmit` e `vitest` (654 testes) do dashboard; `javac` compila `ProjectRoots` isolado; `AbaBotao`, `Severities` e `ReportFiles` têm testes novos.
+- **NÃO verificado:** o código Java (API e CLI) não foi compilado nem testado nesta sessão (Maven Central bloqueado); quem valida é a CI. Os efeitos das mudanças na nota só aparecem na próxima auditoria do Sentinel. O Spectral foi testado com um ruleset mínimo, não com a imagem completa do `market-tools`.
+
+## Hook de leitura direcionada (2026-12-11, PR em rascunho do enxame)
+
+Os agentes que trabalham neste repositório (o sentinel-ciclo e as skills speckit) passam a ler arquivo grande só em trecho, para gastar menos da cota do plano Claude sem API paga. A ideia vem do plugin que a Spotify testou em Claude Code (ByteByteGo, 9/12/2026); daqui sai só o hook e a skill, sem o modelo externo barato que eles usaram. O mesmo hook já está no `sentinel-enxame` (main, a8ecc88).
+
+- **Hook:** `.claude/hooks/leitura_grande.py`, registrado em `.claude/settings.json` para Read e Bash. Acima de 350 linhas, só trecho (`offset`/`limit` até 200); `cat`, `less`, `head`/`tail` grandes e `sed -n` com intervalo grande contam como leitura; saída filtrada por pipe ou mandada para arquivo passa. Lockfiles, `docs/figma/` e `*.gerados.json` não se leem. A calibração continua legível (o ciclo usa os gabaritos de treino), mas só em trecho.
+- **Modo observar:** nesta primeira versão o hook nunca nega; só registra em `.claude/leituras/` (fora do git) o que teria negado, o tamanho de cada leitura e os tokens da sessão. `python3 .claude/hooks/leitura_grande.py resumo` mostra a conta. O sentinel-ciclo copia o resumo para a entrada da volta neste LOG. Passar para `bloquear` é uma linha no `leitura_grande.json`, decisão do João depois da linha de base.
+- **Skill:** `.claude/skills/leitura-direcionada/` (Grep e depois o trecho; em segurança e concorrência, o método inteiro e quem o chama).
+- **Erro do hook libera a leitura:** ele nunca trava uma volta agendada.
+- **Verificado:** `python3 -m unittest scripts/test_leitura_grande.py` (22 testes: decisões da Read e do Bash, modo observar, registro, soma de tokens da transcrição, relatório, entrada quebrada e a config deste repositório).
+- **NÃO verificado:** o hook ainda não rodou numa sessão real do Claude Code neste repositório; a economia só aparece depois de uma semana de voltas. Não confirmei se a Edit aceita arquivo lido só em parte (se não aceitar, o modo bloquear precisa de ajuste antes de ser ligado). Maven e o dashboard não foram rodados: o PR não toca código Java nem TypeScript.
+
+## 12.138.0 (2026-12-11): SQL injection sem alarme falso de mapa e de número, e linha de base do OWASP Benchmark em dia
+
+Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Evoluir sentinel"). Eixos atacados: 1 (cobertura, medida no OWASP Benchmark) e 2 (precisão).
+
+- **Medir:** o Benchmark rodado aqui (Opengrep 1.30.0, mesmos passos do job `benchmark`) deu os mesmos números da CI da `main` (run 48882969969): média 0,699, treino 0,758, validação 0,649. A linha de base (`audit-rules/calibracao/benchmark/baseline.json`) estava parada em 0,461, então a CI deixava a média cair até 0,24 sem reprovar, e `sqli` podia voltar de 0,61 para 0,25.
+- **Lacuna:** `sqli` era a categoria com mais alarme falso na validação (FPR 60%, contra 35% no treino). Lendo só os casos de treino (1 a 1370), 10 dos 35 alarmes falsos de `sentinel-sql-injection` vinham de mapa lido por uma chave constante que só guardou texto constante, enquanto o dado da requisição estava em outra chave: o propagador de `map.put` marca o mapa inteiro.
+- **Mudança:** `sentinel-sql-injection` ganhou os sanitizadores que a `sentinel-command-injection-requisicao` já tinha: leitura do mapa pela mesma chave constante que só recebeu texto constante (com a chave sobrescrita por outro valor continua achado) e conversão para número ou booleano (`Integer.parseInt`, `Long.parseLong`, `Double.parseDouble`, `Boolean.parseBoolean`, `UUID.fromString`). `core-security` 1.8.0 → 1.8.1.
+- **Testes:** quatro casos novos em `tests/sentinel-injection.java` (chave constante: ok; chave do usuário: achado; chave constante sobrescrita: achado; número convertido: ok para injeção e achado para a regra de qualidade da concatenação). Antes da mudança, `testar-pacote.py` falhou nas duas linhas `ok:`; depois, 0 problemas.
+- **Resultado no Benchmark (local, mesmo comando da CI):**
+
+  | Conjunto | `sqli` antes | `sqli` depois | Média antes | Média depois |
+  |---|---:|---:|---:|---:|
+  | treino | 0,606 (FPR 35%) | 0,705 (FPR 25%) | 0,758 | 0,767 |
+  | validação | 0,405 (FPR 60%) | 0,534 (FPR 47%) | 0,649 | 0,661 |
+  | todos | 0,491 | 0,610 | 0,699 | 0,710 |
+
+  O TPR de `sqli` não mudou (95% no treino, 100% na validação). As outras categorias ficaram iguais.
+- **Linha de base:** regravada com o conjunto completo (média 0,710). Conferido: com as regras da `main` contra a linha de base nova, o script reprova (`sqli caiu de 0.607 para 0.491`).
+- **Diferença treino × validação:** `benchmark-owasp.py` passa a anotar, no conjunto completo, a média do treino, a da validação e a diferença, com aviso (sem reprovar) acima de 0,10, o critério do eixo 1. Hoje: 0,106. Testes em `test_medicao.py` (`TestBenchmarkGeneralizacao`), que já roda na CI.
+- **Tentado e descartado:** `getHeaderNames()` como fonte de `sentinel-servlet-trust-boundary` (o nome do cabeçalho vem do cliente). Subiu a validação de `trustbound` (0,343 → 0,388), mas derrubou o treino (0,581 → 0,437) e o total (0,470 → 0,400), porque os novos achados caem nos casos seguros que usam `switch` e índice de lista com valor constante. Pela regra do Premium (só fica o que a medida aprova), saiu.
+- **Sem regra (fica no backlog):** os alarmes falsos restantes do treino vêm de `switch` sobre caractere constante (35 casos em 7 categorias) e de lista com índice constante depois de `remove(0)` (56 casos); os dois pedem avaliar constantes, o que o motor de padrões não faz, e tratá-los só pelo formato do Benchmark seria ajustar ao teste. Hash e cifra perdem casos com o algoritmo lido de `benchmark.properties` (outro arquivo).
+- **Regressão em código real (Opengrep, regra antes e depois):** WebGoat 17, JavaVulnerableLab 5 e java-goof 0 achados de `sentinel-sql-injection`, idênticos nos dois lados (todos treino).
+- **Placar:** notas sem mudança. Eixo 1: média 0,71 ≥ 0,45 e nenhuma categoria abaixo de 0,10, mas a diferença treino × validação é 0,106 (precisa ≤ 0,10). Eixo 9: N+1 e piso de cobertura já estavam feitos (backlog marcado com a evidência); falta uma auditoria do próprio Sentinel sem achado alto depois da 12.137.0. Placar antes e depois: 2,0.
+- **Verificado:** `testar-pacote.py` do `core-security` (Opengrep, 0 problemas), `python3 -m unittest scripts/test_medicao.py` (55 testes), `verificar-regras.py` (360 regras, 0 problemas), `conferir-numeros.py`, `sincronizar-versao.py --check`, `verificar-separacao.py` (treino 86, validação 8) e o Benchmark completo antes e depois.
+- **NÃO verificado:** `semgrep --test` e `paridade-motores.py` (sem Semgrep nesta sessão; quem roda é a CI); Maven e o dashboard não foram rodados (o PR não toca Java nem TypeScript); recall nos gabaritos de validação reais (as mudanças só tiram achado de leitura de mapa e de número convertido).

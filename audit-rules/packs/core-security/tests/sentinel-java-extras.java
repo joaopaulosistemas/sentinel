@@ -98,6 +98,42 @@ class Extras {
     @CrossOrigin(origins = "https://app.exemplo.com")
     void c() {}
 
+    // Sem origins/originPatterns o Spring libera todas as origens: parênteses vazios ou só maxAge não mudam isso.
+    // ruleid: sentinel-crossorigin-aberto
+    @CrossOrigin()
+    void d() {}
+
+    // ruleid: sentinel-crossorigin-aberto
+    @CrossOrigin(maxAge = 3600)
+    void e() {}
+
+    // ruleid: sentinel-crossorigin-aberto
+    @GetMapping("/x") @CrossOrigin(maxAge = 3600, methods = {RequestMethod.GET, RequestMethod.POST})
+    void f() {}
+
+    /**
+     * Comentário que só cita a anotação não é configuração de CORS.
+     * ok: sentinel-crossorigin-aberto
+     * Não use @CrossOrigin aqui: o CORS fica no filtro global.
+     */
+    void g() {}
+
+    // ok: sentinel-crossorigin-aberto
+    @CrossOrigin(origins = "${app.cors.origins}")
+    void h() {}
+
+    // ok: sentinel-crossorigin-aberto
+    @CrossOrigin(originPatterns = "https://*.exemplo.com", maxAge = 3600)
+    void i() {}
+
+    // ok: sentinel-crossorigin-aberto
+    @CrossOrigin("https://app.exemplo.com")
+    void j() {}
+
+    // ruleid: sentinel-crossorigin-aberto
+    @CrossOrigin(originPatterns = "*")
+    void k() {}
+
     void logar(Logger log, String senhaUsuario, String nome) {
         // ruleid: sentinel-log-dado-sensivel
         log.info("login", senhaUsuario);

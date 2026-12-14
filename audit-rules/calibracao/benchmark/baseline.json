@@ -1,14 +1,14 @@
 {
- "media": 0.461,
+ "media": 0.71,
  "categorias": {
   "pathtraver": {
    "vuln": 133,
    "seguro": 135,
    "tp": 118,
-   "fp": 98,
+   "fp": 44,
    "tpr": 0.887,
-   "fpr": 0.726,
-   "pontuacao": 0.161
+   "fpr": 0.326,
+   "pontuacao": 0.561
   },
   "hash": {
    "vuln": 129,
@@ -22,11 +22,11 @@
   "trustbound": {
    "vuln": 83,
    "seguro": 43,
-   "tp": 60,
-   "fp": 20,
-   "tpr": 0.723,
-   "fpr": 0.465,
-   "pontuacao": 0.258
+   "tp": 68,
+   "fp": 15,
+   "tpr": 0.819,
+   "fpr": 0.349,
+   "pontuacao": 0.47
   },
   "crypto": {
    "vuln": 130,
@@ -40,20 +40,20 @@
   "cmdi": {
    "vuln": 126,
    "seguro": 125,
-   "tp": 116,
-   "fp": 89,
-   "tpr": 0.921,
-   "fpr": 0.712,
-   "pontuacao": 0.209
+   "tp": 115,
+   "fp": 30,
+   "tpr": 0.913,
+   "fpr": 0.24,
+   "pontuacao": 0.673
   },
   "sqli": {
    "vuln": 272,
    "seguro": 232,
-   "tp": 255,
-   "fp": 160,
-   "tpr": 0.938,
-   "fpr": 0.69,
-   "pontuacao": 0.248
+   "tp": 266,
+   "fp": 86,
+   "tpr": 0.978,
+   "fpr": 0.371,
+   "pontuacao": 0.607
   },
   "weakrand": {
    "vuln": 218,
@@ -67,20 +67,20 @@
   "ldapi": {
    "vuln": 27,
    "seguro": 32,
-   "tp": 23,
-   "fp": 18,
-   "tpr": 0.852,
-   "fpr": 0.562,
-   "pontuacao": 0.29
+   "tp": 26,
+   "fp": 12,
+   "tpr": 0.963,
+   "fpr": 0.375,
+   "pontuacao": 0.588
   },
   "xss": {
    "vuln": 246,
    "seguro": 209,
-   "tp": 195,
-   "fp": 102,
-   "tpr": 0.793,
-   "fpr": 0.488,
-   "pontuacao": 0.305
+   "tp": 230,
+   "fp": 44,
+   "tpr": 0.935,
+   "fpr": 0.211,
+   "pontuacao": 0.724
   },
   "securecookie": {
    "vuln": 36,
@@ -94,11 +94,11 @@
   "xpathi": {
    "vuln": 15,
    "seguro": 20,
-   "tp": 7,
-   "fp": 6,
-   "tpr": 0.467,
-   "fpr": 0.3,
-   "pontuacao": 0.167
+   "tp": 15,
+   "fp": 5,
+   "tpr": 1.0,
+   "fpr": 0.25,
+   "pontuacao": 0.75
   }
  }
 }

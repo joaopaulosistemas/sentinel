@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -55,7 +54,7 @@ public final class PackSources {
     }
 
     private static void run(List<String> cmd, long timeoutSeconds) throws IOException, InterruptedException {
-        ProcessBuilder pb = new ProcessBuilder(new ArrayList<>(cmd));
+        ProcessBuilder pb = new ProcessBuilder(cmd);
         Map<String, String> env = pb.environment();
         env.put("GIT_TERMINAL_PROMPT", "0");          // nunca ficar esperando usuário/senha
         pb.redirectOutput(ProcessBuilder.Redirect.DISCARD);

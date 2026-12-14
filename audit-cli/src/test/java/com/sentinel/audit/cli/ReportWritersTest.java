@@ -125,8 +125,8 @@ class ReportWritersTest {
                  {"severity":"CRITICAL","status":"SUPPRESSED"},
                  {"severity":"HIGH","status":"OPEN"}]
                 """);
-        assertEquals(1, AuditCli.countAtLeast(f, "HIGH"));
-        assertEquals(0, AuditCli.countAtLeast(f, "CRITICAL"));
+        assertEquals(1, Severities.countAtLeast(f, "HIGH"));
+        assertEquals(0, Severities.countAtLeast(f, "CRITICAL"));
     }
 
     @Test

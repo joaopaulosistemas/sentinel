@@ -13,7 +13,7 @@ Escala por eixo: 0 ausente · 1 frágil · 2 funciona e é testado · 3 validado
 ## Tabela (atualizada por PR com evidência)
 | # | Eixo | Nota | Para chegar a 3 (critério verificável) |
 |---|---|---:|---|
-| 1 | Cobertura de regras | 2 | recall medido no OWASP Benchmark (CI, `scripts/benchmark-owasp.py`): pontuação média (TPR − FPR) ≥ 0,45 e nenhuma categoria coberta abaixo de 0,10, nos conjuntos de treino **e** de validação com diferença ≤ 0,10. Hoje: 0,44 (treino 0,48 · validação 0,42) |
+| 1 | Cobertura de regras | 2 | recall medido no OWASP Benchmark (CI, `scripts/benchmark-owasp.py`): pontuação média (TPR − FPR) ≥ 0,45 e nenhuma categoria coberta abaixo de 0,10, nos conjuntos de treino **e** de validação com diferença ≤ 0,10. Hoje (12.138.0): 0,710 (treino 0,767 · validação 0,661 · diferença 0,106); falta fechar a diferença |
 | 2 | Precisão | 2 | FPR ≤ 25% em cada categoria do OWASP Benchmark **e** taxa de verdadeiro positivo ≥ 80% nas regras de severidade média ou alta em amostra revisada, com concordância ≥ 80% entre o agente e a revisão humana (`revisao-humana.md`) |
 | 3 | Padrões de saída | 2 | SARIF aceito pelo GitHub Code Scanning em execução real; SBOM no release |
 | 4 | Quality gate e tendência | 2 | gate bloqueando um PR real por regressão de nota, com histórico entre execuções |
@@ -30,17 +30,18 @@ Escala por eixo: 0 ausente · 1 frágil · 2 funciona e é testado · 3 validado
 - **Treino × validação**: veja `audit-rules/calibracao/conjuntos.json`. Casos 1–1370 do Benchmark serviram para escrever as regras; 1371–2740 só medem.
 - **Revisão humana**: `docs/evolucao/revisao-humana.md`.
 - **Linha de partida honesta**: antes das regras novas a média era 0,00 (equivalente a chute); depois, 0,44. Categorias mais fracas: `cmdi` 0,06, `xpathi` 0,17, `pathtraver` 0,13, `ldapi` 0,29, `trustbound` 0,26.
+- **2026-12-11 (12.138.0)**: a linha de base estava parada em 0,461 enquanto o CI media 0,699; foi regravada em 0,710 e o job passou a anotar a diferença treino × validação, com aviso acima de 0,10. Categorias mais fracas na validação: `trustbound` 0,34, `ldapi` 0,52, `sqli` 0,53, `pathtraver` 0,56, `cmdi` 0,58.
 
 ## Backlog (cada volta do agente Sentinel Ciclo pega itens do eixo de menor nota; empate: o de menor esforço. Marcar `[x]` exige diff de código ou de teste)
 Marque `[x]` no PR que fecha o item, com a evidência.
 - [x] 10/2 Criar `docs/evolucao/precisao.md` e alimentá-lo a cada rodada da Descoberta (regra, revisados, VP, FP) — arquivo existe com 8 regras e 10 achados em 4 repositórios (rodada de 2026-10-21); nota do eixo 10 segue 2 (faltam ≥ 100 achados em ≥ 10 repositórios)
-- [ ] 1/2 OWASP Benchmark: subir `cmdi` (hoje 0,06) tratando `exec` com argumentos de ambiente e `ProcessBuilder.command(...)`; medir antes e depois no CI
+- [x] 1/2 OWASP Benchmark: subir `cmdi` (era 0,06) tratando `exec` com argumentos de ambiente e `ProcessBuilder.command(...)` — `cmdi` 0,67 no CI de 2026-12-11 (treino 0,77 · validação 0,58), regra `sentinel-command-injection-requisicao`
 - [ ] 1/2 OWASP Benchmark: reduzir o FPR de `pathtraver` e `trustbound` (hoje 54–65%) com sanitizadores genéricos (`normalize`, `getFileName`, validação por lista) sem olhar o código do Benchmark
 - [ ] 1/2 Estender o benchmark a outra linguagem com gabarito (NodeGoat ou OWASP Juice Shop com lista de desafios) para medir as regras de JS/TS
 - [x] 8 Métricas Prometheus da API (`/q/metrics`: auditorias, duração, achados): `quarkus.micrometer.enabled=true` em `application.properties`; painel e alertas em `deploy/observabilidade/` (workflow `observabilidade.yml`)
-- [ ] 9 Corrigir N+1 em `RuleQualityService` e `AuditScheduler` com teste que conta consultas
+- [x] 9 Corrigir N+1 em `RuleQualityService` e `AuditScheduler` com teste que conta consultas — `RuleQualityService` usa `findBySystemIds` (L-041, #465; `RuleQualityServiceTest.computeConsultaSupressoesUmaVezParaVariosSistemas` conta as chamadas); `AuditScheduler.runDue` lê o último início de todos os sistemas numa consulta (`findLastStartedBySystem`)
 - [x] 9 Cobertura JaCoCo no Maven (`quarkus-jacoco` e `jacoco-maven-plugin` em `audit-api/pom.xml`; o relatório sai como artefato `cobertura-jacoco` do job `backend` em `ci.yml`)
-- [ ] 9 Meta de 70% de cobertura nos pacotes de regra e pontuação, com falha no CI abaixo do piso (hoje o relatório é publicado, sem piso)
+- [x] 9 Meta de 70% de cobertura nos pacotes de regra e pontuação, com falha no CI abaixo do piso — o job `backend` de `ci.yml` falha abaixo de `COBERTURA_MINIMA: 70` (`scripts/conferir-cobertura.py`), medido sobre a API inteira, não só regra e pontuação; 83,0% na CI da `main` de 2026-12-11 (run 48882969969)
 - [x] 8 Teste de login OIDC contra Keycloak em CI: workflow `.github/workflows/login-keycloak.yml` (login e papéis de ponta a ponta)
 - [ ] 3 SARIF de uma auditoria subido ao Code Scanning (depende do plano do GitHub)
 - [ ] 8 Teste de carga (k6) com limites de latência documentados

@@ -37,3 +37,45 @@ spec:
         capabilities:
           add: ["NET_BIND_SERVICE"]
           drop: ["ALL"]
+---
+# YAML inline seguro: mesmas formas das regras, com valores corretos.
+apiVersion: v1
+kind: Pod
+spec:
+  volumes:
+    # ok: sentinel-k8s-hostpath
+    - {name: cache, emptyDir: {}}
+    # ok: sentinel-k8s-hostpath
+    - name: dados
+      persistentVolumeClaim: {claimName: dados}
+  containers:
+    - name: app
+      # ok: sentinel-k8s-imagem-latest
+      image: registry:5000/app:1.2
+      # ok: sentinel-compose-privileged
+      securityContext: {privileged: false}
+    - name: side
+      # ok: sentinel-k8s-escalada-de-privilegio
+      securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+    - name: user
+      securityContext:
+        # ok: sentinel-k8s-roda-como-root
+        runAsUser: "1000"
+        # ok: sentinel-k8s-roda-como-root
+        runAsGroup: 0
+    - name: user2
+      # ok: sentinel-k8s-roda-como-root
+      securityContext: {runAsUser: 1000, runAsNonRoot: true}
+    - name: rede
+      # ok: sentinel-k8s-host-network
+      spec: {hostNetwork: false, hostPID: false}
+    - name: tag
+      # ok: sentinel-k8s-imagem-latest
+      image: "registry.local:5000/app:1.4.2-latest-build"
+  # ok: sentinel-k8s-hostpath
+  hostPathType: Directory
+  # Comentário com exemplo inline não é configuração.
+  # ok: sentinel-compose-privileged
+  # exemplo ruim: securityContext: {privileged: true, allowPrivilegeEscalation: true}
+  # ok: sentinel-k8s-hostpath
+  annotations: {nota: "sem volume"}  # nunca use {hostPath: {path: /}}

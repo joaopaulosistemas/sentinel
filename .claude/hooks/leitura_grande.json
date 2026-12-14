@@ -1,0 +1,28 @@
+{
+  "_nota": "Config do hook de leitura direcionada (.claude/hooks/leitura_grande.py). modo: observar (só registra o que teria negado) ou bloquear. Quem muda o modo, o limite e as listas é o João.",
+  "modo": "observar",
+  "limite_linhas": 350,
+  "max_linhas_trecho": 200,
+  "pasta_registro": ".claude/leituras",
+  "proibidos": [
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "yarn.lock",
+    "docs/figma/*",
+    "*.gerados.json"
+  ],
+  "leitura_inteira": [
+    "CLAUDE.md",
+    ".claude/agents/*.md",
+    "*/SKILL.md",
+    "CONTRIBUTING.md",
+    ".specify/memory/constitution.md"
+  ],
+  "nao_texto": [".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".pdf", ".ipynb"],
+  "dicas": {
+    "docs/evolucao/LOG.md": "O estado recente fica no fim: leia as últimas 200 linhas com offset e limit, ou o docs/evolucao/estado.json.",
+    "audit-rules/packs/*/tests/*": "Ache o caso parecido com o Grep pelo id da regra e leia só ele.",
+    "audit-rules/packs/*/rules/*": "Ache a regra com o Grep pelo id (`id: sentinel-...`) e leia só o bloco dela.",
+    "audit-rules/packs/*/remediation/*": "Ache a remediação com o Grep pelo id da regra."
+  }
+}

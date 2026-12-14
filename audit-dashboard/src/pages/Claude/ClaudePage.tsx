@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { ISystemSummaryResponse } from '../../types';
+import { AbaBotao, proximaAbaDe } from '../../components/AbaBotao';
 import { McpAdjustPanel, McpConnectPanel } from '../../components/McpPanel';
 import { PageShell } from '../../components/PageShell';
 import { useClaudeSystems, useDecisions } from '../../hooks/useClaudeArea';
@@ -26,22 +27,14 @@ function abaDaUrl(valor: string | null): AbaId {
   return isAba(valor) ? valor : 'visao';
 }
 
+const ABA_IDS = ABAS.map((aba) => aba.id);
+
 const abaTabId = (id: AbaId) => `claude-aba-${id}`;
 const abaPanelId = (id: AbaId) => `claude-painel-aba-${id}`;
 
-/** Destino da tecla no padrão ARIA de tabs (ativação automática, com volta nas pontas); null quando a tecla não navega. Mesmo critério de nextAba da página de Achados. */
-export function proximaAba(atual: AbaId, key: string): AbaId | null {
-  const i = ABAS.findIndex((a) => a.id === atual);
-  if (key === 'ArrowRight') return ABAS[(i + 1) % ABAS.length].id;
-  if (key === 'ArrowLeft') return ABAS[(i - 1 + ABAS.length) % ABAS.length].id;
-  if (key === 'Home') return ABAS[0].id;
-  if (key === 'End') return ABAS[ABAS.length - 1].id;
-  return null;
-}
-
 function TabBar({ aba, decisions, onSelect }: { aba: AbaId; decisions: number; onSelect: (id: AbaId) => void }) {
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, atual: AbaId) => {
-    const destino = proximaAba(atual, e.key);
+    const destino = proximaAbaDe(ABA_IDS, atual, e.key);
     if (!destino) return;
     e.preventDefault();
     onSelect(destino);
@@ -49,22 +42,11 @@ function TabBar({ aba, decisions, onSelect }: { aba: AbaId; decisions: number; o
   };
   return (
     <div role="tablist" aria-label="Seções do Claude (MCP)" style={{ display: 'flex', borderBottom: '1px solid var(--s-border-subtle)', flexWrap: 'wrap' }}>
-      {ABAS.map((a) => (
-        <button
-          key={a.id}
-          type="button"
-          role="tab"
-          id={abaTabId(a.id)}
-          aria-selected={a.id === aba}
-          aria-controls={abaPanelId(a.id)}
-          tabIndex={a.id === aba ? 0 : -1}
-          onKeyDown={(e) => onKeyDown(e, a.id)}
-          onClick={() => onSelect(a.id)}
-          style={{ background: 'none', border: 0, borderBottom: a.id === aba ? '3px solid var(--s-link)' : '3px solid transparent', padding: '10px 16px', fontSize: 14, fontWeight: a.id === aba ? 600 : 400, color: 'var(--s-text)', cursor: 'pointer' }}
-        >
-          {a.nome}
-          {a.id === 'decisoes' && decisions > 0 && <span aria-label={`${decisions} esperando`}> ({decisions})</span>}
-        </button>
+      {ABAS.map((item) => (
+        <AbaBotao key={item.id} tabId={abaTabId(item.id)} panelId={abaPanelId(item.id)} ativa={item.id === aba} onSelect={() => onSelect(item.id)} onKeyDown={(e) => onKeyDown(e, item.id)}>
+          {item.nome}
+          {item.id === 'decisoes' && decisions > 0 && <span aria-label={`${decisions} esperando`}> ({decisions})</span>}
+        </AbaBotao>
       ))}
     </div>
   );

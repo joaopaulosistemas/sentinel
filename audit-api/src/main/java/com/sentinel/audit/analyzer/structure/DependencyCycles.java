@@ -29,6 +29,7 @@ public final class DependencyCycles {
 
     private static final Pattern JAVA_PACKAGE = Pattern.compile("(?m)^\\s*package\\s+([\\w.]+)\\s*;");
     /** Grupo 1: "static" (se houver); grupo 2: o nome importado; grupo 3: ".*" (se for curinga). */
+    private static final int IMPORT_WILDCARD_GROUP = 3;
     private static final Pattern JAVA_IMPORT =
             Pattern.compile("(?m)^\\s*import\\s+(static\\s+)?([\\w.]+?)\\s*(\\.\\s*\\*)?\\s*;");
     /** import/export de TypeScript; "import type" e "export type" não existem em tempo de execução e ficam de fora. */
@@ -56,7 +57,7 @@ public final class DependencyCycles {
             graph.computeIfAbsent(own, k -> new TreeSet<>());
             Matcher m = JAVA_IMPORT.matcher(f.text());
             while (m.find()) {
-                String target = importTarget(m.group(2), m.group(1) != null, m.group(3) != null, known);
+                String target = importTarget(m.group(2), m.group(1) != null, m.group(IMPORT_WILDCARD_GROUP) != null, known);
                 if (target != null && !target.equals(own)) {
                     graph.get(own).add(target);
                 }

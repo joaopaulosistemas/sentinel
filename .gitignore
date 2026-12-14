@@ -19,3 +19,6 @@ audit-dashboard/coverage/
 # Python
 __pycache__/
 *.pyc
+
+# Registro do hook de leitura direcionada (local de cada sessão)
+.claude/leituras/
