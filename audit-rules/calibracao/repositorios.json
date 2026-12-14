@@ -924,6 +924,25 @@
     "SPRING"
    ],
    "repo": "DataDog/vulnerable-java-application"
+  },
+  {
+   "commit": "5704204015a550b678f1a0f826641a7f8bfc42b0",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVASCRIPT",
+    "REACT"
+   ],
+   "repo": "fatihtuzunn/vulnerable_react_app"
+  },
+  {
+   "commit": "5b87698aa7e3d8f5209aa5707e2e2b2499936728",
+   "grupo": "treino",
+   "origem": "real",
+   "pilhas": [
+    "JAVASCRIPT"
+   ],
+   "repo": "nccgroup/GOATCasino"
   }
  ]
 }
