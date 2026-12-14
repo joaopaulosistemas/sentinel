@@ -172,9 +172,26 @@ function RunRow({ run }: { run: IAuditRunResponse }) {
   );
 }
 
-function RunsBody({ loading, runs }: { loading: boolean; runs: IAuditRunResponse[] }) {
-  if (loading) return <SkeletonText lineCount={5} />;
-  if (runs.length === 0) return <p style={{ color: 'var(--s-text-3)', margin: 0 }}>Nenhuma auditoria encontrada.</p>;
+interface IRunsState {
+  loading: boolean;
+  runs: IAuditRunResponse[];
+  error: unknown;
+}
+
+function RunsLoadError({ error }: { error: unknown }) {
+  return (
+    <InlineNotification
+      kind="error"
+      role="alert"
+      title="Não foi possível carregar as auditorias"
+      subtitle={error instanceof Error ? error.message : 'Erro desconhecido'}
+      hideCloseButton
+      lowContrast
+    />
+  );
+}
+
+function RunsTable({ runs }: { runs: IAuditRunResponse[] }) {
   return (
     <DataTable label="Histórico de auditorias do sistema" header="linha" minWidth={720} columns={[{ label: 'Auditoria' }, { label: 'Branch' }, { label: 'Situação' }, { label: 'Nota' }, { label: 'Achados' }, { label: 'Início', align: 'right' }]}>
       {runs.map((run) => <RunRow key={run.id} run={run} />)}
@@ -182,19 +199,43 @@ function RunsBody({ loading, runs }: { loading: boolean; runs: IAuditRunResponse
   );
 }
 
-function RunsSection({ loading, runs, live }: { loading: boolean; runs: IAuditRunResponse[]; live: boolean }) {
+/** Falha da API vira alerta: lista vazia só quando a resposta veio e não tem auditorias. */
+function RunsBody({ loading, runs, error }: IRunsState) {
+  if (loading) return <SkeletonText lineCount={5} />;
+  if (error) return (
+    <>
+      <RunsLoadError error={error} />
+      {runs.length > 0 && <RunsTable runs={runs} />}
+    </>
+  );
+  if (runs.length === 0) return <p style={{ color: 'var(--s-text-3)', margin: 0 }}>Nenhuma auditoria encontrada.</p>;
+  return <RunsTable runs={runs} />;
+}
+
+function freshnessLabel(live: boolean, failed: boolean): string {
+  if (failed) return 'Falha ao atualizar';
+  return live ? 'Atualizando a cada 3 s enquanto houver auditoria em execução' : 'Atualizado agora';
+}
+
+function freshnessColor(live: boolean, failed: boolean): string {
+  if (failed) return '#da1e28';
+  return live ? '#0f62fe' : '#198038';
+}
+
+function RunsSection({ loading, runs, error, live }: IRunsState & { live: boolean }) {
+  const failed = Boolean(error);
   return (
     <PageSection
       id="auditorias"
       title="Últimas auditorias"
       aside={
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--s-text-3)' }}>
-          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: live ? '#0f62fe' : '#198038' }} />
-          {live ? 'Atualizando a cada 3 s enquanto houver auditoria em execução' : 'Atualizado agora'}
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: freshnessColor(live, failed) }} />
+          {freshnessLabel(live, failed)}
         </span>
       }
     >
-      <RunsBody loading={loading} runs={runs} />
+      <RunsBody loading={loading} runs={runs} error={error} />
     </PageSection>
   );
 }
@@ -334,15 +375,16 @@ interface IDetailSectionsProps {
   fallbackScore: number | null;
   loadingRuns: boolean;
   runs: IAuditRunResponse[];
+  runsError: unknown;
   live: boolean;
 }
 
-function DetailSections({ systemId, systemName, onNewAudit, latest, fallbackScore, loadingRuns, runs, live }: IDetailSectionsProps) {
+function DetailSections({ systemId, systemName, onNewAudit, latest, fallbackScore, loadingRuns, runs, runsError, live }: IDetailSectionsProps) {
   const evidenceStatus = useInsights(latest?.id).data?.analyzers?.find((a) => a.name === 'Evidências')?.status;
   return (
     <div className="sentinel-secoes">
       <ScoreOverview latest={latest} fallbackScore={fallbackScore} />
-      <RunsSection loading={loadingRuns} runs={runs} live={live} />
+      <RunsSection loading={loadingRuns} runs={runs} error={runsError} live={live} />
       {latest && <DiffSummary auditId={latest.id} />}
       <InsightsPanel auditId={latest?.id} />
       <TrendChart systemId={systemId} />
@@ -368,7 +410,7 @@ export function SystemDetailPage() {
   const [starting, setStarting] = useState<'aviso' | 'seguir' | null>(null);
   const [started, setStarted] = useState<IAuditRunResponse | null>(null);
   const { data: system, isLoading: loadingSystem, error: systemError } = useSystem(id);
-  const { data: auditRuns, isLoading: loadingRuns } = useAuditRuns(id);
+  const { data: auditRuns, isLoading: loadingRuns, error: runsError } = useAuditRuns(id);
   // A auditoria concluída mais recente dá as notas e o parecer.
   const latestCompleted = newestCompleted(auditRuns);
   const insights = useInsights(latestCompleted?.id);
@@ -405,6 +447,7 @@ export function SystemDetailPage() {
           fallbackScore={system.lastAuditScore ?? null}
           loadingRuns={loadingRuns}
           runs={runs}
+          runsError={runsError}
           live={auditRuns?.some(isActive) === true}
         />
       </div>
