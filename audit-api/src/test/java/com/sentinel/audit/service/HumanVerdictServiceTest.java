@@ -151,6 +151,30 @@ class HumanVerdictServiceTest {
         assertThrows(InvalidInputException.class, () -> s.remove("r", "src/A.java", 10, ""));
     }
 
+    private static HumanVerdictRequest reqItem(String ruleId, String filePath) {
+        return new HumanVerdictRequest(ruleId, filePath, 10, "maria", VerdictKind.TRUE_POSITIVE, null);
+    }
+
+    @Test
+    void regraEArquivoComEspacos_saoGravadosLimposEApagadosPeloNomeLimpo() {
+        Memory repo = new Memory();
+        HumanVerdictService s = service(repo);
+        HumanVerdict h = s.save(reqItem(" r1 ", " src/A.java "));
+        assertEquals("r1", h.getRuleId());
+        assertEquals("src/A.java", h.getFilePath());
+        s.remove("r1", "src/A.java", 10, "maria");
+        assertTrue(repo.rows.isEmpty());
+    }
+
+    @Test
+    void mesmaRegraComESemEspacos_atualizaAMesmaLinha() {
+        Memory repo = new Memory();
+        HumanVerdictService s = service(repo);
+        s.save(reqItem("r1", "src/A.java"));
+        s.save(reqItem("r1 ", "src/A.java "));
+        assertEquals(1, repo.rows.size());
+    }
+
     @Test
     void resumoSemVereditos_eVazio() {
         assertTrue(HumanVerdictService.summarize(List.of()).isEmpty());
