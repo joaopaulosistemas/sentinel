@@ -2698,3 +2698,9 @@ Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Começar pr
 - **Placar:** sem mudança (2,0). Eixo 1 continua em 2 pela diferença de 0,106.
 - **Verificado:** CI do PR #494 com o sanitizador (Benchmark, testes dos pacotes com Opengrep e Semgrep, paridade dos motores, Maven, dashboard, imagens) e sem ele (paridade reprovada); `verificar-regras.py`, `sincronizar-versao.py --check` e `conferir-numeros.py` locais.
 - **NÃO verificado:** os testes rodam só na CI deste PR (sem Opengrep nesta sessão); o código dos casos de validação não foi lido.
+
+## Comparação Sentinel x SonarQube (2026-12-15)
+- **Novo:** workflow `Comparar com SonarQube` (`.github/workflows/comparar-sonarqube.yml`, sob demanda), `scripts/sonarqube-no-runner.sh` (sobe o SonarQube Community em Docker, roda o `sonar-scanner` sobre o clone raso do alvo e exporta issues e hotspots no formato compacto do Sentinel) e `scripts/comparar-sonarqube.py` (cruza por arquivo e linha, com tolerância; conta só Opengrep e Gitleaks do lado do Sentinel; mostra recall dos dois contra um gabarito). `medir-volta.py extrair` passou a guardar o título do achado.
+- **Verificado:** 185 testes de script (5 novos, em `test_comparar_sonarqube.py`), YAML do workflow, `bash -n` do script, `conferir-numeros.py`; o comparador rodou sobre o log real da volta 61 com um TSV de teste do Sonar.
+- **NÃO verificado:** o workflow e o script do SonarQube **nunca rodaram** (não há Docker nesta sessão); a primeira execução no GitHub pode exigir ajuste (troca da senha inicial, nome da imagem do scanner, tempo de subida).
+- **Limites da comparação:** a edição Community não faz análise de taint; Java sem classes compiladas perde regras do SonarJava (o guia proíbe compilar o alvo); ids e severidades das ferramentas não se correspondem, então o cruzamento é por linha e tem ruído.

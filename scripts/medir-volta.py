@@ -29,7 +29,7 @@ def extrair(caminho, repo):
         if m:
             sev, ferr, regra, arq, lin, titulo = m.groups()
             achados.append({"sev": sev, "ferramenta": ferr, "regra": regra.split(".")[-1],
-                            "arquivo": arq, "linha": int(lin) if lin.isdigit() else None})
+                            "arquivo": arq, "linha": int(lin) if lin.isdigit() else None, "titulo": titulo})
     por_regra = collections.Counter(f"{a['ferramenta']}/{a['regra']}" for a in achados)
     por_sev = collections.Counter(a["sev"] for a in achados)
     return {"repo": repo, "nota": float(nota.group(1)) if nota else None, "total": len(achados),
