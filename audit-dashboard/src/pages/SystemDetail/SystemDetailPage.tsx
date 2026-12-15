@@ -212,14 +212,17 @@ function RunsBody({ loading, runs, error }: IRunsState) {
   return <RunsTable runs={runs} />;
 }
 
-function freshnessLabel(live: boolean, failed: boolean): string {
-  if (failed) return 'Falha ao atualizar';
-  return live ? 'Atualizando a cada 3 s enquanto houver auditoria em execução' : 'Atualizado agora';
-}
+type Frescor = 'falha' | 'ao-vivo' | 'agora';
 
-function freshnessColor(live: boolean, failed: boolean): string {
-  if (failed) return '#da1e28';
-  return live ? '#0f62fe' : '#198038';
+const FRESCOR: Record<Frescor, { texto: string; cor: string }> = {
+  falha: { texto: 'Falha ao atualizar', cor: '#da1e28' },
+  'ao-vivo': { texto: 'Atualizando a cada 3 s enquanto houver auditoria em execução', cor: '#0f62fe' },
+  agora: { texto: 'Atualizado agora', cor: '#198038' },
+};
+
+function frescorDe(estado: { live: boolean; failed: boolean }): Frescor {
+  if (estado.failed) return 'falha';
+  return estado.live ? 'ao-vivo' : 'agora';
 }
 
 function RunsSection({ loading, runs, error, live }: IRunsState & { live: boolean }) {
@@ -230,8 +233,8 @@ function RunsSection({ loading, runs, error, live }: IRunsState & { live: boolea
       title="Últimas auditorias"
       aside={
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--s-text-3)' }}>
-          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: freshnessColor(live, failed) }} />
-          {freshnessLabel(live, failed)}
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: FRESCOR[frescorDe({ live, failed })].cor }} />
+          {FRESCOR[frescorDe({ live, failed })].texto}
         </span>
       }
     >

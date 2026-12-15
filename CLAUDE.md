@@ -73,6 +73,7 @@ Este é o CLAUDE.md do próprio Sentinel. As regras são as mesmas que o Sentine
 ## Commits e revisão
 
 - Commit: `tipo(escopo): descrição` no imperativo, até 72 caracteres (feat, fix, docs, refactor, test, chore). O corpo explica o porquê.
+- O título do PR vira o commit do squash e segue o mesmo formato (`fix(regras): ...`), inclusive em PR do enxame: nada de prefixo `enxame:` ou `consolida ...`. O Sentinel audita o histórico e reprova acima de 30% fora do padrão.
 - Um assunto por mudança; refatoração separada de comportamento.
 - Se algo ficou fora do escopo, abra uma issue em vez de deixar "depois eu arrumo".
 - Ao revisar, comente o código (não a pessoa) e marque `Nit:`, `Opcional:` ou `FYI:`.

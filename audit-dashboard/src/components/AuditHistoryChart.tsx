@@ -158,15 +158,52 @@ function ChartBody({ points, systemName, currentId, show, hide, goTop }: IChartB
   );
 }
 
+/** Espaço mínimo (px) acima do ponto para a dica abrir para cima; abaixo disso ela abre para baixo. */
+const TIP_MIN_SPACE_ABOVE = 220;
+
+function Dica({ tip, currentId }: { tip: ITip; currentId: number }) {
+  const abreParaCima = tip.top > TIP_MIN_SPACE_ABOVE;
+  return createPortal(
+    <div
+      role="status"
+      className="sentinel-grafico__dica"
+      style={{ left: Math.max(8, Math.min(tip.x - 110, window.innerWidth - 228)), top: abreParaCima ? tip.top - 12 : tip.bottom + 12, transform: abreParaCima ? 'translateY(-100%)' : undefined }}
+    >
+      <TipBody tip={tip} currentId={currentId} />
+    </div>,
+    document.body,
+  );
+}
+
+interface IHistoricoProps {
+  systemId: number;
+  systemName: string;
+  currentId: number;
+  points: IHistoryPoint[];
+  show: (point: IHistoryPoint, el: HTMLElement) => void;
+  hide: () => void;
+  goTop: () => void;
+}
+
+function Historico({ systemId, systemName, currentId, points, show, hide, goTop }: IHistoricoProps) {
+  const { data, isLoading, error } = useAuditRuns(systemId);
+  if (isLoading) return <SkeletonText lineCount={4} />;
+  if (error && !data) {
+    // Sem isto, a API fora virava a frase de primeira auditoria: um histórico falso.
+    return <InlineNotification role="alert" kind="error" title="Não foi possível carregar as últimas auditorias" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />;
+  }
+  if (points.length < 2) {
+    return <p style={{ margin: 0, color: 'var(--s-text-3)', fontSize: 14 }}>Esta é a primeira auditoria do sistema: rode outra para ver a evolução da nota.</p>;
+  }
+  return <ChartBody points={points} systemName={systemName} currentId={currentId} show={show} hide={hide} goTop={goTop} />;
+}
+
 /**
  * Nota das últimas auditorias do sistema, da mais antiga para a mais recente, contra a meta e o limite de atenção.
  * Clicar numa coluna (ou no valor) abre o resultado daquela auditoria.
  */
-/** Espaço mínimo (px) acima do ponto para a dica abrir para cima; abaixo disso ela abre para baixo. */
-const TIP_MIN_SPACE_ABOVE = 220;
-
 export function AuditHistoryChart({ systemId, systemName, currentId }: { systemId: number; systemName: string; currentId: number }) {
-  const { data, isLoading, error } = useAuditRuns(systemId);
+  const { data } = useAuditRuns(systemId);
   const points = useMemo(() => buildHistory(data ?? []), [data]);
   const [tip, setTip] = useState<ITip | null>(null);
   const { onTarget, scored } = historySummary(points);
@@ -184,26 +221,8 @@ export function AuditHistoryChart({ systemId, systemName, currentId }: { systemI
         <span id="grafico-auditorias-titulo" style={{ fontSize: 16, fontWeight: 600 }}>Últimas auditorias</span>
         {scored > 0 && <span style={{ fontSize: 13, color: 'var(--s-text-3)' }}>{systemName} · {onTarget} de {scored} na meta</span>}
       </div>
-      {isLoading ? (
-        <SkeletonText lineCount={4} />
-      ) : error && !data ? (
-        // Sem isto, a API fora virava a frase de primeira auditoria: um histórico falso.
-        <InlineNotification role="alert" kind="error" title="Não foi possível carregar as últimas auditorias" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />
-      ) : points.length < 2 ? (
-        <p style={{ margin: 0, color: 'var(--s-text-3)', fontSize: 14 }}>Esta é a primeira auditoria do sistema: rode outra para ver a evolução da nota.</p>
-      ) : (
-        <ChartBody points={points} systemName={systemName} currentId={currentId} show={show} hide={hide} goTop={goTop} />
-      )}
-      {tip && createPortal(
-        <div
-          role="status"
-          className="sentinel-grafico__dica"
-          style={{ left: Math.max(8, Math.min(tip.x - 110, window.innerWidth - 228)), top: tip.top > TIP_MIN_SPACE_ABOVE ? tip.top - 12 : tip.bottom + 12, transform: tip.top > TIP_MIN_SPACE_ABOVE ? 'translateY(-100%)' : undefined }}
-        >
-          <TipBody tip={tip} currentId={currentId} />
-        </div>,
-        document.body,
-      )}
+      <Historico systemId={systemId} systemName={systemName} currentId={currentId} points={points} show={show} hide={hide} goTop={goTop} />
+      {tip && <Dica tip={tip} currentId={currentId} />}
     </section>
   );
 }

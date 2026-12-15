@@ -37,7 +37,8 @@ function lerDecisoes(bruto: unknown): Decisoes {
 function ehDecisaoPedido(valor: unknown): valor is IDecisaoPedido {
   if (!ehObjeto(valor)) return false;
   const tipoValido = TIPOS.includes(valor.tipo as TipoDecisao);
-  return tipoValido && typeof valor.nota === 'string' && typeof valor.em === 'string';
+  const textosValidos = typeof valor.nota === 'string' && typeof valor.em === 'string';
+  return tipoValido && textosValidos;
 }
 
 function lerPedidos(bruto: unknown): Record<string, IDecisaoPedido> {

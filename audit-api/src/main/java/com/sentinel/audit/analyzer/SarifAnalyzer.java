@@ -396,7 +396,7 @@ public class SarifAnalyzer implements CodeAnalyzer {
     /** Severidade: mapa do pacote por nível > {@code security-severity} (convenção do GitHub) > padrão por nível. */
     static Severity severity(JsonNode result, JsonNode rule, ToolSpec spec) {
         String level = result.path("level").asString(rule == null ? "warning"
-                : rule.path("defaultConfiguration").path("level").asString("warning")).toLowerCase(java.util.Locale.ROOT);
+                : rule.path("defaultConfiguration").path("level").asString("warning")).toLowerCase(Locale.ROOT);
         Severity mapped = spec.levelSeverity().get(level);
         if (mapped != null) {
             return mapped;
