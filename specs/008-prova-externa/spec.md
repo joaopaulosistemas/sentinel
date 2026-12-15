@@ -118,6 +118,7 @@ O resultado do Sentinel em formato padrão é aceito por um serviço externo rea
 - **FR-010**: O Sentinel MUST ter evidência de aceite real do formato padrão de resultados por um serviço externo.
 - **FR-011**: Nada que não possa ser publicado (código ou achados de repositório sem permissão) MUST entrar no relatório público; só contagens e referências a fontes públicas.
 - **FR-012**: O relatório MUST terminar com Verificado e NÃO verificado, e MUST guardar histórico das correções de números já publicados.
+- **FR-013**: Todo gabarito usado na comparação com ferramenta de mercado MUST declarar quem o escreveu e quando, e MUST ser escrito por quem não ajusta as regras do Sentinel nem leu os achados do Sentinel sobre aquele repositório. Quando não houver gabarito independente, o recall do Sentinel MUST ser publicado como "gabarito não independente" e MUST NOT ser comparado em tabela lado a lado com o das outras ferramentas. A comparação MUST também declarar os limites de cada ferramenta (por exemplo, edição sem análise de fluxo de dados) e como o cruzamento de achados é feito (por arquivo e linha, com a tolerância usada). Origem: primeira comparação com o SonarQube Community, 2026-12-15, em que o gabarito foi escrito pelo agente que corrige o Sentinel (recall 90 % contra 10 %).
 
 ### Entidades principais
 
@@ -126,6 +127,7 @@ O resultado do Sentinel em formato padrão é aceito por um serviço externo rea
 - **Veredito externo**: julgamento do revisor (verdadeiro, falso, dúvida) por achado.
 - **Concordância**: relação entre vereditos externos e internos, com lista de divergências.
 - **Comparação de mercado**: medição de outras ferramentas nos mesmos conjuntos.
+- **Gabarito independente**: lista de falhas conhecidas escrita por quem não ajusta as regras nem leu os achados do Sentinel sobre o repositório (FR-013).
 - **Medição final**: consulta única do reservado para a versão a publicar.
 - **Evidência de aceite**: registro do serviço externo recebendo e exibindo os resultados.
 
@@ -140,12 +142,13 @@ O resultado do Sentinel em formato padrão é aceito por um serviço externo rea
 - **SC-005**: A comparação de mercado cobre pelo menos duas ferramentas nos mesmos conjuntos, com versões fixadas, e publica todos os resultados, favoráveis ou não.
 - **SC-006**: Existe pelo menos uma evidência de aceite real do formato padrão por um serviço externo.
 - **SC-007**: 0 trechos de código ou achados individuais de repositórios não publicáveis constam do relatório público.
+- **SC-008**: 100% das linhas de comparação de mercado do relatório trazem autor e data do gabarito, os limites de cada ferramenta e a regra de cruzamento; nenhuma linha lado a lado usa gabarito não independente.
 
 ### Como cada critério é verificado (job do CI)
 
 | Critério | Prova |
 |---|---|
-| SC-001, SC-003, SC-007 | Repetição do método por terceiro e verificação automática do relatório (job de testes dos scripts e verificação de separação estendida) |
+| SC-001, SC-003, SC-007, SC-008 | Repetição do método por terceiro e verificação automática do relatório (job de testes dos scripts e verificação de separação estendida) |
 | SC-002 | Cálculo sobre os vereditos externos; **só pode ser dado como atendido quando o revisor externo concluir** |
 | SC-004 | Registro do conjunto reservado (spec 003) |
 | SC-005 | Medição da spec 003 com as ferramentas de mercado em job dedicado ou manual, com resultado como artefato |
