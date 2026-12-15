@@ -2698,3 +2698,7 @@ Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Começar pr
 - **Placar:** sem mudança (2,0). Eixo 1 continua em 2 pela diferença de 0,106.
 - **Verificado:** CI do PR #494 com o sanitizador (Benchmark, testes dos pacotes com Opengrep e Semgrep, paridade dos motores, Maven, dashboard, imagens) e sem ele (paridade reprovada); `verificar-regras.py`, `sincronizar-versao.py --check` e `conferir-numeros.py` locais.
 - **NÃO verificado:** os testes rodam só na CI deste PR (sem Opengrep nesta sessão); o código dos casos de validação não foi lido.
+
+## Skill `grill-me` no projeto (2026-12-15)
+- Novo `.claude/skills/grill-me/SKILL.md`: entrevista em rodadas sobre um plano ou decisão até fechar a árvore de decisões (versão MIT do skill "grilling" de Matt Pocock; nome, gatilho "me interrogue" e instrução de responder em português do Brasil são nossos; `agents/openai.yaml` não foi copiado).
+- **Verificado:** só o arquivo e o frontmatter. **NÃO verificado:** o disparo do skill numa sessão nova.
