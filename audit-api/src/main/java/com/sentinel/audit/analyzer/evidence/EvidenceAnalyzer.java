@@ -133,8 +133,9 @@ public class EvidenceAnalyzer implements CodeAnalyzer {
         return switch (EvidenceKind.of(name)) {
             case SQL -> SchemaChecks.run(text, rel, auditRun);
             case CSV -> csv(text, rel, auditRun);
-            case PLAN -> PlanChecks.run(text, rel, auditRun);
-            case JACOCO -> CoverageChecks.run(CoverageChecks.jacocoXml(text), rel, minLineCoverage, auditRun);
+            // parse/parseJacocoXml lançam com conteúdo inválido: o catch de analyze() registra o arquivo como ignorado
+            case PLAN -> PlanChecks.run(PlanChecks.parse(text), rel, auditRun);
+            case JACOCO -> CoverageChecks.run(CoverageChecks.parseJacocoXml(text), rel, minLineCoverage, auditRun);
             case LCOV -> CoverageChecks.run(CoverageChecks.lcov(text), rel, minLineCoverage, auditRun);
             case HEAP -> HeapChecks.run(HeapChecks.parse(text), packages.get(), rel, auditRun);
             case OTHER -> List.of();

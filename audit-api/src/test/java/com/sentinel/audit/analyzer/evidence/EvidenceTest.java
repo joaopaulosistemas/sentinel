@@ -314,6 +314,40 @@ class EvidenceTest {
     }
 
     @Test
+    void planoJsonCorrompidoApareceComoIgnoradoENaoComoLido() throws Exception {
+        Path ev = Files.createDirectories(dir.resolve(".sentinel/evidence"));
+        Files.writeString(ev.resolve("plano.json"), "{quebrado");
+
+        AnalyzerResult r = new EvidenceAnalyzer().analyze(dir, RUN);
+
+        assertEquals("ignorou 1: plano.json (não foi possível ler)", r.infoNote());
+        assertTrue(r.findings().isEmpty());
+    }
+
+    @Test
+    void jacocoXmlCorrompidoApareceComoIgnoradoENaoComoLido() throws Exception {
+        Path ev = Files.createDirectories(dir.resolve(".sentinel/evidence"));
+        Files.writeString(ev.resolve("jacoco.xml"), "<report><class name=\"a/B\"");
+
+        AnalyzerResult r = new EvidenceAnalyzer().analyze(dir, RUN);
+
+        assertEquals("ignorou 1: jacoco.xml (não foi possível ler)", r.infoNote());
+        assertTrue(r.findings().isEmpty());
+    }
+
+    @Test
+    void planoEJacocoValidosSemAchadoContinuamComoLidos() throws Exception {
+        Path ev = Files.createDirectories(dir.resolve(".sentinel/evidence"));
+        Files.writeString(ev.resolve("plano.json"), "{\"a\": 1}");
+        Files.writeString(ev.resolve("jacoco.xml"), "<report name=\"x\"></report>");
+
+        AnalyzerResult r = new EvidenceAnalyzer().analyze(dir, RUN);
+
+        assertEquals("leu 2: jacoco.xml, plano.json", r.infoNote());
+        assertTrue(r.findings().isEmpty());
+    }
+
+    @Test
     void semPastaDeEvidenciasNaoHaNada() throws Exception {
         Path vazio = Files.createDirectories(dir.resolve("vazio"));
         EvidenceAnalyzer a = new EvidenceAnalyzer();
