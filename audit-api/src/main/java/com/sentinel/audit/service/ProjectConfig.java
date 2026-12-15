@@ -35,6 +35,9 @@ import java.util.regex.Pattern;
  *     until: 2027-06-30                          # opcional; depois dessa data a supressão deixa de valer
  * </pre>
  *
+ * <p>Pastas de ferramentas de agente ({@code .claude/}, {@code .cursor/} etc., ver {@link #TOOLING_DIRS}) já ficam
+ * de fora sem declarar nada.
+ *
  * <p>Transparência: o que sai por {@code exclude} é contado e informado; o que entra em {@code suppress} fica na lista
  * com o motivo, marcado como suprimido. Um arquivo inválido nunca derruba a auditoria: os problemas voltam em
  * {@link Result#problems()} e o que for ilegível é ignorado.
@@ -103,6 +106,14 @@ public final class ProjectConfig {
             return " (" + FILE_NAME + ": " + String.join(", ", parts) + ")";
         }
     }
+
+    /**
+     * Pastas de ferramentas de agente de IA e de editor (skills, hooks, comandos, regras de prompt): o código dali é
+     * dos fornecedores dessas ferramentas, não do produto, e a nota do sistema não pode depender dele. Valem para todo
+     * projeto, sem precisar declarar no {@code .sentinel.yml}; o que sai por aqui entra na contagem de {@code exclude}.
+     */
+    static final List<String> TOOLING_DIRS = List.of(
+            ".claude", ".cursor", ".windsurf", ".codex", ".gemini", ".agents", ".aider.tags.cache.v3");
 
     private static final ProjectConfig EMPTY = new ProjectConfig(List.of(), List.of(), List.of());
 
@@ -309,7 +320,19 @@ public final class ProjectConfig {
 
     /** Diz se o caminho (relativo à raiz do projeto) cai em algum {@code exclude}. */
     public boolean isExcluded(String path) {
-        return matchesAny(excludes, normalize(path));
+        String normalized = normalize(path);
+        return isToolingPath(normalized) || matchesAny(excludes, normalized);
+    }
+
+    /** Diz se o caminho está dentro de uma pasta de ferramenta de agente ou de editor (ver {@link #TOOLING_DIRS}). */
+    static boolean isToolingPath(String normalizedPath) {
+        for (String dir : TOOLING_DIRS) {
+            if (normalizedPath.equals(dir) || normalizedPath.startsWith(dir + "/")
+                    || normalizedPath.contains("/" + dir + "/")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public List<Suppression> suppressions() {
@@ -333,7 +356,7 @@ public final class ProjectConfig {
         java.util.Map<String, Integer> byTool = new java.util.HashMap<>();
         for (Finding f : findings) {
             String path = normalize(f.getFilePath());
-            if (matchesAny(excludes, path)) {
+            if (isToolingPath(path) || matchesAny(excludes, path)) {
                 excluded++;
                 if (f.getToolSource() != null && !f.getToolSource().isBlank()) {
                     byTool.merge(f.getToolSource(), 1, Integer::sum);

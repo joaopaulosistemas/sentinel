@@ -2704,3 +2704,23 @@ Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Começar pr
 - **Verificado:** 185 testes de script (5 novos, em `test_comparar_sonarqube.py`), YAML do workflow, `bash -n` do script, `conferir-numeros.py`; o comparador rodou sobre o log real da volta 61 com um TSV de teste do Sonar.
 - **NÃO verificado:** o workflow e o script do SonarQube **nunca rodaram** (não há Docker nesta sessão); a primeira execução no GitHub pode exigir ajuste (troca da senha inicial, nome da imagem do scanner, tempo de subida).
 - **Limites da comparação:** a edição Community não faz análise de taint; Java sem classes compiladas perde regras do SonarJava (o guia proíbe compilar o alvo); ids e severidades das ferramentas não se correspondem, então o cruzamento é por linha e tem ruído.
+
+## Skills Superpowers no projeto (2026-12-15)
+- Copiados os 14 skills do plugin Superpowers (MIT) para `.claude/skills/`: brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans e writing-skills, mais a licença em `.claude/skills/LICENSE-superpowers.txt`.
+- Única alteração no conteúdo: referências `superpowers:nome` viraram `nome`, porque no projeto os skills não têm o prefixo do plugin.
+- **Verificado:** arquivos copiados e referências cruzadas. **NÃO verificado:** o disparo dos skills numa sessão nova, nem se os scripts auxiliares (servidor do brainstorming, `find-polluter.sh`) rodam neste ambiente.
+## Skill `grill-me` no projeto (2026-12-15)
+- Novo `.claude/skills/grill-me/SKILL.md`: entrevista em rodadas sobre um plano ou decisão até fechar a árvore de decisões (versão MIT do skill "grilling" de Matt Pocock; nome, gatilho "me interrogue" e instrução de responder em português do Brasil são nossos; `agents/openai.yaml` não foi copiado).
+- **Verificado:** só o arquivo e o frontmatter. **NÃO verificado:** o disparo do skill numa sessão nova.
+
+## 12.140.0 — Auditoria #94: pastas de ferramentas de agente fora da nota e achados reais corrigidos (2026-12-15)
+
+Pedido do João com o PDF da Auditoria #94 ("verifique os erros, e se for preciso crie uma regra para o sentinel, para não tabular mais este erro"). Dos 65 achados ativos, 45 vinham de `.claude/skills/**` (scripts dos skills de brainstorming, writing-skills e systematic-debugging, que são de terceiros), e 4 eram regressão da 12.137.0.
+
+- **Regra nova (causa-raiz dos 45):** `ProjectConfig.TOOLING_DIRS` (`.claude`, `.cursor`, `.windsurf`, `.codex`, `.gemini`, `.agents`) fica fora da auditoria em todo projeto, sem declarar nada no `.sentinel.yml`. Conta na linha "ignorados por exclude", então continua visível no relatório. Testes: `ProjectConfigTest` (pasta na raiz, aninhada, `.claudette` e `src/claude` não casam).
+- **Regressão da 12.137.0:** ao extrair `ConsoleReport` e `ReportFiles` do `AuditCli`, os `System.out` saíram do único arquivo coberto pela supressão de `obs-system-out` (24 achados). A supressão agora vale para `audit-cli/**`, com `until: 2027-12-31`.
+- **Código do produto:** `SarifRules.find` comparava listas por referência (PMD `CompareObjectsWithEquals`; com driver e extensão vazios `List.copyOf` devolve a mesma lista e dava resposta errada), agora compara o índice do componente (`SarifRulesTest`, 5 casos); `Locale` não usado em `SarifAnalyzer`; `DiffSummary` (complexidade 13), `AuditHistoryChart` (11) e `RevisaoHumanaPage` (11 e função longa) divididos em componentes e um hook `useMarcacoes`; `then/catch` virou `async/await` com `try/catch` na `Fila` e na tela de revisão; condição de 3 partes em `estado.ts` ganhou nome; parâmetros booleanos de `SystemDetailPage` viraram uma tabela `FRESCOR`.
+- **Falso positivo:** o `dependency-cruiser.cjs` aparecia como arquivo órfão; arquivos de configuração de ferramentas entraram na lista de exceções da regra `sem-orfao`.
+- **Commits fora do padrão (37%):** vêm dos títulos de PR `enxame: L-0NN ...` que viram commit no squash. O código não resolve; `CLAUDE.md` agora diz que o título do PR segue `tipo(escopo): descrição`. Checagem do título no CI fica como decisão do mantenedor (`.github/`).
+- **Verificado:** dashboard (`tsc`, `eslint --max-warnings 0`, 661 testes), `sincronizar-versao.py` (12.140.0).
+- **NÃO verificado:** Maven (sandbox sem Maven Central; a CI roda `ProjectConfigTest` e `SarifRulesTest`), a regra do dependency-cruiser (sem a ferramenta aqui) e uma nova auditoria para ver o score.

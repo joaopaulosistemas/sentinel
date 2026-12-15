@@ -235,37 +235,33 @@ function Relatorio({ texto, linhas }: { texto: string; linhas: ILinha[] }) {
  * (fila de intervenções, revisão por amostragem com concordância ao vivo e relatório de subsídios).
  * Os dados vêm de scripts/gerar-dados-revisao-humana.py; as marcações ficam só no navegador e saem pela exportação.
  */
-export function RevisaoHumanaPage() {
-  const [params, setParams] = useSearchParams();
-  const aba = abaDaUrl(params.get('aba'));
-  const { data: regras } = useRuleQuality();
-  const { data: vereditos, isLoading: carregandoVereditos, isError: erroVereditos } = useHumanVerdictSummary();
-  const pedidos = useMemo(() => construirPedidos(ENXAME, INTERVENCOES, regras, Array.isArray(vereditos) ? vereditos : undefined), [regras, vereditos]);
-  const [guardado, setGuardado] = useState(ler);
+type Guardado = ReturnType<typeof ler>;
+
+/** Envia (ou retira) o veredito no servidor e devolve o aviso para a tela; falha de rede só limpa o aviso. */
+async function enviarVeredito(linha: ILinha, revisor: string, veredito: Veredito | ''): Promise<string> {
+  try {
+    return await sincronizarVeredito(linha, revisor, veredito);
+  } catch {
+    return '';
+  }
+}
+
+/** O que a pessoa marcou neste navegador (vereditos e decisões de pedidos) e as ações que mudam isso. */
+function useMarcacoes() {
+  const [guardado, setGuardado] = useState<Guardado>(ler);
   useEffect(() => gravar(guardado), [guardado]);
-
-  const linhas = useMemo(() => aplicar(BASE, guardado.decisoes), [guardado.decisoes]);
-  const resumo = useMemo(() => resumir(linhas), [linhas]);
-  const feitos = useMemo(() => Object.keys(guardado.pedidos), [guardado.pedidos]);
-  const abertos = useMemo(() => pedidos.filter((p) => !feitos.includes(p.id)), [pedidos, feitos]);
-  const bloqueantes = abertos.filter((p) => p.bloqueante).length;
-  const maisAntigo = idadeMaisAntiga(abertos);
-  const relatorio = useMemo(() => gerarRelatorio({ linhas, intervencoes: INTERVENCOES, feitos, data: new Date().toISOString().slice(0, 10) }), [linhas, feitos]);
-  const situacao = tomDaSituacao[resumo.situacao];
-  const nCorrigir = regrasParaCorrigir(linhas).length;
-
   const [envio, setEnvio] = useState('');
-  const marcar = (id: number, v: Veredito | '') => {
+
+  const marcar = (id: number, veredito: Veredito | '') => {
     setGuardado((g) => {
       const decisoes: Decisoes = { ...g.decisoes };
-      if (v === '') delete decisoes[id];
-      else decisoes[id] = v;
+      if (veredito === '') delete decisoes[id];
+      else decisoes[id] = veredito;
       return { ...g, decisoes };
     });
     setEnvio('');
     const linha = BASE.find((candidata) => candidata.id === id);
-    if (!linha) return;
-    sincronizarVeredito(linha, guardado.revisor, v).then(setEnvio).catch(() => setEnvio(''));
+    if (linha) void enviarVeredito(linha, guardado.revisor, veredito).then(setEnvio);
   };
   const decidir = (id: string, tipo: TipoDecisao, nota: string) =>
     setGuardado((g) => ({ ...g, pedidos: { ...g.pedidos, [id]: { tipo, nota, em: new Date().toISOString() } } }));
@@ -276,6 +272,46 @@ export function RevisaoHumanaPage() {
       return { ...g, pedidos };
     });
   const zerar = () => setGuardado((g) => ({ decisoes: {}, pedidos: {}, revisor: g.revisor }));
+  const trocarRevisor = (revisor: string) => setGuardado((g) => ({ ...g, revisor }));
+  return { guardado, envio, marcar, decidir, desfazer, zerar, trocarRevisor };
+}
+
+interface IIndicadoresProps {
+  abertos: IPedido[];
+  total: number;
+  resumo: ReturnType<typeof resumir>;
+}
+
+function Indicadores({ abertos, total, resumo }: IIndicadoresProps) {
+  const bloqueantes = abertos.filter((p) => p.bloqueante).length;
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+      <Tile label="Pedidos abertos" value={`${abertos.length} / ${total}`} tone={abertos.length > 0 ? 'warn' : 'good'} />
+      <Tile label="Bloqueantes" value={bloqueantes} tone={bloqueantes > 0 ? 'bad' : 'good'} />
+      <Tile label="Espera mais longa" value={textoIdade(idadeMaisAntiga(abertos))} />
+      <Tile label={`Conferidos (meta ${MIN_REVISADOS})`} value={`${resumo.revisadas} / ${resumo.total}`} tone={resumo.revisadas >= MIN_REVISADOS ? 'good' : 'warn'} />
+    </div>
+  );
+}
+
+function textoConcordancia(taxa: number | null): string {
+  return taxa === null ? 'n/d' : `${Math.round(taxa * 100)}%`;
+}
+
+export function RevisaoHumanaPage() {
+  const [params, setParams] = useSearchParams();
+  const aba = abaDaUrl(params.get('aba'));
+  const { data: regras } = useRuleQuality();
+  const { data: vereditos, isLoading: carregandoVereditos, isError: erroVereditos } = useHumanVerdictSummary();
+  const pedidos = useMemo(() => construirPedidos(ENXAME, INTERVENCOES, regras, Array.isArray(vereditos) ? vereditos : undefined), [regras, vereditos]);
+  const { guardado, envio, marcar, decidir, desfazer, zerar, trocarRevisor } = useMarcacoes();
+
+  const linhas = useMemo(() => aplicar(BASE, guardado.decisoes), [guardado.decisoes]);
+  const resumo = useMemo(() => resumir(linhas), [linhas]);
+  const feitos = useMemo(() => Object.keys(guardado.pedidos), [guardado.pedidos]);
+  const abertos = useMemo(() => pedidos.filter((p) => !feitos.includes(p.id)), [pedidos, feitos]);
+  const relatorio = useMemo(() => gerarRelatorio({ linhas, intervencoes: INTERVENCOES, feitos, data: new Date().toISOString().slice(0, 10) }), [linhas, feitos]);
+  const situacao = tomDaSituacao[resumo.situacao];
 
   return (
     <PageShell crumbs={[{ label: 'Início', to: '/' }, { label: 'Revisão humana' }]}>
@@ -285,16 +321,11 @@ export function RevisaoHumanaPage() {
           A Mesa de decisão da evolução do Sentinel: o que o enxame, o ciclo e as auditorias precisam de uma pessoa, em uma fila só. Protótipo: lê as fontes e não escreve nelas; as decisões ficam neste navegador.
         </span>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
-        <Tile label="Pedidos abertos" value={`${abertos.length} / ${pedidos.length}`} tone={abertos.length > 0 ? 'warn' : 'good'} />
-        <Tile label="Bloqueantes" value={bloqueantes} tone={bloqueantes > 0 ? 'bad' : 'good'} />
-        <Tile label="Espera mais longa" value={textoIdade(maisAntigo)} />
-        <Tile label={`Conferidos (meta ${MIN_REVISADOS})`} value={`${resumo.revisadas} / ${resumo.total}`} tone={resumo.revisadas >= MIN_REVISADOS ? 'good' : 'warn'} />
-      </div>
+      <Indicadores abertos={abertos} total={pedidos.length} resumo={resumo} />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Pill tone={situacao.tom}>{situacao.texto}</Pill>
         <span style={{ fontSize: 13, color: 'var(--s-text-3)' }}>
-          Concordância agente × pessoa: {resumo.taxa === null ? 'n/d' : `${Math.round(resumo.taxa * 100)}%`} (mínimo {Math.round(MIN_CONCORDANCIA * 100)}%) · regras a corrigir: {nCorrigir}. Eixos 2 e 10 do PLACAR dependem disto.
+          Concordância agente × pessoa: {textoConcordancia(resumo.taxa)} (mínimo {Math.round(MIN_CONCORDANCIA * 100)}%) · regras a corrigir: {regrasParaCorrigir(linhas).length}. Eixos 2 e 10 do PLACAR dependem disto.
         </span>
         <button type="button" className="sentinel-btn sentinel-btn--danger" onClick={zerar}>Zerar marcações</button>
       </div>
@@ -302,7 +333,7 @@ export function RevisaoHumanaPage() {
       <div role="tabpanel" id="rh-painel" aria-labelledby={`rh-aba-${aba}`}>
         {aba === 'fila' && <Fila pedidos={abertos} onDecidir={decidir} onAbrirAmostra={() => setParams({ aba: 'amostra' })} />}
         {aba === 'decididos' && <Decididos pedidos={pedidos} decididos={guardado.pedidos} onDesfazer={desfazer} onBaixar={baixar} />}
-        {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} revisor={guardado.revisor} onRevisor={(revisor) => setGuardado((g) => ({ ...g, revisor }))} envio={envio} />}
+        {aba === 'amostra' && <Amostra linhas={linhas} onMarcar={marcar} revisor={guardado.revisor} onRevisor={trocarRevisor} envio={envio} />}
         {aba === 'vereditos' && <Vereditos vereditos={vereditos} regras={regras} carregando={carregandoVereditos} erro={erroVereditos} />}
         {aba === 'relatorio' && <Relatorio texto={relatorio} linhas={linhas} />}
       </div>
