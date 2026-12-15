@@ -17,6 +17,7 @@ module.exports = {
         pathNot: [
           "(^|/)[.][^/]+[.](?:js|cjs|mjs|ts|json)$",
           "[.]d[.]ts$",
+          "(^|/)(dependency-cruiser|eslint|prettier|babel|rollup|webpack|vite|vitest|jest|karma|postcss|tailwind)[.](?:config[.])?(?:js|cjs|mjs|ts)$",
           "(^|/)tsconfig[^/]*[.]json$",
           "(^|/)(main|index|polyfills|setup-jest|test|environment[^/]*|app[.]config|app[.]routes)[.]ts$",
           "[.](spec|test|stories|config|mock)[.]",

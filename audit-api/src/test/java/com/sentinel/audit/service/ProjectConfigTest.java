@@ -64,6 +64,34 @@ class ProjectConfigTest {
     }
 
     @Test
+    void pastasDeFerramentasDeAgenteFicamDeForaSemDeclararNada() {
+        List<Finding> in = new ArrayList<>(List.of(
+                f("r", ".claude/skills/brainstorming/scripts/helper.js"),
+                f("r", ".cursor/rules/x.js"),
+                f("r", "web/.claude/hooks/h.sh"),
+                f("r", ".claudette/x.js"),
+                f("r", "src/claude/Main.java"),
+                f("r", "src/Main.java")));
+
+        ProjectConfig.Result r = ProjectConfig.empty().apply(in, HOJE);
+
+        assertEquals(3, r.excluded());
+        assertEquals(List.of(".claudette/x.js", "src/claude/Main.java", "src/Main.java"),
+                r.findings().stream().map(Finding::getFilePath).toList());
+    }
+
+    @Test
+    void isExcludedTambemReconheceAsPastasDeFerramentas() {
+        ProjectConfig vazio = ProjectConfig.empty();
+
+        assertTrue(vazio.isExcluded(".claude/skills/a/b.ts"));
+        assertTrue(vazio.isExcluded("./.claude/settings.json"));
+        assertTrue(vazio.isExcluded(".claude"));
+        assertFalse(vazio.isExcluded(".github/workflows/ci.yml"));
+        assertFalse(vazio.isExcluded("src/main/java/A.java"));
+    }
+
+    @Test
     void suppressMarcaComOMotivoEMantemVisivel() {
         Finding yamls = f("audit-rules.rules.sentinel-java-retorna-null-colecao", "src/main/java/pack/Yamls.java");
         Finding outro = f("audit-rules.rules.sentinel-java-retorna-null-colecao", "src/main/java/pack/Outro.java");

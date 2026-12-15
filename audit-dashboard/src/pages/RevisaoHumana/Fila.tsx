@@ -173,8 +173,16 @@ function ItemDecidido({ id, decisao, pedido, copiado, onCopiar, onDesfazer }: II
 export function Decididos({ pedidos, decididos, onDesfazer, onBaixar }: { pedidos: IPedido[]; decididos: Record<string, IDecisaoPedido>; onDesfazer: (id: string) => void; onBaixar: (nome: string, texto: string) => void }) {
   const [copiado, setCopiado] = useState('');
   const itens = Object.entries(decididos).sort((primeiro, segundo) => segundo[1].em.localeCompare(primeiro[1].em));
+  const guardarCopia = async (id: string, texto: string) => {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(id);
+    } catch {
+      setCopiado('');
+    }
+  };
   const copiar = (id: string, texto: string) => {
-    navigator.clipboard.writeText(texto).then(() => setCopiado(id), () => setCopiado(''));
+    void guardarCopia(id, texto);
   };
   if (itens.length === 0) return <div style={{ fontSize: 14, color: 'var(--s-text-3)', padding: '16px 0' }}>Nenhuma decisão registrada ainda. Cada decisão aparece aqui com o comando pronto para rodar na fonte.</div>;
   return (

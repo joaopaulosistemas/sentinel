@@ -57,7 +57,8 @@ final class SarifRules {
      */
     JsonNode find(JsonNode result) {
         JsonNode ref = result.path("rule");
-        List<JsonNode> component = component(ref.path("toolComponent").path("index").asInt(SEM_INDICE));
+        int componentIndex = ref.path("toolComponent").path("index").asInt(SEM_INDICE);
+        List<JsonNode> component = component(componentIndex);
         int index = result.path("ruleIndex").asInt(ref.path("index").asInt(SEM_INDICE));
         if (component != null && index >= 0 && index < component.size()) {
             return component.get(index);
@@ -66,7 +67,7 @@ final class SarifRules {
         if (id.isBlank()) {
             return null;
         }
-        if (component != driver) {
+        if (componentIndex != SEM_INDICE) {
             return component == null ? null : byId(component, id);
         }
         JsonNode rule = byId(driver, id);
