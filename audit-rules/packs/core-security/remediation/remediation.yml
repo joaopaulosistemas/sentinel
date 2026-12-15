@@ -1115,3 +1115,10 @@
     - "https://cheatsheetseries.owasp.org/cheatsheets/Deserialization_Cheat_Sheet.html"
     - "https://cwe.mitre.org/data/definitions/502.html"
     - "https://nvd.nist.gov/vuln/detail/CVE-2017-5941"
+
+- key: "sentinel-senha-literal-em-mapa"
+  summary: "Leia a credencial de variável de ambiente ou cofre e troque a que já foi exposta."
+  before: "usuario.put(\"password\", \"buffalo\");"
+  after: "usuario.put(\"password\", System.getenv(\"APP_PASSWORD\"));"
+  effort: S
+  regression-risk: MEDIUM

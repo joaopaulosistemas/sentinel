@@ -44,3 +44,19 @@ rules:
       cwe: "CWE-353: Missing Support for Integrity Check"
       owasp: A08:2021 - Software and Data Integrity Failures
 
+  # Google Fonts, Bunny Fonts e Typekit entregam CSS diferente por navegador: o hash de integrity não se aplica
+  - id: sentinel-html-link-sem-sri
+    pattern-regex: '<link\b(?![^>]*\bintegrity\s*=)(?=[^>]*\brel\s*=\s*["'']stylesheet["''])[^>]*\shref\s*=\s*["'']https?://(?!localhost|fonts\.googleapis\.com|fonts\.bunny\.net|use\.typekit\.net)[^"'']+["''][^>]*>'
+    message: >
+      Folha de estilo de terceiros (CDN) sem integrity, ou carregada por HTTP: se a CDN ou a rede for comprometida,
+      o CSS malicioso altera a página e pode exfiltrar dados. Use HTTPS, acrescente integrity=\"sha384-...\" e
+      crossorigin=\"anonymous\", ou hospede o arquivo.
+    severity: WARNING
+    languages: [regex]
+    paths:
+      include: ["*.html"]
+      exclude: ["**/node_modules/**", "**/dist/**", "**/test/**", "*.spec.*", "*.test.*"]
+    metadata:
+      category: security
+      cwe: "CWE-353: Missing Support for Integrity Check"
+      owasp: A08:2021 - Software and Data Integrity Failures

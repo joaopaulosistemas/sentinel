@@ -1,0 +1,3 @@
+# ruleid: sentinel-docker-sem-user
+FROM lscr.io/linuxserver/webtop:ubuntu-kde
+LABEL name="app"

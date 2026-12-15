@@ -241,3 +241,10 @@
   regression-risk: LOW
   refs:
     - "https://owasp.org/www-community/attacks/Reverse_Tabnabbing"
+
+- key: "sentinel-html-link-sem-sri"
+  summary: "Use HTTPS e acrescente integrity e crossorigin, ou hospede o arquivo."
+  before: "<link rel=\"stylesheet\" href=\"http://cdn/a.css\">"
+  after: "<link rel=\"stylesheet\" href=\"https://cdn/a.css\" integrity=\"sha384-...\" crossorigin=\"anonymous\">"
+  effort: S
+  regression-risk: LOW

@@ -581,4 +581,23 @@ class ServletVolta36 {
         // ok: sentinel-xstream-sem-lista-de-tipos
         return xs.fromXML(xml);
     }
+
+    void senhaEmMapa(java.util.Map<String, String> usuario, String entrada) {
+        // ruleid: sentinel-senha-literal-em-mapa
+        usuario.put("password", "buffalo");
+        // ruleid: sentinel-senha-literal-em-mapa
+        usuario.put("senha", "S3nh4Forte");
+        // ok: sentinel-senha-literal-em-mapa
+        usuario.put("password", entrada);
+        // ok: sentinel-senha-literal-em-mapa
+        usuario.put("password", System.getenv("APP_PASSWORD"));
+        // ok: sentinel-senha-literal-em-mapa
+        usuario.put("password", "password");
+        // ok: sentinel-senha-literal-em-mapa
+        usuario.put("password", "");
+        // ok: sentinel-senha-literal-em-mapa
+        usuario.put("username", "bill");
+        // ok: sentinel-senha-literal-em-mapa
+        usuario.put("password", "${APP_PASSWORD}");
+    }
 }

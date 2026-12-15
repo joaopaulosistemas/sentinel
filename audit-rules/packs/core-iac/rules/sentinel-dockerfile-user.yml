@@ -12,6 +12,7 @@ rules:
       include:
         - "*Dockerfile"
         - "*Dockerfile.*"
+        - "*Dockerfile_*"
         - "*.dockerfile"
     metadata:
       category: security
