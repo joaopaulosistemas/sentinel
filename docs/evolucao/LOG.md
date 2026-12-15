@@ -2699,6 +2699,10 @@ Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Começar pr
 - **Verificado:** CI do PR #494 com o sanitizador (Benchmark, testes dos pacotes com Opengrep e Semgrep, paridade dos motores, Maven, dashboard, imagens) e sem ele (paridade reprovada); `verificar-regras.py`, `sincronizar-versao.py --check` e `conferir-numeros.py` locais.
 - **NÃO verificado:** os testes rodam só na CI deste PR (sem Opengrep nesta sessão); o código dos casos de validação não foi lido.
 
+## Skills Superpowers no projeto (2026-12-15)
+- Copiados os 14 skills do plugin Superpowers (MIT) para `.claude/skills/`: brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans e writing-skills, mais a licença em `.claude/skills/LICENSE-superpowers.txt`.
+- Única alteração no conteúdo: referências `superpowers:nome` viraram `nome`, porque no projeto os skills não têm o prefixo do plugin.
+- **Verificado:** arquivos copiados e referências cruzadas. **NÃO verificado:** o disparo dos skills numa sessão nova, nem se os scripts auxiliares (servidor do brainstorming, `find-polluter.sh`) rodam neste ambiente.
 ## Skill `grill-me` no projeto (2026-12-15)
 - Novo `.claude/skills/grill-me/SKILL.md`: entrevista em rodadas sobre um plano ou decisão até fechar a árvore de decisões (versão MIT do skill "grilling" de Matt Pocock; nome, gatilho "me interrogue" e instrução de responder em português do Brasil são nossos; `agents/openai.yaml` não foi copiado).
 - **Verificado:** só o arquivo e o frontmatter. **NÃO verificado:** o disparo do skill numa sessão nova.
