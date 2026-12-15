@@ -2698,3 +2698,8 @@ Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Começar pr
 - **Placar:** sem mudança (2,0). Eixo 1 continua em 2 pela diferença de 0,106.
 - **Verificado:** CI do PR #494 com o sanitizador (Benchmark, testes dos pacotes com Opengrep e Semgrep, paridade dos motores, Maven, dashboard, imagens) e sem ele (paridade reprovada); `verificar-regras.py`, `sincronizar-versao.py --check` e `conferir-numeros.py` locais.
 - **NÃO verificado:** os testes rodam só na CI deste PR (sem Opengrep nesta sessão); o código dos casos de validação não foi lido.
+
+## Skills Superpowers no projeto (2026-12-15)
+- Copiados os 14 skills do plugin Superpowers (MIT) para `.claude/skills/`: brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans e writing-skills, mais a licença em `.claude/skills/LICENSE-superpowers.txt`.
+- Única alteração no conteúdo: referências `superpowers:nome` viraram `nome`, porque no projeto os skills não têm o prefixo do plugin.
+- **Verificado:** arquivos copiados e referências cruzadas. **NÃO verificado:** o disparo dos skills numa sessão nova, nem se os scripts auxiliares (servidor do brainstorming, `find-polluter.sh`) rodam neste ambiente.
