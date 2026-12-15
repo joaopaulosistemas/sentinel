@@ -11,6 +11,24 @@ rules:
               - pattern-inside: |
                   $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
     pattern-sanitizers:
+      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
+      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
+      - patterns:
+          - pattern-either:
+              - pattern: if ($COND) $B = "$L"; else $B = $X;
+              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
+              - pattern: '$COND ? "$L" : $X'
+          - metavariable-comparison:
+              comparison: $COND
+          - focus-metavariable: $X
+      - patterns:
+          - pattern-either:
+              - pattern: if ($COND) $B = $X; else $B = "$L";
+              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
+              - pattern: '$COND ? $X : "$L"'
+          - metavariable-comparison:
+              comparison: not $COND
+          - focus-metavariable: $X
       - pattern: Integer.parseInt(...)
       - pattern: Long.parseLong(...)
     pattern-sinks:
@@ -113,6 +131,24 @@ rules:
       - pattern: new FileInputStream(...)
       - pattern: new FileOutputStream(...)
     pattern-sanitizers:
+      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
+      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
+      - patterns:
+          - pattern-either:
+              - pattern: if ($COND) $B = "$L"; else $B = $X;
+              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
+              - pattern: '$COND ? "$L" : $X'
+          - metavariable-comparison:
+              comparison: $COND
+          - focus-metavariable: $X
+      - patterns:
+          - pattern-either:
+              - pattern: if ($COND) $B = $X; else $B = "$L";
+              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
+              - pattern: '$COND ? $X : "$L"'
+          - metavariable-comparison:
+              comparison: not $COND
+          - focus-metavariable: $X
       - pattern: $X.getName()
       - pattern: $X.getFileName()
       - pattern: org.apache.commons.io.FilenameUtils.getName(...)
@@ -261,6 +297,24 @@ rules:
         from: $X
         to: $M
     pattern-sanitizers:
+      # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
+      # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
+      - patterns:
+          - pattern-either:
+              - pattern: if ($COND) $B = "$L"; else $B = $X;
+              - pattern: if ($COND) { $B = "$L"; } else { $B = $X; }
+              - pattern: '$COND ? "$L" : $X'
+          - metavariable-comparison:
+              comparison: $COND
+          - focus-metavariable: $X
+      - patterns:
+          - pattern-either:
+              - pattern: if ($COND) $B = $X; else $B = "$L";
+              - pattern: if ($COND) { $B = $X; } else { $B = "$L"; }
+              - pattern: '$COND ? $X : "$L"'
+          - metavariable-comparison:
+              comparison: not $COND
+          - focus-metavariable: $X
       # escapar HTML (encodeForHTML, htmlEscape...) não valida o dado: só a conversão para tipo numérico/lógico conta (L-002)
       - patterns:
           - pattern: $T.$F(...)

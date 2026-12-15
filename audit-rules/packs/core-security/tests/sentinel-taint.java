@@ -202,3 +202,57 @@ class SessaoSanitizadores {
         request.getSession().setAttribute("perfil", perfil);
     }
 }
+
+// Ramo que nunca executa (condição só de literais e constantes locais): o sanitizador de ramo morto
+// das regras descarta esse ramo nos dois motores (Opengrep e Semgrep).
+class RamoMortoTaint {
+    void sessaoRamoMorto(javax.servlet.http.HttpServletRequest request) {
+        String param = request.getParameter("perfil");
+        int num = 106;
+        String bar = (7 * 18) + num > 200 ? "visitante" : param;
+        // ok: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", bar);
+    }
+
+    void sessaoRamoVivo(javax.servlet.http.HttpServletRequest request) {
+        String param = request.getParameter("perfil");
+        int num = 106;
+        String bar = (7 * 42) - num > 200 ? "visitante" : param;
+        // ruleid: sentinel-servlet-trust-boundary
+        request.getSession().setAttribute("perfil", bar);
+    }
+
+    void caminhoRamoMorto(javax.servlet.http.HttpServletRequest request) {
+        String param = request.getParameter("arquivo");
+        String bar;
+        int num = 86;
+        if ((7 * 42) - num > 200) bar = "fixo.txt";
+        else bar = param;
+        // ok: sentinel-servlet-path-traversal
+        java.io.File f = new java.io.File("/dados/" + bar);
+    }
+
+    void caminhoRamoVivo(javax.servlet.http.HttpServletRequest request) {
+        String param = request.getParameter("arquivo");
+        String bar;
+        int num = 196;
+        if ((500 / 42) + num > 200) bar = param;
+        else bar = "fixo.txt";
+        // ruleid: sentinel-servlet-path-traversal
+        java.io.File f = new java.io.File("/dados/" + bar);
+    }
+
+    Object sqlRamoMorto(@RequestParam String nome) {
+        int num = 106;
+        String bar = (7 * 18) + num > 200 ? "todos" : nome;
+        // ok: sentinel-taint-sql-parametro-http
+        return jdbc.queryForObject("select * from c where nome = '" + bar + "'", Object.class);
+    }
+
+    Object sqlRamoVivo(@RequestParam String nome) {
+        int num = 106;
+        String bar = (7 * 42) - num > 200 ? "todos" : nome;
+        // ruleid: sentinel-taint-sql-parametro-http
+        return jdbc.queryForObject("select * from c where nome = '" + bar + "'", Object.class);
+    }
+}
