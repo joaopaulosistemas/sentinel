@@ -24,7 +24,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Quarkus 4: Jackson 3 (tools.jackson) no audit-api, Vert.x 5, Hibernate ORM 8. Ver docs/evolucao/LOG.md, versão 12.130.0 -->
-        <quarkus.platform.version>4.0.1</quarkus.platform.version>
+        <quarkus.platform.version>4.0.2</quarkus.platform.version>
         <!-- Jackson 2 (com.fasterxml): usado só pelo audit-cli e pelas anotações; 2.22.4+ corrige as CVEs do jackson-databind da auditoria #73 -->
         <jackson.version>2.23.0</jackson.version>
     </properties>

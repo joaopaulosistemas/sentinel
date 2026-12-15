@@ -1,7 +1,11 @@
 # Segredo em application.properties. Caso de teste: tests/sentinel-quarkus-config.properties
+# A chave precisa falar de segredo (password/secret/token/credentials) E o ÚLTIMO segmento precisa ser o valor
+# secreto (…password, …secret, …token, …key, …signature, …credentials ou secret.value/password.value). Assim
+# chaves de configuração do OIDC/JWT como quarkus.oidc.token.issuer, token.lifespan-grace, token.age,
+# credentials.client-secret.method ou token.principal-claim não são acusadas. Valor booleano também não.
 rules:
   - id: sentinel-quarkus-segredo-em-properties
-    pattern-regex: '(?m)^\s*(?:%\w+\.)?quarkus\.[\w.\-]*(?:password|secret|token|credentials)[\w.\-]*(?<!-claim)(?<!-claim-path)\s*[=:]\s*(?!\$\{)(?!\s*$)[^\s#]+'
+    pattern-regex: '(?m)^\s*(?:%\w+\.)?quarkus\.(?=[\w.\-]*(?:password|secret|token|credentials))(?:[\w\-]+\.)*(?:[\w\-]*(?:password|secret|token|key|signature|credentials)|[\w\-]*(?:password|secret)\.value)\s*[=:]\s*(?!\$\{)(?!(?i:true|false)\s*(?:#|$))(?!\s*$)[^\s#]+'
     message: >
       Segredo escrito direto no application.properties. Leia do ambiente (quarkus.datasource.password=${DB_PASSWORD}),
       de um Secret do Kubernetes ou de um cofre; o arquivo vai para o Git.
