@@ -48,10 +48,18 @@ function SuppressionRow({ s, disabled, onReopen }: { s: ISuppression; disabled: 
 
 /** Decisões de falso positivo / risco aceito do sistema, com quem decidiu e até quando. */
 export function SuppressionsList({ systemId }: { systemId: number }) {
-  const { data, isLoading } = useSuppressions(systemId);
+  const { data, isLoading, error } = useSuppressions(systemId);
   const remove = useRemoveSuppression();
 
   if (isLoading) return <SkeletonText lineCount={2} />;
+  if (error && !data) {
+    // Sem isto, a API fora sumia com as decisões de falso positivo e risco aceito sem aviso.
+    return (
+      <PageSection id="suprimidos" title="Achados suprimidos">
+        <InlineNotification role="alert" kind="error" title="Não foi possível carregar os achados suprimidos" subtitle={error instanceof Error ? error.message : 'Erro desconhecido'} hideCloseButton />
+      </PageSection>
+    );
+  }
   if (!Array.isArray(data) || data.length === 0) return null;
 
   return (
