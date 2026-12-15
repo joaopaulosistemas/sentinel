@@ -12,6 +12,7 @@ import com.sentinel.audit.dto.TrendPoint;
 import com.sentinel.audit.model.AuditRun;
 import com.sentinel.audit.model.AuditStatus;
 import com.sentinel.audit.model.AuditedSystem;
+import com.sentinel.audit.model.Finding;
 import com.sentinel.audit.model.Severity;
 import com.sentinel.audit.service.AuditRunMapper;
 import com.sentinel.audit.service.AuditScope;
@@ -55,16 +56,19 @@ public class SystemViews {
         return out;
     }
 
-    /** Limite de auditorias na tendência ISO: cada ponto relê os achados da auditoria. */
+    /** Limite de auditorias na tendência ISO: cada ponto carrega os achados de uma auditoria. */
     private static final int ISO_TREND_MAX_POINTS = 60;
 
     List<IsoTrendPoint> isoTrend(Long systemId, int limit) {
         int n = Math.max(1, Math.min(limit, ISO_TREND_MAX_POINTS));
         List<IsoTrendPoint> out = new java.util.ArrayList<>();
-        for (TrendPoint p : lifecycleService.trend(systemId, n)) {
+        List<TrendPoint> points = lifecycleService.trend(systemId, n);
+        // Uma consulta para os achados de todos os pontos; auditoria sem achados não aparece no mapa.
+        Map<Long, List<Finding>> findings = findingCatalog.byRuns(points.stream().map(TrendPoint::auditId).toList());
+        for (TrendPoint p : points) {
             AuditRun run = runCatalog.require(p.auditId());
             IsoQualityDto iso = IsoQuality.calculate(scoringService,
-                    FindingLifecycleService.active(findingCatalog.byRun(p.auditId())), run.getLinesOfCode(), Iso25010Perfil.PADRAO);
+                    FindingLifecycleService.active(findings.getOrDefault(p.auditId(), List.of())), run.getLinesOfCode(), Iso25010Perfil.PADRAO);
             Map<String, Double> notas = new java.util.LinkedHashMap<>();
             iso.caracteristicas().stream().filter(IsoQualityDto.Caracteristica::avaliada)
                     .forEach(c -> notas.put(c.id(), c.nota()));
