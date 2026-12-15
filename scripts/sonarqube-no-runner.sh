@@ -55,7 +55,7 @@ for _ in $(seq 1 60); do
 done
 
 python3 - "$SONAR" "$SENHA" "$CHAVE" "$OUT" <<'PY' || falhar "exportação das issues falhou"
-import base64, json, sys, urllib.parse, urllib.request
+import base64, json, sys, urllib.error, urllib.parse, urllib.request
 host, senha, chave, saida = sys.argv[1:5]
 auth = "Basic " + base64.b64encode(f"admin:{senha}".encode()).decode()
 GRAVIDADE = {"BLOCKER": "CRITICAL", "CRITICAL": "HIGH", "MAJOR": "MEDIUM", "MINOR": "LOW", "INFO": "INFO"}
@@ -64,20 +64,23 @@ RISCO = {"HIGH": "HIGH", "MEDIUM": "MEDIUM", "LOW": "LOW"}
 
 def pegar(caminho, **params):
     url = f"{host}{caminho}?{urllib.parse.urlencode(params)}"
-    return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": auth}), timeout=60))
+    try:
+        return json.load(urllib.request.urlopen(urllib.request.Request(url, headers={"Authorization": auth}), timeout=60))
+    except urllib.error.HTTPError as erro:
+        sys.exit(f"{caminho}: HTTP {erro.code}: {erro.read().decode('utf-8', 'replace')[:300]}")
 
 
 linhas, issues = [], []
 pagina = 1
 while pagina <= 20:  # a API do Sonar para em 10.000 resultados
-    r = pegar("/api/issues/search", componentKeys=chave, ps=500, p=pagina)
+    r = pegar("/api/issues/search", components=chave, ps=500, p=pagina)
     issues += r["issues"]
     if pagina * 500 >= r["paging"]["total"]:
         break
     pagina += 1
 hotspots, pagina = [], 1
 while pagina <= 20:
-    r = pegar("/api/hotspots/search", projectKey=chave, ps=500, p=pagina)
+    r = pegar("/api/hotspots/search", project=chave, ps=500, p=pagina)
     hotspots += r["hotspots"]
     if pagina * 500 >= r["paging"]["total"]:
         break
