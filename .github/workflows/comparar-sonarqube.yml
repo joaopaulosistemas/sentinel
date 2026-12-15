@@ -1,0 +1,52 @@
+name: Comparar com SonarQube
+
+# Roda o SonarQube Community (Docker) contra um repositório público e imprime as issues no log, no mesmo formato
+# compacto da `Auditoria completa`, para comparar os dois relatórios com scripts/comparar-sonarqube.py.
+# Só dispara sob demanda. Nada do alvo é compilado nem executado: o scanner só lê os arquivos.
+
+on:
+  # checkov:skip=CKV_GHA_7: os inputs só dizem qual repositório público analisar; nada é publicado como release
+  workflow_dispatch:
+    inputs:
+      repo_url:
+        description: "URL do repositório público (https://github.com/dono/repo)"
+        required: true
+      branch:
+        description: "Branch do repositório alvo (confira com git ls-remote --symref <url> HEAD)"
+        required: false
+        default: "main"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comparar-sonarqube
+  cancel-in-progress: false
+
+jobs:
+  sonarqube:
+    name: SonarQube em ${{ inputs.repo_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rodar o SonarQube
+        env:
+          REPO_URL: ${{ inputs.repo_url }}
+          BRANCH: ${{ inputs.branch }}
+        run: bash scripts/sonarqube-no-runner.sh "$REPO_URL" "$BRANCH" saida-sonarqube
+      - name: Issues no log (uma linha por achado)
+        if: always()
+        run: |
+          echo "::group::sonarqube-compactos.tsv"
+          [ -f saida-sonarqube/sonarqube-compactos.tsv ] && cat saida-sonarqube/sonarqube-compactos.tsv || echo "sem achados"
+          echo "::endgroup::"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: sonarqube
+          path: |
+            saida-sonarqube/sonarqube-compactos.tsv
+            saida-sonarqube/log-scanner.txt
+            saida-sonarqube/log-sonarqube.txt
+          retention-days: 14
