@@ -53,6 +53,7 @@ import java.util.Map;
 public class AuditCli {
 
     private static final int CONNECT_TIMEOUT_SECONDS = 30;
+    private static final int REQUEST_TIMEOUT_SECONDS = 60;
     private static final int HTTP_OK = 200;
     private static final int HTTP_ACCEPTED = 202;
     private static final int HTTP_NOT_FOUND = 404;
@@ -64,6 +65,9 @@ public class AuditCli {
 
     /** Intervalo entre consultas de status (os testes usam 0). */
     int pollSeconds = POLL_INTERVAL_SECONDS;
+
+    /** Prazo de cada requisição à API, do envio ao fim do corpo (os testes usam um prazo curto). */
+    Duration requestTimeout = Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS);
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -339,7 +343,7 @@ public class AuditCli {
     private JsonNode fetchJson(CliArgs args, String path) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(args.apiUrl + path)).GET();
         addAuth(builder, args.token);
-        HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = DeadlineHttp.send(httpClient, builder.build(), requestTimeout);
         if (response.statusCode() != HTTP_OK) {
             throw new IllegalStateException("Falha ao consultar " + path + " (HTTP " + response.statusCode() + ")");
         }
@@ -350,7 +354,7 @@ public class AuditCli {
     private JsonNode fetchJsonOrNull(CliArgs args, String path) throws Exception {
         HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(args.apiUrl + path)).GET();
         addAuth(builder, args.token);
-        HttpResponse<String> response = httpClient.send(builder.build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = DeadlineHttp.send(httpClient, builder.build(), requestTimeout);
         if (response.statusCode() == HTTP_NOT_FOUND) {
             return null;
         }
@@ -390,8 +394,7 @@ public class AuditCli {
 
         addAuth(builder, args.token);
 
-        HttpResponse<String> response = httpClient.send(builder.build(),
-                HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = DeadlineHttp.send(httpClient, builder.build(), requestTimeout);
 
         if (response.statusCode() != HTTP_ACCEPTED) {
             throw new IllegalStateException("Falha ao criar auditoria (HTTP " + response.statusCode() + "): " + response.body());
@@ -411,8 +414,7 @@ public class AuditCli {
             addAuth(requestBuilder, token);
             HttpRequest request = requestBuilder.build();
 
-            HttpResponse<String> response = httpClient.send(request,
-                    HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> response = DeadlineHttp.send(httpClient, request, requestTimeout);
 
             if (response.statusCode() != HTTP_OK) {
                 System.err.printf("Erro ao consultar auditoria (HTTP %d)%n", response.statusCode());

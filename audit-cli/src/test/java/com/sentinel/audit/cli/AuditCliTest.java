@@ -6,6 +6,7 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
@@ -13,6 +14,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,6 +22,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** O CLI contra uma API simulada (HttpServer local). */
 class AuditCliTest {
+
+    /** Prazo por requisição nos testes: baixo, para a API muda ser percebida logo. */
+    private static final Duration SHORT_REQUEST_TIMEOUT = Duration.ofSeconds(1);
+    /** Trava de segurança: sem o prazo no CLI, o teste falha aqui em vez de ficar pendurado. */
+    private static final int HANG_GUARD_SECONDS = 20;
+    private static final int PROMISED_BODY_BYTES = 100;
 
     @TempDir
     Path tmp;
@@ -34,6 +42,10 @@ class AuditCliTest {
     /** Rota do gate de código novo: 404 simula o servidor antigo, que ainda não a tem. */
     private volatile int gateStatus;
     private volatile String gateJson;
+    /** Requisição ("MÉTODO caminho") que a API aceita e nunca responde; {@code null}: responde tudo. */
+    private volatile String silentRequest;
+    /** Com {@link #silentRequest}: manda o cabeçalho e trava antes do corpo. */
+    private volatile boolean sendHeadersBeforeSilence;
     private final List<String> requests = new ArrayList<>();
 
     @BeforeEach
@@ -41,6 +53,8 @@ class AuditCliTest {
         createStatus = 202;
         gateStatus = 404;
         gateJson = "";
+        silentRequest = null;
+        sendHeadersBeforeSilence = false;
         auditJson = "{\"id\":5,\"systemName\":\"Portal\",\"branch\":\"main\",\"status\":\"COMPLETED\","
                 + "\"riskScore\":{\"overall\":80.0,\"security\":70.0,\"quality\":90.0,\"architecture\":90.0,\"dependencies\":90.0,\"observability\":90.0},"
                 + "\"findingsSummary\":{\"CRITICAL\":0,\"HIGH\":1,\"MEDIUM\":0,\"LOW\":0,\"INFO\":0}}";
@@ -53,6 +67,13 @@ class AuditCliTest {
             authHeaders.add(ex.getRequestHeaders().getFirst("X-API-Key") + "|" + ex.getRequestHeaders().getFirst("Authorization"));
             String path = ex.getRequestURI().getPath();
             requests.add(ex.getRequestMethod() + " " + ex.getRequestURI());
+            if ((ex.getRequestMethod() + " " + path).equals(silentRequest)) {
+                if (sendHeadersBeforeSilence) {
+                    ex.sendResponseHeaders(200, PROMISED_BODY_BYTES);
+                    ex.getResponseBody().flush();   // sem o flush o cabeçalho não sai do servidor
+                }
+                return;   // sem fechar a troca: a conexão fica aberta, sem resposta
+            }
             if (ex.getRequestMethod().equals("POST")) {
                 reply(ex, createStatus, createStatus == 202 ? "{\"id\":5}" : "{\"message\":\"nao\"}");
             } else if (path.endsWith("/findings")) {
@@ -90,6 +111,7 @@ class AuditCliTest {
         AuditCli.CliArgs parsed = AuditCli.parse(args.toArray(new String[0]));
         AuditCli cli = new AuditCli();
         cli.pollSeconds = 0;
+        cli.requestTimeout = SHORT_REQUEST_TIMEOUT;
         return cli.run(parsed);
     }
 
@@ -277,6 +299,34 @@ class AuditCliTest {
     void erroNaCriacaoRetornaDois() {
         createStatus = 401;
         assertEquals(2, run());
+    }
+
+    @Test
+    @Timeout(value = HANG_GUARD_SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void apiQueNaoRespondeAConsultaDeStatusSaiComDois() {
+        silentRequest = "GET /api/v1/audits/5";
+        assertEquals(2, run());
+    }
+
+    @Test
+    @Timeout(value = HANG_GUARD_SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void apiQueTravaDepoisDoCabecalhoSaiComDois() {
+        silentRequest = "GET /api/v1/audits/5";
+        sendHeadersBeforeSilence = true;
+        assertEquals(2, run());
+    }
+
+    @Test
+    @Timeout(value = HANG_GUARD_SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void apiQueNaoRespondeNasDemaisRotasSaiComDois() {
+        silentRequest = "POST /api/v1/audits";
+        assertEquals(2, run());
+
+        silentRequest = "GET /api/v1/audits/5/findings";
+        assertEquals(2, run("--fail-on", "HIGH"));
+
+        silentRequest = "GET /api/v1/audits/5/new-code-gate";
+        assertEquals(2, run("--fail-on-new", "HIGH"));
     }
 
     @Test
