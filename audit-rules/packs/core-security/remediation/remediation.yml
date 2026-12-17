@@ -1122,3 +1122,10 @@
   after: "usuario.put(\"password\", System.getenv(\"APP_PASSWORD\"));"
   effort: S
   regression-risk: MEDIUM
+
+- key: "sentinel-template-sem-escape"
+  summary: "Tire o `| safe` (ou religue o autoescape); se precisar de HTML, sanitize o valor no servidor antes."
+  before: "<span>{{ user.address | safe }}</span>"
+  after: "<span>{{ user.address }}</span>"
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"

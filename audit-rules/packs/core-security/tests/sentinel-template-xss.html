@@ -1,0 +1,24 @@
+<!-- Casos de teste de sentinel-template-xss.yml -->
+<!-- ruleid: sentinel-template-sem-escape -->
+<span>Address: {{ user.address |safe }}</span>
+<!-- ruleid: sentinel-template-sem-escape -->
+<p>{{message | safe}}</p>
+<!-- ruleid: sentinel-template-sem-escape -->
+<div>{{ comment.body | striptags | safe }}</div>
+<!-- ruleid: sentinel-template-sem-escape -->
+{% autoescape false %}
+
+<!-- ok: sentinel-template-sem-escape -->
+<span>{{ user.address }}</span>
+<!-- ok: sentinel-template-sem-escape -->
+<span>{{ "<br>" | safe }}</span>
+<!-- ok: sentinel-template-sem-escape -->
+<div [innerHTML]="content | safe"></div>
+<!-- ok: sentinel-template-sem-escape -->
+<div>{{ content | safeHtml }}</div>
+<!-- ok: sentinel-template-sem-escape -->
+<div>{{ content | escape | safe }}</div>
+<!-- ok: sentinel-template-sem-escape -->
+<script>var dados = {{ dados | tojson | safe }};</script>
+<!-- ok: sentinel-template-sem-escape -->
+{% autoescape true %}

@@ -1,0 +1,22 @@
+# Autoescape desligado em template (Nunjucks, Jinja, Twig, Handlebars). Casos de teste: tests/sentinel-template-xss.*
+rules:
+  - id: sentinel-template-sem-escape
+    pattern-either:
+      # {{ valor | safe }}: fora literais entre aspas e valor que já passou por um filtro de escape
+      - pattern-regex: '\{\{-?(?!\s*["''])(?:(?!\}\}|\|\s*(?:tojson|e|escape|sanitize\w*)\b)[^\n])*?\|\s*safe\b(?=[^\n}]*\}\})'
+      - pattern-regex: '\{%-?\s*autoescape\s+(?:false|off)\b'
+      - pattern-regex: '\b(?:autoescape|autoEscape)\s*:\s*false\b|\bnoEscape\s*:\s*true\b'
+    message: >
+      O escape automático do template está desligado (`| safe`, `autoescape false` ou `noEscape`): se o valor vier do
+      usuário, o navegador executa a marcação (XSS, CWE-79). Deixe o motor escapar e, quando precisar mesmo de HTML,
+      sanitize antes com uma biblioteca mantida (por exemplo, DOMPurify ou sanitize-html).
+    severity: WARNING
+    languages: [regex]
+    paths:
+      include: ["*.html", "*.htm", "*.njk", "*.nunjucks", "*.twig", "*.hbs", "*.js", "*.ts"]
+      exclude: ["**/node_modules/**", "**/dist/**", "**/test/**", "*.component.html", "*.min.js", "*.spec.*", "*.test.*"]
+    metadata:
+      category: security
+      cwe: "CWE-79: Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')"
+      owasp: A03:2021 - Injection
+      sonar: "S5247"
