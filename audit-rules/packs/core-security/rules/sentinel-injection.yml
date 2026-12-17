@@ -63,6 +63,15 @@ rules:
               metavariable: $M
               regex: ^(execute|update|query)$
     pattern-sanitizers:
+      # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
+      - patterns:
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean)$
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean))$
       # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
       # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
       - patterns:
@@ -95,8 +104,6 @@ rules:
               ...
           - pattern: $MAP.get("$CHAVE")
       # conversão para número ou booleano descarta aspas e comandos SQL
-      - pattern: Integer.parseInt(...)
-      - pattern: Long.parseLong(...)
       - pattern: Double.parseDouble(...)
       - pattern: Boolean.parseBoolean(...)
       - pattern: java.util.UUID.fromString(...)
@@ -228,6 +235,15 @@ rules:
                   - pattern: $E.put($K, $ENV)
           - focus-metavariable: $ENV
     pattern-sanitizers:
+      # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
+      - patterns:
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean)$
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean))$
       # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
       # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
       - patterns:
@@ -264,8 +280,6 @@ rules:
               metavariable: $F
               regex: ^(encodeFor(OS|Shell)|quote|escapeShell.*)$
       # conversão para número ou booleano descarta qualquer metacaractere de shell
-      - pattern: Integer.parseInt(...)
-      - pattern: Long.parseLong(...)
       - pattern: Double.parseDouble(...)
       - pattern: Boolean.parseBoolean(...)
       - pattern: java.util.UUID.fromString(...)
@@ -417,6 +431,15 @@ rules:
               regex: (?i)^(.*\.)?(\w*(ldap|dirctx|dircontext|ctx|context|jndi)\w*|idc)$
     # escape próprio do projeto (Security.escapeXPath, LdapUtils.escapeFilter...) neutraliza o valor
     pattern-sanitizers:
+      # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
+      - patterns:
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean)$
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean))$
       # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
       # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
       - patterns:
@@ -499,6 +522,15 @@ rules:
               regex: (?i)^(.*\.)?(\w*xpath\w*|xp\w*)$
     # escape próprio do projeto (Security.escapeXPath, LdapUtils.escapeFilter...) neutraliza o valor
     pattern-sanitizers:
+      # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
+      - patterns:
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean)$
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean))$
       # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
       # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
       - patterns:
