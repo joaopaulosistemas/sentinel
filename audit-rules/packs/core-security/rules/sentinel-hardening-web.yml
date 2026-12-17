@@ -119,3 +119,24 @@ rules:
       category: security
       cwe: "CWE-601: URL Redirection to Untrusted Site ('Open Redirect')"
       owasp: A01:2021 - Broken Access Control
+
+  - id: sentinel-node-express-x-powered-by
+    patterns:
+      - pattern-either:
+          - pattern: $APP = express()
+          - pattern: $APP = require("express")()
+      # qualquer um destes no arquivo já tira (ou pode tirar) o cabeçalho
+      - pattern-not-regex: '(?s)\A.*(?:helmet\s*\(|hidePoweredBy\s*\(|["'']x-powered-by["'']).*\z'
+    message: >
+      Aplicação Express sem desligar o cabeçalho X-Powered-By (CWE-200): a resposta informa o framework e facilita
+      escolher o ataque. Use `app.disable('x-powered-by')` ou `app.use(helmet())`. Se isso é feito em outro arquivo
+      ou no proxy, ignore este aviso com justificativa.
+    severity: INFO
+    languages: [javascript, typescript]
+    paths:
+      exclude: ["**/*.spec.*", "**/*.test.*", "**/test/**", "**/tests/**", "**/__tests__/**", "**/e2e/**", "**/mocks/**"]
+    metadata:
+      side: back
+      category: security
+      cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+      owasp: A05:2021 - Security Misconfiguration
