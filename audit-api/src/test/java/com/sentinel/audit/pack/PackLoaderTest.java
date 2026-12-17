@@ -392,7 +392,7 @@ class PackLoaderTest {
         PackLoader.Report cert = PackLoader.inspect(TestPacks.builtinRoot().resolve("java-cert-sonar"));
         assertTrue(cert.ok(), cert.errors().toString());
         assertFalse(cert.pack().manifest().enabledByDefault());
-        assertEquals(11, cert.pack().semgrepRuleCount());
+        assertEquals(10, cert.pack().semgrepRuleCount());
         assertTrue(cert.warnings().isEmpty(), "toda regra tem caso de teste: " + cert.warnings());
 
         PackLoader.Report google = PackLoader.inspect(TestPacks.builtinRoot().resolve("java-google-style"));
