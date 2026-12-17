@@ -168,7 +168,7 @@ O Sentinel analisa **Angular, TypeScript, JavaScript, React, HTML, CSS, SCSS, Ja
 | React | `react`, `react-hooks` e `jsx-a11y`; regras `sentinel-react-*` |
 | HTML | **`@html-eslint`** (lang, title, alt, label, ids duplicados, viewport, ARIA, tabindex...) e regras `sentinel-html-*` / `sentinel-fe-*` |
 | CSS / SCSS | Stylelint (`standard-scss`, **acessibilidade com `stylelint-a11y`**, `!important`, `transition: all`, aninhamento) e regras `sentinel-css-*` / `sentinel-scss-*` |
-| Docker / Compose | `core-iac` (Dockerfile: `latest`, root, `ADD` remoto, `chmod 777`, segredo em `ARG`/`ENV`, SSH exposto, apt; **Compose: `privileged`, socket do Docker, `network_mode: host`, segredo no ambiente**), Hadolint, Checkov, Trivy (misconfig) |
+| Docker / Compose | `core-iac` (Dockerfile: `latest`, root, `ADD` remoto, `chmod 777`, segredo em `ARG`/`ENV`, SSH exposto, apt, `COPY` do contexto inteiro; **Compose: `privileged`, socket do Docker, `network_mode: host`, segredo no ambiente**), Hadolint, Checkov, Trivy (misconfig) |
 | Kubernetes | regras `sentinel-k8s-*` (`hostNetwork`, `hostPath`, root, escalada de privilégio, capabilities, `:latest`), kube-linter, **kube-score**, Checkov, Trivy |
 | Arquitetura (TS/JS) | **Dependency-Cruiser**: ciclos entre módulos, módulos órfãos e código de produção importando teste (roda sem `node_modules`) |
 | Qualquer linguagem | Gitleaks e histórico (segredos), OSV/Trivy (dependências vulneráveis), **jscpd (código duplicado)** |
