@@ -2748,3 +2748,13 @@ Pedido do João com o PDF da Auditoria #94 ("verifique os erros, e se for precis
 
 Verificado: CI no commit 51640c7 (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py` (Opengrep e Semgrep), `paridade-motores.py`, `conferir-numeros.py`.
 Não verificado: calibração em vários repositórios; efeito em Java de validação (dvja); precisão um a um fora do treino.
+
+## Comparação com o SonarQube — payatu/vuln-nodejs-app, 2026-12-17 (PR #520; não é volta do ciclo)
+
+- **Mudou:** `sentinel-docker-copia-contexto-inteiro` (core-iac 1.0.6, `INFO`, inspirada em `docker:S6470`) e `sentinel-node-express-x-powered-by` (core-security, `INFO`, inspirada em `javascript:S5689`; cala com `helmet(`, `hidePoweredBy(` ou `'x-powered-by'`).
+- **Alvo** (fora dos conjuntos, código não lido): Sentinel 846 achados, 80 de código/segredos; SonarQube 18; coincidências 4 → 6 com as regras. `dvna` (validação, só contagens): 150 → 152, +1 de cada regra nova.
+- **Ruído removido:** 0. **Detecção nova:** 2 regras `INFO` por padrão de repetição entre repositórios; achados não conferidos um a um.
+- **Generalização:** recall na validação não medido; amostra de falso positivo não feita.
+
+Verificado: CI no commit da fusão com a `main` (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py`, `paridade-motores.py`, `verificar-regras.py`, `conferir-numeros.py`.
+Não verificado: calibração em vários repositórios; Java/Spring para a regra de Docker; NestJS não coberto pela regra de `X-Powered-By`.
