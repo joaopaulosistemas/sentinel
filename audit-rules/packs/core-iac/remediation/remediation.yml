@@ -146,3 +146,14 @@
   after: "image: app:1.4.2"
   effort: S
   regression-risk: LOW
+
+- key: "sentinel-docker-copia-contexto-inteiro"
+  summary: "Copie só o que a aplicação usa; se precisar do contexto inteiro, exclua segredos no .dockerignore."
+  before: "COPY . ."
+  after: |-
+    COPY package*.json ./
+    COPY src ./src
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html"
+  effort: S
+  regression-risk: MEDIUM

@@ -23,3 +23,23 @@ RUN apt-get install -y --no-install-recommends curl
 RUN apt-get update
 # ok: sentinel-docker-apt-update-sozinho
 RUN apt-get update && apt-get install -y --no-install-recommends curl
+# ruleid: sentinel-docker-copia-contexto-inteiro
+COPY . .
+# ruleid: sentinel-docker-copia-contexto-inteiro
+COPY --chown=node:node . /app
+# ruleid: sentinel-docker-copia-contexto-inteiro
+ADD ./ /usr/src/app/
+# ruleid: sentinel-docker-copia-contexto-inteiro
+COPY * ./
+# ruleid: sentinel-docker-copia-contexto-inteiro
+COPY [".", "/app"]
+# ok: sentinel-docker-copia-contexto-inteiro
+COPY package*.json ./
+# ok: sentinel-docker-copia-contexto-inteiro
+COPY ./src /app/src
+# ok: sentinel-docker-copia-contexto-inteiro
+COPY .npmrc /app/
+# ok: sentinel-docker-copia-contexto-inteiro
+COPY --from=build . /app
+# ok: sentinel-docker-copia-contexto-inteiro
+COPY *.jar app.jar
