@@ -2738,3 +2738,13 @@ Pedido do João com o PDF da Auditoria #94 ("verifique os erros, e se for precis
 - **NÃO corrigido (decisão do mantenedor):** duplicata do mesmo ponto por regras diferentes (3 pares na amostra: `sentinel-sql-injection` e `sentinel-sql-concatenado-executado`, `sentinel-senha-fixa-no-codigo` e `sentinel-android-segredo-literal-comparado`) e falso positivo do Gitleaks em teste e documentação (`gitleaks-jwt` em `src/test` e `.adoc`) pedem mudança no Java (agrupar por linha e CWE; filtrar caminho em `SecretReportParser`). Também fora: `java:S4507` (`printStackTrace`, ruído) e `java:S5443` (`Files.createTempDirectory` é seguro).
 - **Generalização:** recall na validação **NÃO medido**; Benchmark OWASP **não rodado** (as regras novas são `generic`/`regex` ou de padrão simples sobre HTML, Dockerfile, `.properties` e `Map.put`; só a de `Map.put` é Java).
 - **Verificado:** `testar-pacote.py` nos 4 pacotes (0 problemas), `paridade-motores.py` (1.324 achados, motores concordam), `verificar-regras.py` (363 regras), `conferir-numeros.py`, `sincronizar-versao.py --check`, 185 testes de script, `verificar-separacao.py` (treino 88, validação 8). **Branch:** 1 volta em `ciclo/estabilizacao-21`.
+
+## Comparação com o SonarQube — k-tamura/easybuggy4sb, 2026-12-17 (PR #521; não é volta do ciclo)
+
+- **Mudou:** regra nova `sentinel-template-sem-escape` (core-security 1.11.0): `| safe`, `autoescape false` e `noEscape`. `sentinel-cert-interrupted-engolida` passou de `java-cert-sonar` (opt-in) para `core-quality` 1.1.4 (ligado), com o mesmo id; agora casa `try` com `finally` e não conta de novo o `catch` vazio.
+- **Alvo** (fora dos conjuntos, código não lido): na `main`, Sentinel 758 achados e SonarQube 168. Na branch, 762; coincidências 19 → 21.
+- **Detecção nova:** `SirAppSec/vuln-node.js-express.js-app` (treino), recall 16/19 → 17/19; `easybuggy4sb`, +4 achados de `InterruptedException` (não conferidos no código). `appsecco/dvna` (validação, só contagens): 150 → 150.
+- **Generalização:** recall na validação não medido; OWASP Benchmark passou no CI (sem comparação de números); amostra de falso positivo não feita.
+
+Verificado: CI no commit 51640c7 (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py` (Opengrep e Semgrep), `paridade-motores.py`, `conferir-numeros.py`.
+Não verificado: calibração em vários repositórios; efeito em Java de validação (dvja); precisão um a um fora do treino.
