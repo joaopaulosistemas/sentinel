@@ -1,9 +1,9 @@
 {
   "_comentario": "Estado do laço entre execuções (a sessão não lembra da anterior). O agente LÊ este arquivo no início e o ATUALIZA no mesmo commit de cada volta; o LOG continua sendo a narrativa. conjuntosSha256 é conferido por scripts/verificar-separacao.py (rode com --atualizar-hash depois de editar conjuntos.json).",
-  "ultimaVolta": 61,
-  "ultimoRepositorioTreino": "fatihtuzunn/vulnerable_react_app",
-  "ultimaStack": "REACT",
-  "branchAtual": "ciclo/estabilizacao-20",
+  "ultimaVolta": 62,
+  "ultimoRepositorioTreino": "WebGoat/WebGoat",
+  "ultimaStack": "JAVA",
+  "branchAtual": "ciclo/estabilizacao-21",
   "proximaBranch": null,
   "voltasNaBranch": 1,
   "voltasSemGanhoSeguidas": 0,

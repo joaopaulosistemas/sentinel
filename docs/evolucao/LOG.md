@@ -2699,6 +2699,12 @@ Volta da skill `sentinel-evolucao-profissional`, pedida pelo João ("Começar pr
 - **Verificado:** CI do PR #494 com o sanitizador (Benchmark, testes dos pacotes com Opengrep e Semgrep, paridade dos motores, Maven, dashboard, imagens) e sem ele (paridade reprovada); `verificar-regras.py`, `sincronizar-versao.py --check` e `conferir-numeros.py` locais.
 - **NÃO verificado:** os testes rodam só na CI deste PR (sem Opengrep nesta sessão); o código dos casos de validação não foi lido.
 
+## Comparação Sentinel x SonarQube (2026-12-15)
+- **Novo:** workflow `Comparar com SonarQube` (`.github/workflows/comparar-sonarqube.yml`, sob demanda), `scripts/sonarqube-no-runner.sh` (sobe o SonarQube Community em Docker, roda o `sonar-scanner` sobre o clone raso do alvo e exporta issues e hotspots no formato compacto do Sentinel) e `scripts/comparar-sonarqube.py` (cruza por arquivo e linha, com tolerância; conta só Opengrep e Gitleaks do lado do Sentinel; mostra recall dos dois contra um gabarito). `medir-volta.py extrair` passou a guardar o título do achado.
+- **Verificado:** 185 testes de script (5 novos, em `test_comparar_sonarqube.py`), YAML do workflow, `bash -n` do script, `conferir-numeros.py`; o comparador rodou sobre o log real da volta 61 com um TSV de teste do Sonar.
+- **NÃO verificado:** o workflow e o script do SonarQube **nunca rodaram** (não há Docker nesta sessão); a primeira execução no GitHub pode exigir ajuste (troca da senha inicial, nome da imagem do scanner, tempo de subida).
+- **Limites da comparação:** a edição Community não faz análise de taint; Java sem classes compiladas perde regras do SonarJava (o guia proíbe compilar o alvo); ids e severidades das ferramentas não se correspondem, então o cruzamento é por linha e tem ruído.
+
 ## Skills Superpowers no projeto (2026-12-15)
 - Copiados os 14 skills do plugin Superpowers (MIT) para `.claude/skills/`: brainstorming, diagnosing-superpowers, dispatching-parallel-agents, executing-plans, finishing-a-development-branch, receiving-code-review, requesting-code-review, subagent-driven-development, systematic-debugging, test-driven-development, using-git-worktrees, using-superpowers, verification-before-completion, writing-plans e writing-skills, mais a licença em `.claude/skills/LICENSE-superpowers.txt`.
 - Única alteração no conteúdo: referências `superpowers:nome` viraram `nome`, porque no projeto os skills não têm o prefixo do plugin.
@@ -2718,3 +2724,37 @@ Pedido do João com o PDF da Auditoria #94 ("verifique os erros, e se for precis
 - **Commits fora do padrão (37%):** vêm dos títulos de PR `enxame: L-0NN ...` que viram commit no squash. O código não resolve; `CLAUDE.md` agora diz que o título do PR segue `tipo(escopo): descrição`. Checagem do título no CI fica como decisão do mantenedor (`.github/`).
 - **Verificado:** dashboard (`tsc`, `eslint --max-warnings 0`, 661 testes), `sincronizar-versao.py` (12.140.0).
 - **NÃO verificado:** Maven (sandbox sem Maven Central; a CI roda `ProjectConfigTest` e `SarifRulesTest`), a regra do dependency-cruiser (sem a ferramenta aqui) e uma nova auditoria para ver o score.
+
+## SonarQube no runner: primeira execução (2026-12-15)
+- **Correção:** a primeira execução do `Comparar com SonarQube` falhou na exportação (HTTP 400 em `/api/issues/search`: o parâmetro `componentKeys` não vale mais; passou a `components`, e `/api/hotspots/search` usa `project`). O script agora mostra o corpo do erro HTTP.
+- **Primeira comparação (vulnerable_react_app, Sentinel da volta 61 x SonarQube Community, sem taint):** SonarQube 4 achados, 0 hotspots; Sentinel 28 de código e segredos (Opengrep e Gitleaks). Coincidem 2 (CORS aberto em `server.js:14` e `server.js:11`), só o Sentinel 26, só o SonarQube 2 (`S9383`). Recall contra o gabarito de 20 falhas: Sentinel 18/20 = 90 % (IC 70 a 97 %), SonarQube 2/20 = 10 % (IC 3 a 30 %).
+- **Ressalvas:** (1) o gabarito foi escrito pelo agente que corrige o Sentinel e as regras foram ajustadas a ele, então o recall do Sentinel está inflado; o do Sonar não. (2) A edição Community não faz análise de taint, a maior parte das falhas do gabarito (XSS, NoSQL) é de taint: comparação desigual por construção. (3) A coincidência por linha é frouxa: `server.js:11` aparece como par de uma regra do Sonar sobre outro assunto (cabeçalho `x-powered-by`), perto da linha da credencial. (4) Zero hotspots pode ser limite do Community ou da exportação; não conferi.
+
+## Ciclo, volta 62 (branch `ciclo/estabilizacao-21`): WebGoat/WebGoat (treino, JAVA), lacunas contra o SonarQube Community e falso positivo de rótulo em `.properties`
+- **Origem:** a comparação Sentinel x SonarQube sobre o WebGoat (runs 49479746341 e 49479742068) e a amostra de 20 achados de cada lado (Sentinel 16/20 verdadeiros = 80 %, IC 58 a 92 %; SonarQube 14/20 = 70 %, IC 48 a 85 %; classificação minha, não independente). O Sonar marcou 56 vulnerabilidades; o Sentinel marcou o mesmo ponto em 26.
+- **Correções (4, todas com teste):** (1) `sentinel-html-link-sem-sri` (core-frontend 1.1.0): `<link rel="stylesheet">` de CDN ou por HTTP sem `integrity`; Google Fonts, Bunny Fonts e Typekit ficam de fora (CSS muda por navegador; os 3 primeiros achados em leaky-angular e brokencrystals eram Google Fonts e saíram antes de fechar). (2) `sentinel-docker-sem-user` (core-iac 1.0.5) passa a olhar arquivos `*Dockerfile_*` (`Dockerfile_desktop`); o teste falha sem a mudança. (3) `sentinel-senha-literal-em-mapa` (core-security 1.10.0): `mapa.put("password", "valor")` com valor literal; exclui testes. (4) `sentinel-spring-senha-em-properties` (core-spring 1.0.3): valor de uma palavra só até o fim da linha e sem `i18n/` nem `messages*.properties`.
+- **Medido pelo CI (branch contra a `main` no WebGoat):** 2.551 -> 2.544 achados, nota 23,34 -> 23,38. `sentinel-spring-senha-em-properties` 12 -> 0 (conferi um a um: os 12 eram rótulos de tela, `password=Password`, `show-password=Show Password`; zero perda real), `sentinel-html-link-sem-sri` 0 -> 3, `sentinel-docker-sem-user` 0 -> 1, `sentinel-senha-literal-em-mapa` 0 -> 1. Ponto em comum com o Sonar: 111 -> 116.
+- **Regressão local (Opengrep, só as regras novas ou alteradas) em 10 treinos antigos:** javagoof, datadog, goat, vulnerable_react_app, bodgeit, JavaVulnerableLab, verademo, AltoroJ: 0 achados novos; leaky-angular e brokencrystals: 3 achados de Google Fonts, eliminados pela exclusão. Regressão pelo CI nos repositórios antigos **não rodada**.
+- **NÃO corrigido (decisão do mantenedor):** duplicata do mesmo ponto por regras diferentes (3 pares na amostra: `sentinel-sql-injection` e `sentinel-sql-concatenado-executado`, `sentinel-senha-fixa-no-codigo` e `sentinel-android-segredo-literal-comparado`) e falso positivo do Gitleaks em teste e documentação (`gitleaks-jwt` em `src/test` e `.adoc`) pedem mudança no Java (agrupar por linha e CWE; filtrar caminho em `SecretReportParser`). Também fora: `java:S4507` (`printStackTrace`, ruído) e `java:S5443` (`Files.createTempDirectory` é seguro).
+- **Generalização:** recall na validação **NÃO medido**; Benchmark OWASP **não rodado** (as regras novas são `generic`/`regex` ou de padrão simples sobre HTML, Dockerfile, `.properties` e `Map.put`; só a de `Map.put` é Java).
+- **Verificado:** `testar-pacote.py` nos 4 pacotes (0 problemas), `paridade-motores.py` (1.324 achados, motores concordam), `verificar-regras.py` (363 regras), `conferir-numeros.py`, `sincronizar-versao.py --check`, 185 testes de script, `verificar-separacao.py` (treino 88, validação 8). **Branch:** 1 volta em `ciclo/estabilizacao-21`.
+
+## Comparação com o SonarQube — k-tamura/easybuggy4sb, 2026-12-17 (PR #521; não é volta do ciclo)
+
+- **Mudou:** regra nova `sentinel-template-sem-escape` (core-security 1.11.0): `| safe`, `autoescape false` e `noEscape`. `sentinel-cert-interrupted-engolida` passou de `java-cert-sonar` (opt-in) para `core-quality` 1.1.4 (ligado), com o mesmo id; agora casa `try` com `finally` e não conta de novo o `catch` vazio.
+- **Alvo** (fora dos conjuntos, código não lido): na `main`, Sentinel 758 achados e SonarQube 168. Na branch, 762; coincidências 19 → 21.
+- **Detecção nova:** `SirAppSec/vuln-node.js-express.js-app` (treino), recall 16/19 → 17/19; `easybuggy4sb`, +4 achados de `InterruptedException` (não conferidos no código). `appsecco/dvna` (validação, só contagens): 150 → 150.
+- **Generalização:** recall na validação não medido; OWASP Benchmark passou no CI (sem comparação de números); amostra de falso positivo não feita.
+
+Verificado: CI no commit 51640c7 (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py` (Opengrep e Semgrep), `paridade-motores.py`, `conferir-numeros.py`.
+Não verificado: calibração em vários repositórios; efeito em Java de validação (dvja); precisão um a um fora do treino.
+
+## Comparação com o SonarQube — payatu/vuln-nodejs-app, 2026-12-17 (PR #520; não é volta do ciclo)
+
+- **Mudou:** `sentinel-docker-copia-contexto-inteiro` (core-iac 1.0.6, `INFO`, inspirada em `docker:S6470`) e `sentinel-node-express-x-powered-by` (core-security, `INFO`, inspirada em `javascript:S5689`; cala com `helmet(`, `hidePoweredBy(` ou `'x-powered-by'`).
+- **Alvo** (fora dos conjuntos, código não lido): Sentinel 846 achados, 80 de código/segredos; SonarQube 18; coincidências 4 → 6 com as regras. `dvna` (validação, só contagens): 150 → 152, +1 de cada regra nova.
+- **Ruído removido:** 0. **Detecção nova:** 2 regras `INFO` por padrão de repetição entre repositórios; achados não conferidos um a um.
+- **Generalização:** recall na validação não medido; amostra de falso positivo não feita.
+
+Verificado: CI no commit da fusão com a `main` (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py`, `paridade-motores.py`, `verificar-regras.py`, `conferir-numeros.py`.
+Não verificado: calibração em vários repositórios; Java/Spring para a regra de Docker; NestJS não coberto pela regra de `X-Powered-By`.
