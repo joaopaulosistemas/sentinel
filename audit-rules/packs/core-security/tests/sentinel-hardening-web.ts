@@ -118,3 +118,10 @@ export function PaginaDestinoFixo() {
   }
   return [ir, setDestino]
 }
+
+export function criaServidor() {
+  // ruleid: sentinel-node-express-x-powered-by
+  const app = express();
+  app.get('/', (req, res) => res.send('ok'));
+  return app;
+}

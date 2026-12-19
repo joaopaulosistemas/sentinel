@@ -1,0 +1,40 @@
+# Concorrência em Java. Casos de teste: tests/sentinel-java-concorrencia.java
+# A regra veio do pacote opt-in java-cert-sonar e mantém o id, para não perder histórico de achados e vereditos.
+rules:
+  - id: sentinel-cert-interrupted-engolida
+    # dois ramos porque o padrão sem finally não casa um try com finally (nos dois motores)
+    pattern-either:
+      - patterns:
+          - pattern: |
+              try { ... } catch (InterruptedException $E) { ... }
+          - pattern-not: |
+              try { ... } catch (InterruptedException $E) { ... Thread.currentThread().interrupt(); ... }
+          - pattern-not: |
+              try { ... } catch (InterruptedException $E) { ... if ($C) { ... Thread.currentThread().interrupt(); ... } ... }
+          - pattern-not: |
+              try { ... } catch (InterruptedException $E) { ... throw $X; ... }
+          # bloco totalmente vazio já é da sentinel-java-catch-vazio
+          - pattern-not-regex: 'catch\s*\([^)]*InterruptedException[^)]*\)\s*\{\s*\}'
+      - patterns:
+          - pattern: |
+              try { ... } catch (InterruptedException $E) { ... } finally { ... }
+          - pattern-not: |
+              try { ... } catch (InterruptedException $E) { ... Thread.currentThread().interrupt(); ... } finally { ... }
+          - pattern-not: |
+              try { ... } catch (InterruptedException $E) { ... if ($C) { ... Thread.currentThread().interrupt(); ... } ... } finally { ... }
+          - pattern-not: |
+              try { ... } catch (InterruptedException $E) { ... throw $X; ... } finally { ... }
+          # bloco totalmente vazio já é da sentinel-java-catch-vazio
+          - pattern-not-regex: 'catch\s*\([^)]*InterruptedException[^)]*\)\s*\{\s*\}'
+    message: >
+      InterruptedException capturada e descartada: quem pediu para a thread parar nunca fica sabendo, e pools e
+      desligamentos ordenados travam. Restaure o sinal com Thread.currentThread().interrupt() ou propague a exceção.
+    severity: WARNING
+    languages: [java]
+    paths:
+      exclude: ["**/test/**"]
+    metadata:
+      category: quality
+      sonar: "S2142"
+      cert: "THI05-J"
+      references: ["https://rules.sonarsource.com/java/RSPEC-2142/"]

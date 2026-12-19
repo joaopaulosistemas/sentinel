@@ -672,3 +672,72 @@ class RamoMortoInjecao {
         Runtime.getRuntime().exec(bar, new String[]{"A=1"});
     }
 }
+
+// L-077: a conversão para tipo numérico (parse* ou valueOf) descarta aspas, metacaracteres e comandos em todas as regras de injeção
+class ConversaoNumericaLimpaODado {
+    void sqlValueOf(Statement st, String idTexto) throws Exception {
+        Long id = Long.valueOf(idTexto);
+        // só a regra de qualidade da concatenação marca; a de injeção não (dado convertido)
+        // ruleid: sentinel-sql-concatenado-executado
+        st.executeQuery("SELECT * FROM usuario WHERE id = " + id);
+    }
+
+    void sqlParse(Statement st, String idTexto) throws Exception {
+        int id = Integer.parseInt(idTexto);
+        // só a regra de qualidade da concatenação marca; a de injeção não (dado convertido)
+        // ruleid: sentinel-sql-concatenado-executado
+        st.executeQuery("SELECT * FROM usuario WHERE id = " + id);
+    }
+
+    void sqlSemConversao(Statement st, String idTexto) throws Exception {
+        // ruleid: sentinel-sql-injection, sentinel-sql-concatenado-executado
+        st.executeQuery("SELECT * FROM usuario WHERE id = " + idTexto);
+    }
+
+    void comandoValueOf(javax.servlet.http.HttpServletRequest request) throws Exception {
+        Integer n = Integer.valueOf(request.getParameter("n"));
+        // só a regra genérica da concatenação marca; a da requisição não (dado convertido)
+        // ruleid: sentinel-command-injection
+        Runtime.getRuntime().exec("ping -c " + n);
+    }
+
+    void comandoSemConversao(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String n = request.getParameter("n");
+        // ruleid: sentinel-command-injection, sentinel-command-injection-requisicao
+        Runtime.getRuntime().exec("ping -c " + n);
+    }
+
+    void ldapParse(javax.naming.directory.DirContext ctx, String idTexto) throws Exception {
+        int id = Integer.parseInt(idTexto);
+        // ok: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uidNumber=" + id + ")", null);
+    }
+
+    void ldapValueOf(javax.naming.directory.DirContext ctx, String idTexto) throws Exception {
+        Long id = Long.valueOf(idTexto);
+        // ok: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uidNumber=" + id + ")", null);
+    }
+
+    void ldapSemConversao(javax.naming.directory.DirContext ctx, String idTexto) throws Exception {
+        // ruleid: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uidNumber=" + idTexto + ")", null);
+    }
+
+    void xpathParse(javax.xml.xpath.XPath xp, String idTexto, org.w3c.dom.Document doc) throws Exception {
+        long id = Long.parseLong(idTexto);
+        // ok: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id=" + id + "]", doc);
+    }
+
+    void xpathValueOf(javax.xml.xpath.XPath xp, String idTexto, org.w3c.dom.Document doc) throws Exception {
+        Integer id = Integer.valueOf(idTexto);
+        // ok: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id=" + id + "]", doc);
+    }
+
+    void xpathSemConversao(javax.xml.xpath.XPath xp, String idTexto, org.w3c.dom.Document doc) throws Exception {
+        // ruleid: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id=" + idTexto + "]", doc);
+    }
+}

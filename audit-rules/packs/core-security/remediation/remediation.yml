@@ -1122,3 +1122,21 @@
   after: "usuario.put(\"password\", System.getenv(\"APP_PASSWORD\"));"
   effort: S
   regression-risk: MEDIUM
+
+- key: "sentinel-node-express-x-powered-by"
+  summary: "Desligue o cabeçalho X-Powered-By ou use o helmet."
+  before: "const app = express()"
+  after: |-
+    const app = express()
+    app.disable('x-powered-by')
+  refs:
+    - "https://expressjs.com/en/advanced/best-practice-security.html"
+  effort: S
+  regression-risk: LOW
+
+- key: "sentinel-template-sem-escape"
+  summary: "Tire o `| safe` (ou religue o autoescape); se precisar de HTML, sanitize o valor no servidor antes."
+  before: "<span>{{ user.address | safe }}</span>"
+  after: "<span>{{ user.address }}</span>"
+  refs:
+    - "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"

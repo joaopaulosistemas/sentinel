@@ -43,11 +43,10 @@ Os módulos que o `checks.xml` padrão já executa (`AvoidStarImport`, `UnusedIm
 
 Dica: o [google-java-format](https://github.com/google/google-java-format) aplica quase toda a formatação sozinho.
 
-### Java: SEI CERT e Sonar (`java-cert-sonar`, 11 regras Semgrep)
+### Java: SEI CERT e Sonar (`java-cert-sonar`, 10 regras Semgrep)
 
 | Regra | CERT | Sonar |
 |---|---|---|
-| `sentinel-cert-interrupted-engolida` | THI05-J | S2142 |
 | `sentinel-cert-catch-npe` | ERR08-J | S1696 |
 | `sentinel-cert-throw-generico` | ERR07-J | S112 |
 | `sentinel-cert-thread-run-direto` | THI00-J | S1217 |
@@ -58,6 +57,8 @@ Dica: o [google-java-format](https://github.com/google/google-java-format) aplic
 | `sentinel-cert-locale-implicito` | STR02-J | S1449 |
 | `sentinel-cert-charset-implicito` | STR04-J | |
 | `sentinel-cert-securerandom-semente-fixa` | MSC02-J | S4347 |
+
+`sentinel-cert-interrupted-engolida` (THI05-J, S2142) faz parte do `core-quality`, ligado por padrão.
 
 O código de origem também está na `metadata` de cada regra (`cert`, `sonar`, `cwe`, `references`). Já estavam cobertos por outras regras do Sentinel e por isso não foram repetidos: zip-slip (IDS04-J), injeção de comando (IDS07-J), `System.exit` (ERR09-J), TLS, criptografia e `Random` previsível (`core-security`); retorno em `finally` (ERR04-J), recurso não fechado (FIO04-J) e `finalize` (MET12-J) ficam com PMD e Checkstyle.
 
