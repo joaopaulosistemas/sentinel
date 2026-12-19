@@ -30,7 +30,7 @@ class PackLoaderTest {
         assertEquals(List.of("arq-angular-nx", "arq-frontend-fsd", "arq-hexagonal", "arq-monolito-modular", "core-architecture", "core-boas-praticas", "core-corporativo", "core-frontend", "core-iac", "core-persistencia", "core-quality", "core-quarkus", "core-security", "core-spring", "core-vue", "java-cert-sonar", "java-google-style", "market-tools", "ts-clean-code", "ts-clean-code-labs42"),
                 d.packs().stream().map(RulePack::id).sorted().collect(Collectors.toList()));
         RulePack quality = d.packs().stream().filter(p -> p.id().equals("core-quality")).findFirst().get();
-        assertEquals(45, quality.semgrepRuleCount());
+        assertEquals(46, quality.semgrepRuleCount());
         assertNotNull(quality.rulesDir());
         assertTrue(quality.remediation().size() >= 40);
         assertTrue(quality.dedup().size() >= 6);
@@ -392,7 +392,7 @@ class PackLoaderTest {
         PackLoader.Report cert = PackLoader.inspect(TestPacks.builtinRoot().resolve("java-cert-sonar"));
         assertTrue(cert.ok(), cert.errors().toString());
         assertFalse(cert.pack().manifest().enabledByDefault());
-        assertEquals(11, cert.pack().semgrepRuleCount());
+        assertEquals(10, cert.pack().semgrepRuleCount());
         assertTrue(cert.warnings().isEmpty(), "toda regra tem caso de teste: " + cert.warnings());
 
         PackLoader.Report google = PackLoader.inspect(TestPacks.builtinRoot().resolve("java-google-style"));

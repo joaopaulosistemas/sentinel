@@ -547,3 +547,10 @@
   after: "console.error('falha ao executar', e);"
   effort: S
   regression-risk: LOW
+
+- key: "sentinel-cert-interrupted-engolida"
+  summary: "Restaure o sinal de interrupção ou propague a exceção, para que o pool ou o desligamento ordenado saiba que a thread foi chamada a parar."
+  before: "catch (InterruptedException e) { LOG.warn(\"acordou\"); }"
+  after: "catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }"
+  effort: S
+  regression-risk: LOW
