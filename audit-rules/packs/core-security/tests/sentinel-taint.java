@@ -256,3 +256,35 @@ class RamoMortoTaint {
         return jdbc.queryForObject("select * from c where nome = '" + bar + "'", Object.class);
     }
 }
+
+// L-077: a conversão para tipo numérico (parse* ou valueOf) descarta aspas e `../` nas regras de taint da requisição
+class ConversaoNumericaNoTaint {
+    Object sqlValueOf(@RequestParam String nome) {
+        Long id = Long.valueOf(nome);
+        // ok: sentinel-taint-sql-parametro-http
+        return jdbc.queryForObject("select * from c where id = " + id, Object.class);
+    }
+
+    Object sqlSemConversao(@RequestParam String nome) {
+        // ruleid: sentinel-taint-sql-parametro-http
+        return jdbc.queryForObject("select * from c where id = " + nome, Object.class);
+    }
+
+    void caminhoParse(javax.servlet.http.HttpServletRequest request) {
+        int id = Integer.parseInt(request.getParameter("id"));
+        // ok: sentinel-servlet-path-traversal
+        new java.io.File("/dados/" + id);
+    }
+
+    void caminhoValueOf(javax.servlet.http.HttpServletRequest request) {
+        Long id = Long.valueOf(request.getParameter("id"));
+        // ok: sentinel-servlet-path-traversal
+        new java.io.File("/dados/" + id);
+    }
+
+    void caminhoSemConversao(javax.servlet.http.HttpServletRequest request) {
+        String id = request.getParameter("id");
+        // ruleid: sentinel-servlet-path-traversal
+        new java.io.File("/dados/" + id);
+    }
+}

@@ -11,6 +11,15 @@ rules:
               - pattern-inside: |
                   $RET $M(..., @RequestParam(...) $T $P, ...) { ... }
     pattern-sanitizers:
+      # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
+      - patterns:
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean)$
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean))$
       # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
       # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
       - patterns:
@@ -29,8 +38,6 @@ rules:
           - metavariable-comparison:
               comparison: not $COND
           - focus-metavariable: $X
-      - pattern: Integer.parseInt(...)
-      - pattern: Long.parseLong(...)
     pattern-sinks:
       - patterns:
           - focus-metavariable: $Q
@@ -131,6 +138,15 @@ rules:
       - pattern: new FileInputStream(...)
       - pattern: new FileOutputStream(...)
     pattern-sanitizers:
+      # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
+      - patterns:
+          - pattern: $T.$F(...)
+          - metavariable-regex:
+              metavariable: $T
+              regex: ^(java\.lang\.)?(Integer|Long|Short|Byte|Double|Float|Boolean)$
+          - metavariable-regex:
+              metavariable: $F
+              regex: ^(valueOf|parse(Int|Long|Short|Byte|Double|Float|Boolean))$
       # Ramo que nunca executa: condição feita só de literais e constantes locais (o motor avalia com a propagação de
       # constantes). O valor do ramo morto não chega ao destino; condição que depende de dado externo não é avaliada.
       - patterns:
