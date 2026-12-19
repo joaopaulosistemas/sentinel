@@ -9,17 +9,6 @@ class Exemplo {
     private final Object lock = new Object();
     private boolean pronto;
 
-    void interrupcao() {
-        // ruleid: sentinel-cert-interrupted-engolida
-        try { Thread.sleep(10); } catch (InterruptedException e) { LOG.warn("acordou"); }
-
-        // ok: sentinel-cert-interrupted-engolida
-        try { Thread.sleep(10); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-
-        // ok: sentinel-cert-interrupted-engolida
-        try { Thread.sleep(10); } catch (InterruptedException e) { throw new IllegalStateException(e); }
-    }
-
     void npe(Object o) {
         // ruleid: sentinel-cert-catch-npe
         try { o.toString(); } catch (NullPointerException e) { LOG.warn("nulo"); }

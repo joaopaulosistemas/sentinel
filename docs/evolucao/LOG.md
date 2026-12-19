@@ -2746,3 +2746,30 @@ Pedido do João ("verifique a necessidade de novo requisito no Sentinel"). Só t
 - **Fora desta mudança:** checagem do título do PR no CI (mexe em `.github/`, decisão do mantenedor).
 - **Verificado:** `conferir-numeros.py` e `sincronizar-versao.py --check` passam; estrutura das duas specs conferida (uma seção de Esclarecimentos por spec, numeração FR e SC contínua).
 - **NÃO verificado:** `/speckit-analyze` (próximo passo antes de qualquer implementação); consistência com `plan.md` e `tasks.md` de 004 e 008, que ainda não citam FR-013, FR-014 nem SC-008; Maven e dashboard (PR só de texto).
+
+## Comparação com o SonarQube — k-tamura/easybuggy4sb, 2026-12-17 (PR #521; não é volta do ciclo)
+
+- **Mudou:** regra nova `sentinel-template-sem-escape` (core-security 1.11.0): `| safe`, `autoescape false` e `noEscape`. `sentinel-cert-interrupted-engolida` passou de `java-cert-sonar` (opt-in) para `core-quality` 1.1.4 (ligado), com o mesmo id; agora casa `try` com `finally` e não conta de novo o `catch` vazio.
+- **Alvo** (fora dos conjuntos, código não lido): na `main`, Sentinel 758 achados e SonarQube 168. Na branch, 762; coincidências 19 → 21.
+- **Detecção nova:** `SirAppSec/vuln-node.js-express.js-app` (treino), recall 16/19 → 17/19; `easybuggy4sb`, +4 achados de `InterruptedException` (não conferidos no código). `appsecco/dvna` (validação, só contagens): 150 → 150.
+- **Generalização:** recall na validação não medido; OWASP Benchmark passou no CI (sem comparação de números); amostra de falso positivo não feita.
+
+Verificado: CI no commit 51640c7 (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py` (Opengrep e Semgrep), `paridade-motores.py`, `conferir-numeros.py`.
+Não verificado: calibração em vários repositórios; efeito em Java de validação (dvja); precisão um a um fora do treino.
+
+## Comparação com o SonarQube — payatu/vuln-nodejs-app, 2026-12-17 (PR #520; não é volta do ciclo)
+
+- **Mudou:** `sentinel-docker-copia-contexto-inteiro` (core-iac 1.0.6, `INFO`, inspirada em `docker:S6470`) e `sentinel-node-express-x-powered-by` (core-security, `INFO`, inspirada em `javascript:S5689`; cala com `helmet(`, `hidePoweredBy(` ou `'x-powered-by'`).
+- **Alvo** (fora dos conjuntos, código não lido): Sentinel 846 achados, 80 de código/segredos; SonarQube 18; coincidências 4 → 6 com as regras. `dvna` (validação, só contagens): 150 → 152, +1 de cada regra nova.
+- **Ruído removido:** 0. **Detecção nova:** 2 regras `INFO` por padrão de repetição entre repositórios; achados não conferidos um a um.
+- **Generalização:** recall na validação não medido; amostra de falso positivo não feita.
+
+Verificado: CI no commit da fusão com a `main` (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py`, `paridade-motores.py`, `verificar-regras.py`, `conferir-numeros.py`.
+Não verificado: calibração em vários repositórios; Java/Spring para a regra de Docker; NestJS não coberto pela regra de `X-Powered-By`.
+
+## Propostas do enxame mescladas (L-070, L-071, L-075, L-077) — 2026-12-19 (PRs #512, #513, #518, #519; não é volta do ciclo)
+
+- **Mudou:** #513 (`SystemViews`, tendência ISO lê o banco uma vez por ponto); #512 (`audit-cli` com timeout de requisição, `DeadlineHttp`); #518 (`audit-cli` trata erro na consulta de status, sobre o #512); #519 (conversão para número passa a limpar o dado nas regras de injeção e de taint, `core-security`). Os títulos dos PRs foram renomeados para `tipo(escopo): descrição` no squash.
+- **Verificado:** CI de cada PR no commit final, depois de trazer a `main` para a branch (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação).
+- **NÃO verificado:** conteúdo dos diffs revisado linha a linha; recall e precisão das regras do #519 (OWASP Benchmark rodou no CI, sem comparação de números); calibração em vários repositórios (job pulado).
+
