@@ -3,6 +3,7 @@ package com.sentinel.audit.cli;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * CLI para disparar e acompanhar auditorias do Sentinel Audit Tool.
@@ -57,6 +59,15 @@ public class AuditCli {
     private static final int HTTP_OK = 200;
     private static final int HTTP_ACCEPTED = 202;
     private static final int HTTP_NOT_FOUND = 404;
+    private static final int HTTP_REQUEST_TIMEOUT = 408;
+    private static final int HTTP_TOO_MANY_REQUESTS = 429;
+    private static final int HTTP_SERVER_ERROR = 500;
+
+    /** Falhas transitórias seguidas na consulta de status antes de desistir (a consulta é GET: idempotente). */
+    private static final int MAX_CONSECUTIVE_POLL_FAILURES = 3;
+    private static final long BACKOFF_BASE_MILLIS = 1_000L;
+    private static final long BACKOFF_MAX_MILLIS = 30_000L;
+    private static final int BACKOFF_MAX_SHIFT = 10;
 
 
     private static final int POLL_INTERVAL_SECONDS = 10;
@@ -68,6 +79,14 @@ public class AuditCli {
 
     /** Prazo de cada requisição à API, do envio ao fim do corpo (os testes usam um prazo curto). */
     Duration requestTimeout = Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS);
+
+    /** Espera entre tentativas; os testes trocam por uma que não dorme. */
+    @FunctionalInterface
+    interface Sleeper {
+        void sleep(Duration duration) throws InterruptedException;
+    }
+
+    Sleeper sleeper = Thread::sleep;
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -405,26 +424,44 @@ public class AuditCli {
     }
 
     private JsonNode pollUntilComplete(String apiUrl, long auditRunId, String token) throws Exception {
-        for (int poll = 0; poll < MAX_POLLS; poll++) {
-            Thread.sleep(Duration.ofSeconds(pollSeconds));
+        int consecutiveFailures = 0;
+        int poll = 0;
+        while (poll < MAX_POLLS) {
+            sleeper.sleep(Duration.ofSeconds(pollSeconds));
 
             HttpRequest.Builder requestBuilder = HttpRequest.newBuilder()
                     .uri(URI.create(apiUrl + "/api/v1/audits/" + auditRunId))
                     .GET();
             addAuth(requestBuilder, token);
-            HttpRequest request = requestBuilder.build();
 
-            HttpResponse<String> response = DeadlineHttp.send(httpClient, request, requestTimeout);
+            HttpResponse<String> response = null;
+            try {
+                response = DeadlineHttp.send(httpClient, requestBuilder.build(), requestTimeout);
+            } catch (IOException e) {
+                System.err.printf("Erro de rede ao consultar auditoria: %s%n", e.getMessage());
+            }
 
-            if (response.statusCode() != HTTP_OK) {
-                System.err.printf("Erro ao consultar auditoria (HTTP %d)%n", response.statusCode());
+            if (response == null || isTransient(response.statusCode())) {
+                consecutiveFailures++;
+                if (response != null) {
+                    System.err.printf("Erro ao consultar auditoria (HTTP %d)%n", response.statusCode());
+                }
+                if (consecutiveFailures >= MAX_CONSECUTIVE_POLL_FAILURES) {
+                    throw new IllegalStateException("consulta de status falhou " + consecutiveFailures + " vezes seguidas");
+                }
+                sleeper.sleep(backoff(consecutiveFailures));
                 continue;
             }
+            if (response.statusCode() != HTTP_OK) {
+                throw new IllegalStateException("Erro permanente ao consultar auditoria (HTTP " + response.statusCode() + ")");
+            }
+            consecutiveFailures = 0;
+            poll++;
 
             JsonNode result = objectMapper.readTree(response.body());
             String status   = result.path("status").asText();
 
-            System.out.printf("[%d/%d] Status: %s%n", poll + 1, MAX_POLLS, status);
+            System.out.printf("[%d/%d] Status: %s%n", poll, MAX_POLLS, status);
 
             if ("COMPLETED".equals(status) || "FAILED".equals(status) || "CANCELLED".equals(status)) {
                 return result;
@@ -432,6 +469,17 @@ public class AuditCli {
         }
 
         return null; // timeout
+    }
+
+    /** Erro que vale repetir: servidor indisponível, limite de taxa ou tempo esgotado (não 401/403/404). */
+    private static boolean isTransient(int statusCode) {
+        return statusCode >= HTTP_SERVER_ERROR || statusCode == HTTP_TOO_MANY_REQUESTS || statusCode == HTTP_REQUEST_TIMEOUT;
+    }
+
+    /** Espera exponencial (1s, 2s, 4s... até 30s) com jitter sobre o teto da tentativa. */
+    static Duration backoff(int attempt) {
+        long ceiling = Math.min(BACKOFF_MAX_MILLIS, BACKOFF_BASE_MILLIS << Math.min(attempt - 1, BACKOFF_MAX_SHIFT));
+        return Duration.ofMillis(ThreadLocalRandom.current().nextLong(ceiling / 2, ceiling + 1));
     }
 
     /**
