@@ -17,6 +17,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -47,11 +48,18 @@ class AuditCliTest {
     /** Com {@link #silentRequest}: manda o cabeçalho e trava antes do corpo. */
     private volatile boolean sendHeadersBeforeSilence;
     private final List<String> requests = new ArrayList<>();
+    /** Status da consulta GET /audits/{id}; quantas das primeiras consultas derrubam a conexão sem responder. */
+    private volatile int statusCode;
+    private final AtomicInteger dropsRestantes = new AtomicInteger();
+    private final List<Duration> esperas = new ArrayList<>();
 
     @BeforeEach
     void start() throws IOException {
         createStatus = 202;
         gateStatus = 404;
+        statusCode = 200;
+        dropsRestantes.set(0);
+        esperas.clear();
         gateJson = "";
         silentRequest = null;
         sendHeadersBeforeSilence = false;
@@ -84,8 +92,10 @@ class AuditCliTest {
                 reply(ex, gateStatus, gateJson);
             } else if (path.endsWith("/diff")) {
                 reply(ex, 200, diffJson);
+            } else if (dropsRestantes.getAndDecrement() > 0) {
+                ex.close();   // derruba a conexão sem responder: o cliente vê IOException
             } else {
-                reply(ex, 200, auditJson);
+                reply(ex, statusCode, statusCode == 200 ? auditJson : "{}");
             }
         });
         server.start();
@@ -111,6 +121,7 @@ class AuditCliTest {
         AuditCli.CliArgs parsed = AuditCli.parse(args.toArray(new String[0]));
         AuditCli cli = new AuditCli();
         cli.pollSeconds = 0;
+        cli.sleeper = esperas::add;   // não dorme de verdade; registra as esperas
         cli.requestTimeout = SHORT_REQUEST_TIMEOUT;
         return cli.run(parsed);
     }
@@ -327,6 +338,52 @@ class AuditCliTest {
 
         silentRequest = "GET /api/v1/audits/5/new-code-gate";
         assertEquals(2, run("--fail-on-new", "HIGH"));
+    }
+
+    private long consultasDeStatus() {
+        return requests.stream().filter(r -> r.equals("GET /api/v1/audits/5")).count();
+    }
+
+    @Test
+    void quedaIsoladaDaConexaoNaConsultaDeStatusERepetidaESaiComZero() {
+        dropsRestantes.set(2);   // o HttpClient do JDK já refaz um GET sozinho: duas quedas para o CLI ver uma
+        assertEquals(0, run());
+        assertEquals(3, consultasDeStatus());
+        assertTrue(esperas.stream().anyMatch(d -> d.toMillis() > 0), "espera entre as tentativas");
+    }
+
+    @Test
+    void quedasSeguidasDaConexaoDesistemComDois() {
+        dropsRestantes.set(100);
+        assertEquals(2, run());
+        assertTrue(consultasDeStatus() >= 3);
+        assertEquals(2, esperas.stream().filter(d -> d.toMillis() > 0).count());   // espera só entre tentativas
+    }
+
+    @Test
+    void erroDoServidorNaConsultaERepetidoAteOLimiteEDepoisSaiComDois() {
+        statusCode = 503;
+        assertEquals(2, run());
+        assertEquals(3, consultasDeStatus());
+    }
+
+    @Test
+    void erroPermanenteNaConsultaDeStatusSaiComDoisSemRepetir() {
+        for (int code : new int[] {401, 403, 404}) {
+            requests.clear();
+            statusCode = code;
+            assertEquals(2, run(), "HTTP " + code);
+            assertEquals(1, consultasDeStatus(), "HTTP " + code);
+        }
+    }
+
+    @Test
+    void esperaCrescenteComJitterRespeitaOTeto() {
+        for (int attempt = 1; attempt <= 20; attempt++) {
+            long millis = AuditCli.backoff(attempt).toMillis();
+            assertTrue(millis > 0 && millis <= 30_000, "tentativa " + attempt + ": " + millis);
+        }
+        assertTrue(AuditCli.backoff(1).toMillis() <= 1_000);
     }
 
     @Test
