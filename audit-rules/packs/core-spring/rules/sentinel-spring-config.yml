@@ -45,8 +45,9 @@ rules:
       cwe: "CWE-489: Active Debug Code"
       owasp: A05:2021 - Security Misconfiguration
 
+  # valor de uma palavra só até o fim da linha: `show-password=Toon wachtwoord` é rótulo de tela, não credencial
   - id: sentinel-spring-senha-em-properties
-    pattern-regex: '(?m)^[ \t]*(?:spring\.datasource\.password|spring\.security\.user\.password|[\w.\-]*(?:password|secret|api-key|apikey))[ \t]*=[ \t]*(?!\$\{)(?![ \t]*$)[^\s$#]{3,}'
+    pattern-regex: '(?m)^[ \t]*(?:spring\.datasource\.password|spring\.security\.user\.password|[\w.\-]*(?:password|secret|api-key|apikey))[ \t]*=[ \t]*(?!\$\{)(?![ \t]*$)[^\s$#]{3,}[ \t]*$'
     message: >
       Credencial escrita direto no arquivo de configuração. Use variável de ambiente (${DB_PASSWORD}), Spring Cloud
       Config ou um cofre de segredos, e troque a credencial que já foi versionada.
@@ -54,7 +55,7 @@ rules:
     languages: [regex]
     paths:
       include: ["*.properties"]
-      exclude: ["**/node_modules/**", "**/target/**", "**/test/**"]
+      exclude: ["**/node_modules/**", "**/target/**", "**/test/**", "**/i18n/**", "**/messages*.properties"]
     metadata:
       category: security
       cwe: "CWE-798: Use of Hard-coded Credentials"

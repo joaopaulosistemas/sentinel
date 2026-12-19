@@ -78,3 +78,17 @@ rules:
       include: ["*Dockerfile*", "*.dockerfile"]
     metadata:
       category: quality
+
+  - id: sentinel-docker-copia-contexto-inteiro
+    pattern-regex: '(?im)^[ \t]*(?:COPY|ADD)[ \t]+(?:--(?!from=)\S+[ \t]+)*(?:(?:\.|\./|\*)[ \t]+\S+|\[[ \t]*"(?:\.|\./|\*)"[ \t]*,[^\n]*\])'
+    message: >
+      COPY/ADD do contexto de build inteiro: entra na imagem tudo o que o .dockerignore não exclui (.git, .env,
+      chaves, arquivos locais). Copie só o que a aplicação usa ou confira o .dockerignore.
+    severity: INFO
+    languages: [regex]
+    paths:
+      include: ["*Dockerfile*", "*.dockerfile"]
+    metadata:
+      category: security
+      cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
+      owasp: A05:2021 - Security Misconfiguration

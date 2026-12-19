@@ -1,0 +1,3 @@
+HIGH	SonarQube	javascript:S5247	src/pages/Xss.jsx:41	[VULNERABILITY] XSS
+MEDIUM	SonarQube	javascript:S2245	backend/server.js:70	[SECURITY_HOTSPOT] Random
+LOW	SonarQube	javascript:S1481	backend/server.js:45	[CODE_SMELL] var sem uso

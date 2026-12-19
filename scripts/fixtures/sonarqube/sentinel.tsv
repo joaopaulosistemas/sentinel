@@ -1,0 +1,4 @@
+HIGH	Opengrep	sentinel-react-dangerously	src/pages/Xss.jsx:40	XSS
+MEDIUM	Opengrep	sentinel-node-nosql-operador	backend/server.js:58	NoSQL
+MEDIUM	ESLint	eslint-no-unused-vars	backend/server.js:45	var sem uso
+LOW	Opengrep	sentinel-ts-console-log	backend/server.js:94	console
