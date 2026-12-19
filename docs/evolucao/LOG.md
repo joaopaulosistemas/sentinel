@@ -2739,6 +2739,14 @@ Pedido do João com o PDF da Auditoria #94 ("verifique os erros, e se for precis
 - **Generalização:** recall na validação **NÃO medido**; Benchmark OWASP **não rodado** (as regras novas são `generic`/`regex` ou de padrão simples sobre HTML, Dockerfile, `.properties` e `Map.put`; só a de `Map.put` é Java).
 - **Verificado:** `testar-pacote.py` nos 4 pacotes (0 problemas), `paridade-motores.py` (1.324 achados, motores concordam), `verificar-regras.py` (363 regras), `conferir-numeros.py`, `sincronizar-versao.py --check`, 185 testes de script, `verificar-separacao.py` (treino 88, validação 8). **Branch:** 1 volta em `ciclo/estabilizacao-21`.
 
+## Novos requisitos nas specs 004 e 008 (2026-12-15)
+Pedido do João ("verifique a necessidade de novo requisito no Sentinel"). Só texto de spec; nada foi implementado e `tasks.md` não foi regerado.
+- **Spec 004:** FR-013 (achados de regras diferentes no mesmo arquivo, linha e CWE aparecem como um item, sem mudar a nota), FR-014 (segredo em teste ou documentação aparece marcado e fica fora do comentário; fica fora da nota só se for genérico), SC-008 e SC-009, duas perguntas pendentes em Esclarecimentos. Origem: volta 62 (3 pares de regras no mesmo ponto no WebGoat; `gitleaks-jwt` em `src/test` e `.adoc`).
+- **Spec 008:** FR-013 (gabarito da comparação com ferramenta de mercado declara autor e data, e precisa ser independente; sem isso o recall não vai lado a lado), SC-008. Origem: primeira comparação com o SonarQube Community (recall 90 % x 10 % com gabarito escrito pelo agente que corrige o Sentinel).
+- **Fora desta mudança:** checagem do título do PR no CI (mexe em `.github/`, decisão do mantenedor).
+- **Verificado:** `conferir-numeros.py` e `sincronizar-versao.py --check` passam; estrutura das duas specs conferida (uma seção de Esclarecimentos por spec, numeração FR e SC contínua).
+- **NÃO verificado:** `/speckit-analyze` (próximo passo antes de qualquer implementação); consistência com `plan.md` e `tasks.md` de 004 e 008, que ainda não citam FR-013, FR-014 nem SC-008; Maven e dashboard (PR só de texto).
+
 ## Comparação com o SonarQube — k-tamura/easybuggy4sb, 2026-12-17 (PR #521; não é volta do ciclo)
 
 - **Mudou:** regra nova `sentinel-template-sem-escape` (core-security 1.11.0): `| safe`, `autoescape false` e `noEscape`. `sentinel-cert-interrupted-engolida` passou de `java-cert-sonar` (opt-in) para `core-quality` 1.1.4 (ligado), com o mesmo id; agora casa `try` com `finally` e não conta de novo o `catch` vazio.
@@ -2758,3 +2766,10 @@ Não verificado: calibração em vários repositórios; efeito em Java de valida
 
 Verificado: CI no commit da fusão com a `main` (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação); local `testar-pacote.py`, `paridade-motores.py`, `verificar-regras.py`, `conferir-numeros.py`.
 Não verificado: calibração em vários repositórios; Java/Spring para a regra de Docker; NestJS não coberto pela regra de `X-Powered-By`.
+
+## Propostas do enxame mescladas (L-070, L-071, L-075, L-077) — 2026-12-19 (PRs #512, #513, #518, #519; não é volta do ciclo)
+
+- **Mudou:** #513 (`SystemViews`, tendência ISO lê o banco uma vez por ponto); #512 (`audit-cli` com timeout de requisição, `DeadlineHttp`); #518 (`audit-cli` trata erro na consulta de status, sobre o #512); #519 (conversão para número passa a limpar o dado nas regras de injeção e de taint, `core-security`). Os títulos dos PRs foram renomeados para `tipo(escopo): descrição` no squash.
+- **Verificado:** CI de cada PR no commit final, depois de trazer a `main` para a branch (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação).
+- **NÃO verificado:** conteúdo dos diffs revisado linha a linha; recall e precisão das regras do #519 (OWASP Benchmark rodou no CI, sem comparação de números); calibração em vários repositórios (job pulado).
+

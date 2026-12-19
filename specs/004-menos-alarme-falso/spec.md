@@ -23,6 +23,11 @@
 - Q: Em código gerado, o que é "estilo e qualidade" (sai da nota) e o que é "segurança" (continua)? → A: vale a categoria que a regra já tem no catálogo: só o que a regra classifica como segurança permanece; estilo, qualidade, manutenção e desempenho saem. Sem classificação nova.
 - Q: Quando não dá para decidir o que é novo (base muito atrás, histórico reescrito), o que o Sentinel faz? → A: avisa no comentário e usa o comportamento atual por arquivo; não bloqueia o PR por não ter decidido, e nunca omite achado em silêncio.
 
+### Sessão 2026-12-15 (pendentes de decisão do João)
+
+- Q: No FR-013, o grupo entre regras deve contar uma vez na nota? → A: **pendente**. A spec fixa o mínimo seguro (a nota não muda); contar uma vez mexe na nota e pede veredito da spec 003.
+- Q: No FR-014, quais tipos de segredo contam como "genéricos" e quais caminhos como "teste ou documentação"? → A: **pendente**. A spec fixa o princípio (chave privada e credencial de nuvem ficam na nota); a lista exata vai para o plano.
+
 ## Cenários de usuário e testes *(obrigatório)*
 
 ### História 1 — O PR mostra só o que ele introduziu (Prioridade: P1)
@@ -115,6 +120,8 @@ Cada achado traz uma indicação de confiança baseada na precisão **medida** d
 - **FR-010**: Nenhuma redução de ruído MUST reduzir a detecção de falhas conhecidas nos conjuntos de treino e validação além da tolerância já usada pelas travas do projeto.
 - **FR-011**: As funcionalidades atuais (modo sombra, supressão, rota de diferença entre auditorias) MUST continuar funcionando como hoje para quem não ativar as novas.
 - **FR-012**: Todo relatório de PR MUST dizer quantos achados foram deixados de fora por serem antigos, para o corte ser auditável, numa linha de contagem ("N achados antigos fora deste comentário"). O comentário não lista nem resume achados antigos, nem os de segurança; eles ficam no painel e no relatório completo (FR-004).
+- **FR-013**: Achados de **regras diferentes** no mesmo arquivo e na mesma linha e com o mesmo CWE MUST poder ser mostrados como um único item, com a lista das regras que o apontaram; o agrupamento MUST NOT alterar a nota nem esconder qualquer regra do relatório completo. Complementa o FR-007 (que só junta a mesma regra). Origem: volta 62 do ciclo, 3 pares na amostra do WebGoat (`sentinel-sql-injection` e `sentinel-sql-concatenado-executado`; `sentinel-senha-fixa-no-codigo` e `sentinel-android-segredo-literal-comparado`).
+- **FR-014**: Achado de segredo em caminho de **teste ou documentação** MUST aparecer marcado como tal (com o motivo) e MUST ficar fora do comentário do PR. Fica fora da nota apenas quando o tipo do segredo é genérico (por exemplo, token JWT ou chave genérica); chave privada e credencial de provedor de nuvem continuam na nota mesmo em teste ou documentação. Os caminhos de teste e documentação seguem uma lista declarada e visível; o achado nunca some do painel nem do relatório completo. Origem: `gitleaks-jwt` em `src/test` e em `.adoc` do WebGoat (volta 62).
 
 ### Entidades principais
 
@@ -122,7 +129,8 @@ Cada achado traz uma indicação de confiança baseada na precisão **medida** d
 - **Identidade do achado**: o que faz dois achados serem "o mesmo" entre duas versões do código.
 - **Faixa de confiança**: alta, média, baixa ou sem medida, derivada do limite inferior do intervalo de 95 % da precisão revisada da regra.
 - **Exclusão por código gerado**: registro do que foi excluído, quanto e por quê.
-- **Grupo de achados**: conjunto de ocorrências com a mesma causa, com contagem e locais.
+- **Grupo de achados**: conjunto de ocorrências com a mesma causa, com contagem e locais; pode reunir regras diferentes no mesmo ponto e CWE (FR-013).
+- **Segredo em teste ou documentação**: achado de segredo cujo caminho casa com a lista declarada de teste ou documentação (FR-014).
 
 ## Critérios de sucesso *(obrigatório)*
 
@@ -135,12 +143,14 @@ Cada achado traz uma indicação de confiança baseada na precisão **medida** d
 - **SC-005**: A redução do número de achados em comentários de PR, em código real, atinge a meta que João fixar depois da linha de base da spec 003; a medida registra o antes e o depois com os mesmos conjuntos. Gatilho: o João fixa a meta antes da primeira medição em PR; sem meta, o veredito desta medição é "inconclusivo".
 - **SC-006**: 100% das regras rebaixadas por esta spec citam a amostra e a precisão que justificaram.
 - **SC-007**: O agrupamento não altera a nota em nenhum dos repositórios de teste.
+- **SC-008**: Num repositório de teste com 2 regras diferentes apontando a mesma linha e o mesmo CWE, o painel e o comentário mostram 1 item com as 2 regras, e o relatório completo continua listando as 2.
+- **SC-009**: Num repositório de teste com segredo genérico em `src/test` e em `.adoc`, o achado aparece marcado e fora do comentário e da nota; um segredo de chave privada no mesmo caminho continua na nota. Nenhum achado some do relatório completo.
 
 ### Como cada critério é verificado (job do CI)
 
 | Critério | Prova |
 |---|---|
-| SC-001, SC-002, SC-007 | Testes de unidade e de integração com repositório de teste e PR simulado (jobs de testes da API e integração HTTP) |
+| SC-001, SC-002, SC-007, SC-008, SC-009 | Testes de unidade e de integração com repositório de teste e PR simulado (jobs de testes da API e integração HTTP) |
 | SC-003, SC-004 | Medição da spec 003 sobre treino e validação (jobs de benchmark e de separação, estendidos) |
 | SC-005 | Comparação antes × depois da spec 003 em código real; meta numérica fixada por João |
 | SC-006 | Verificador de precisão já existente, estendido (job de testes dos scripts) |
