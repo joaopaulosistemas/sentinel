@@ -74,6 +74,12 @@ class RunnerDePacote(unittest.TestCase):
         problemas = self.verifica({"a.yml": REGRA_JAVA}, {"outra.java": "class B {}\n"})
         self.assertTrue(any("sentinel-x-exit" in p and "não foi executada" in p for p in problemas), problemas)
 
+    def test_teste_que_cita_regra_inexistente_e_apontado(self):
+        # regra renomeada ou digitada errado: antes o teste era ignorado em silêncio e o pacote passava
+        errado = TESTE_JAVA.replace("ruleid: sentinel-x-exit", "ruleid: sentinel-x-sair")
+        problemas = self.verifica({"a.yml": REGRA_JAVA}, {"a.java": errado})
+        self.assertTrue(any("sentinel-x-sair" in p and "não existe no pacote" in p for p in problemas), problemas)
+
     def test_regra_sem_caso_ok_e_apontada(self):
         so_positivo = "class A {\n    void m() {\n        // ruleid: sentinel-x-exit\n        System.exit(1);\n    }\n}\n"
         problemas = self.verifica({"a.yml": REGRA_JAVA}, {"a.java": so_positivo})
