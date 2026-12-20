@@ -2773,3 +2773,13 @@ Não verificado: calibração em vários repositórios; Java/Spring para a regra
 - **Verificado:** CI de cada PR no commit final, depois de trazer a `main` para a branch (Maven, testes Semgrep, OWASP Benchmark, integração, imagens, separação treino/validação).
 - **NÃO verificado:** conteúdo dos diffs revisado linha a linha; recall e precisão das regras do #519 (OWASP Benchmark rodou no CI, sem comparação de números); calibração em vários repositórios (job pulado).
 
+
+## Evolução pós-comparação com o SonarQube, 2026-12-20 (branch `comparacao/2026-12-20-evolucao`; não é volta do ciclo)
+
+- **Mudou (ferramenta):** `scripts/testar-pacote.py` agora reprova teste que cita regra inexistente no pacote (antes ignorava em silêncio e o pacote passava; o teste novo falha sem a correção). `VendoredCode` reconhece bibliotecas conhecidas em pasta de ativos (`run_prettify.js`, angular, modernizr, handlebars e afins), com teste Java.
+- **Detecção nova (4 regras):** `sentinel-js-typeof-invalido` (core-quality 1.2.0, `S4125`), `sentinel-java-ano-da-semana` (core-quality, `S3986`), `sentinel-node-multer-sem-limite` (core-security 1.13.0, `S5693`), `sentinel-docker-modo-depuracao` (core-iac 1.0.7, `S4507`). Varredura só com as regras nos repositórios de treino lidos: typeof 7 pontos em 2 repositórios (6 em `vuln-node`, 1 em biblioteca copiada de `JavaSecLab`), multer 4 pontos em 3 (`vuln-node` 2, `ninjasworkout` 1, `juice-shop` 1), `NODE_ENV development` 1 em `vuln-node`; ano da semana, nenhum ponto no treino (classe conhecida do Java, sem generalização medida). Achados não conferidos um a um.
+- **Fora, de propósito:** `java:S2119` (já coberto por `sentinel-crypto-random-servidor`), `java:S4973` (já coberto por `pmd-CompareObjectsWithEquals`), `javascript:S2755` (já coberto por `sentinel-node-xxe`), `docker:S6471` (`sentinel-docker-sem-user`). Pug `!=` e Handlebars `{{{ }}}`: só apareceu `{{{body}}}` de layout no treino; sem evidência para regra. `sentinel-spring-requestmapping-sem-method`: 232 pontos em 6 repositórios de treino, 12 conferidos, todos `@RequestMapping` sem `method`; rebaixar a severidade é decisão do mantenedor.
+- **Generalização:** recall na validação não medido; amostra de falso positivo não feita.
+
+Verificado: `testar-pacote.py` dos três pacotes (Opengrep e Semgrep), `test_testar_pacote.py` (20), `paridade-motores.py`, `verificar-regras.py` (370), `conferir-numeros.py`; o padrão e os casos do `VendoredCodeTest` num programa Java isolado.
+Não verificado localmente: Maven (a JDK da sessão é anterior à 25); o resultado da CI está no PR.
