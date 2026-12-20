@@ -1,0 +1,24 @@
+# Defeitos clássicos de Java. Casos de teste: tests/sentinel-java-bugs.java
+rules:
+  - id: sentinel-java-ano-da-semana
+    patterns:
+      - pattern-either:
+          - pattern: new SimpleDateFormat($P, ...)
+          - pattern: new java.text.SimpleDateFormat($P, ...)
+          - pattern: DateTimeFormatter.ofPattern($P, ...)
+          - pattern: java.time.format.DateTimeFormatter.ofPattern($P, ...)
+      - metavariable-regex:
+          metavariable: $P
+          # `Y` (ano da semana) sem `w` (semana do ano) no mesmo formato
+          regex: '^"(?![^"]*w)[^"]*Y'
+    message: >
+      `Y` em formato de data é o ano da SEMANA (ISO), não o ano do calendário: em 29 a 31 de dezembro, ou em 1 a 3 de
+      janeiro, a data sai com o ano errado. Use `y` (ou `u` em java.time), e deixe `Y` só junto de `w`.
+    severity: WARNING
+    languages: [java]
+    paths:
+      exclude: ["**/test/**"]
+    metadata:
+      category: quality
+      sonar: "S3986"
+      cwe: "CWE-682: Incorrect Calculation"

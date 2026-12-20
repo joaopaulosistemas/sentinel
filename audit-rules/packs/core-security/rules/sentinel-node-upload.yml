@@ -1,0 +1,22 @@
+# Upload de arquivo em Node/Express. Casos de teste: tests/sentinel-node-upload.js
+rules:
+  - id: sentinel-node-multer-sem-limite
+    patterns:
+      - pattern-either:
+          - pattern: multer({...})
+          - pattern: multer()
+      - pattern-not: 'multer({..., limits: $L, ...})'
+    message: >
+      multer sem `limits`: qualquer cliente envia arquivo do tamanho que quiser, e com `memoryStorage` o arquivo
+      inteiro vai para a memória do processo (negação de serviço, CWE-770). Defina `limits: { fileSize, files }` e
+      valide tipo e extensão do arquivo.
+    severity: WARNING
+    languages: [javascript, typescript]
+    paths:
+      exclude: ["**/node_modules/**", "**/dist/**", "**/test/**", "*.spec.*", "*.test.*"]
+    metadata:
+      side: back
+      category: security
+      sonar: "S5693"
+      cwe: "CWE-770: Allocation of Resources Without Limits or Throttling"
+      owasp: A04:2021 - Insecure Design

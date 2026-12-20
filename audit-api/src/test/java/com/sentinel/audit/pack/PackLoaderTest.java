@@ -30,7 +30,7 @@ class PackLoaderTest {
         assertEquals(List.of("arq-angular-nx", "arq-frontend-fsd", "arq-hexagonal", "arq-monolito-modular", "core-architecture", "core-boas-praticas", "core-corporativo", "core-frontend", "core-iac", "core-persistencia", "core-quality", "core-quarkus", "core-security", "core-spring", "core-vue", "java-cert-sonar", "java-google-style", "market-tools", "ts-clean-code", "ts-clean-code-labs42"),
                 d.packs().stream().map(RulePack::id).sorted().collect(Collectors.toList()));
         RulePack quality = d.packs().stream().filter(p -> p.id().equals("core-quality")).findFirst().get();
-        assertEquals(46, quality.semgrepRuleCount());
+        assertEquals(48, quality.semgrepRuleCount());
         assertNotNull(quality.rulesDir());
         assertTrue(quality.remediation().size() >= 40);
         assertTrue(quality.dedup().size() >= 6);

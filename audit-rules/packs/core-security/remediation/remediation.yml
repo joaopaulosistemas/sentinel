@@ -1140,3 +1140,12 @@
   after: "<span>{{ user.address }}</span>"
   refs:
     - "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"
+
+- key: "sentinel-node-multer-sem-limite"
+  summary: "Defina `limits` (tamanho e quantidade de arquivos) e valide tipo e extensão no `fileFilter`."
+  before: "const upload = multer({ dest: './uploads/' })"
+  after: "const upload = multer({ dest: './uploads/', limits: { fileSize: 2 * 1024 * 1024, files: 1 } })"
+  refs:
+    - "https://github.com/expressjs/multer#limits"
+  effort: S
+  regression-risk: LOW

@@ -43,3 +43,21 @@ COPY .npmrc /app/
 COPY --from=build . /app
 # ok: sentinel-docker-copia-contexto-inteiro
 COPY *.jar app.jar
+# ruleid: sentinel-docker-modo-depuracao
+ENV NODE_ENV development
+# ruleid: sentinel-docker-modo-depuracao
+ENV NODE_ENV=development
+# ruleid: sentinel-docker-modo-depuracao
+ENV JAVA_TOOL_OPTIONS="-agentlib:jdwp=transport=dt_socket,server=y,address=*:5005"
+# ruleid: sentinel-docker-modo-depuracao
+CMD ["node", "--inspect=0.0.0.0:9229", "server.js"]
+# ruleid: sentinel-docker-modo-depuracao
+ENTRYPOINT ["java", "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005", "-jar", "app.jar"]
+# ok: sentinel-docker-modo-depuracao
+ENV NODE_ENV production
+# ok: sentinel-docker-modo-depuracao
+ENV NODE_ENV=production
+# ok: sentinel-docker-modo-depuracao
+CMD ["node", "server.js"]
+# ok: sentinel-docker-modo-depuracao
+ENV DEVELOPMENT_TEAM=infra
