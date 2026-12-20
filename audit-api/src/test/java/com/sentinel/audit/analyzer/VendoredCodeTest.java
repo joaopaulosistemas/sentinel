@@ -21,6 +21,25 @@ class VendoredCodeTest {
     }
 
     @Test
+    void reconheceBibliotecasConhecidasEmPastaDeAtivos() {
+        assertTrue(VendoredCode.isVendoredLibrary("src/main/webapp/assets/js/run_prettify.js"));
+        assertTrue(VendoredCode.isVendoredLibrary("src/main/webapp/js/angular/angular.js"));
+        assertTrue(VendoredCode.isVendoredLibrary("src/main/webapp/js/angular/angular-animate.js"));
+        assertTrue(VendoredCode.isVendoredLibrary("webapp/js/modernizr-2.6.2.js"));
+        assertTrue(VendoredCode.isVendoredLibrary("static/js/handlebars.js"));
+        assertTrue(VendoredCode.isVendoredLibrary("public/assets/chart-3.9.1.js"));
+    }
+
+    @Test
+    void bibliotecaConhecidaForaDePastaDeAtivosOuComNomeDiferenteEDoProjeto() {
+        assertFalse(VendoredCode.isVendoredLibrary("src/app/angular.js"));
+        assertFalse(VendoredCode.isVendoredLibrary("src/main/java/prettify.js"));
+        assertFalse(VendoredCode.isVendoredLibrary("webapp/js/moment-utils.js"));
+        assertFalse(VendoredCode.isVendoredLibrary("static/js/charts-pedidos.js"));
+        assertFalse(VendoredCode.isVendoredLibrary("static/js/reactor.js"));
+    }
+
+    @Test
     void naoConfundeCodigoDoProjeto() {
         assertFalse(VendoredCode.isVendoredLibrary("src/bootstrap.ts"));
         assertFalse(VendoredCode.isVendoredLibrary("src/app/debug.js"));
