@@ -14,6 +14,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,8 +31,8 @@ import java.util.stream.Stream;
 /**
  * Lê os manifestos e lockfiles de um projeto e devolve as dependências com versão conhecida.
  * <p>
- * Suporta: {@code pom.xml}, {@code package-lock.json} (v1/v2/v3), {@code package.json} (só quando não há
- * lockfile ao lado), {@code build.gradle[.kts]}, {@code requirements*.txt} e {@code *.csproj}.
+ * Suporta: {@code pom.xml}, {@code package-lock.json} (v1/v2/v3), {@code yarn.lock}, {@code pnpm-lock.yaml}
+ * (v6/v9), {@code package.json} (só quando não há lockfile legível ao lado), {@code build.gradle[.kts]}, {@code requirements*.txt} e {@code *.csproj}.
  * Versões que dependem de BOM/parent/variável não resolvida são ignoradas (não há como saber a versão real).
  */
 public final class DependencyExtractor {
@@ -116,7 +117,8 @@ public final class DependencyExtractor {
         return switch (name) {
             case "pom.xml" -> fromPom(file, rel);
             case "package-lock.json" -> fromPackageLock(file, rel);
-            case "package.json" -> Files.exists(file.resolveSibling("package-lock.json")) ? List.<Dependency>of() : fromPackageJson(file, rel);
+            case "yarn.lock", "pnpm-lock.yaml" -> hasPackageLock(file) ? List.<Dependency>of() : fromOtherNodeLock(file, rel);
+            case "package.json" -> isLocked(file) ? List.<Dependency>of() : fromPackageJson(file, rel);
             default -> dependenciesByName(file, lower, rel);
         };
     }
@@ -258,6 +260,37 @@ public final class DependencyExtractor {
             }
         }
         return out;
+    }
+
+    /** O {@code package-lock.json} ao lado tem precedência sobre os lockfiles do Yarn e do pnpm. */
+    private static boolean hasPackageLock(Path file) {
+        return Files.exists(file.resolveSibling("package-lock.json"));
+    }
+
+    private static List<Dependency> fromOtherNodeLock(Path file, String rel) throws IOException {
+        return file.getFileName().toString().equals("yarn.lock")
+                ? YarnLockReader.read(file, rel)
+                : PnpmLockReader.read(file, rel);
+    }
+
+    /** Há lockfile que substitui o {@code package.json}? Um lockfile do Yarn/pnpm ilegível não substitui. */
+    private static boolean isLocked(Path packageJson) {
+        return hasPackageLock(packageJson)
+                || Stream.of("yarn.lock", "pnpm-lock.yaml")
+                        .map(packageJson::resolveSibling)
+                        .anyMatch(DependencyExtractor::hasResolvedVersions);
+    }
+
+    private static boolean hasResolvedVersions(Path lock) {
+        if (!Files.isRegularFile(lock, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        try {
+            return Files.size(lock) <= MAX_FILE_BYTES && !fromOtherNodeLock(lock, "").isEmpty();
+        } catch (Exception e) {
+            LOG.debugf("Lockfile %s ilegível: %s", lock.getFileName(), e.getMessage()); // extract() já avisa
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------ Gradle / pip / NuGet
