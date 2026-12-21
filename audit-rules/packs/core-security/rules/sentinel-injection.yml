@@ -63,6 +63,37 @@ rules:
               metavariable: $M
               regex: ^(execute|update|query)$
     pattern-sanitizers:
+      # lista permitida ou regex restritiva que interrompe o fluxo (throw/return) quando falha (L-078).
+      # A regex só limpa se for literal feita de letras, dígitos, _ @ - e classes disso: `.*`, `[^...]`, `\S` não limpam.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+          - focus-metavariable: $X
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return $R; }
+              - pattern: if (!$X.matches("$RE")) throw $E;
+              - pattern: if (!$X.matches("$RE")) return;
+              - pattern: if (!$X.matches("$RE")) return $R;
+          - metavariable-regex:
+              metavariable: $RE
+              regex: '^(?:\(\?i\))?\^?(?:\(\?:|[A-Za-z0-9_@()|+*?-]|\{\d+(?:,\d*)?\}|\\\\[dw.-]|\\\\p\{(?:Alnum|Alpha|Digit|Lower|Upper|L|N)\}|\[-?(?:a-[a-z]|A-[A-Z]|0-[0-9]|[A-Za-z0-9_.@]|\\\\[dw.-])+-?\])*\$?$'
+          - focus-metavariable: $X
       # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
       - patterns:
           - pattern: $T.$F(...)
@@ -235,6 +266,37 @@ rules:
                   - pattern: $E.put($K, $ENV)
           - focus-metavariable: $ENV
     pattern-sanitizers:
+      # lista permitida ou regex restritiva que interrompe o fluxo (throw/return) quando falha (L-078).
+      # A regex só limpa se for literal feita de letras, dígitos, _ @ - e classes disso: `.*`, `[^...]`, `\S` não limpam.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+          - focus-metavariable: $X
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return $R; }
+              - pattern: if (!$X.matches("$RE")) throw $E;
+              - pattern: if (!$X.matches("$RE")) return;
+              - pattern: if (!$X.matches("$RE")) return $R;
+          - metavariable-regex:
+              metavariable: $RE
+              regex: '^(?:\(\?i\))?\^?(?:\(\?:|[A-Za-z0-9_@()|+*?-]|\{\d+(?:,\d*)?\}|\\\\[dw.-]|\\\\p\{(?:Alnum|Alpha|Digit|Lower|Upper|L|N)\}|\[-?(?:a-[a-z]|A-[A-Z]|0-[0-9]|[A-Za-z0-9_.@]|\\\\[dw.-])+-?\])*\$?$'
+          - focus-metavariable: $X
       # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
       - patterns:
           - pattern: $T.$F(...)
@@ -431,6 +493,37 @@ rules:
               regex: (?i)^(.*\.)?(\w*(ldap|dirctx|dircontext|ctx|context|jndi)\w*|idc)$
     # escape próprio do projeto (Security.escapeXPath, LdapUtils.escapeFilter...) neutraliza o valor
     pattern-sanitizers:
+      # lista permitida ou regex restritiva que interrompe o fluxo (throw/return) quando falha (L-078).
+      # A regex só limpa se for literal feita de letras, dígitos, _ @ - e classes disso: `.*`, `[^...]`, `\S` não limpam.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+          - focus-metavariable: $X
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return $R; }
+              - pattern: if (!$X.matches("$RE")) throw $E;
+              - pattern: if (!$X.matches("$RE")) return;
+              - pattern: if (!$X.matches("$RE")) return $R;
+          - metavariable-regex:
+              metavariable: $RE
+              regex: '^(?:\(\?i\))?\^?(?:\(\?:|[A-Za-z0-9_@()|+*?-]|\{\d+(?:,\d*)?\}|\\\\[dw.-]|\\\\p\{(?:Alnum|Alpha|Digit|Lower|Upper|L|N)\}|\[-?(?:a-[a-z]|A-[A-Z]|0-[0-9]|[A-Za-z0-9_.@]|\\\\[dw.-])+-?\])*\$?$'
+          - focus-metavariable: $X
       # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
       - patterns:
           - pattern: $T.$F(...)
@@ -522,6 +615,37 @@ rules:
               regex: (?i)^(.*\.)?(\w*xpath\w*|xp\w*)$
     # escape próprio do projeto (Security.escapeXPath, LdapUtils.escapeFilter...) neutraliza o valor
     pattern-sanitizers:
+      # lista permitida ou regex restritiva que interrompe o fluxo (throw/return) quando falha (L-078).
+      # A regex só limpa se for literal feita de letras, dígitos, _ @ - e classes disso: `.*`, `[^...]`, `\S` não limpam.
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$S.contains($X)) { ... throw $E; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return; }
+              - pattern: |
+                  if (!$S.contains($X)) { ... return $R; }
+              - pattern: if (!$S.contains($X)) throw $E;
+              - pattern: if (!$S.contains($X)) return;
+              - pattern: if (!$S.contains($X)) return $R;
+          - focus-metavariable: $X
+      - by-side-effect: true
+        patterns:
+          - pattern-either:
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... throw $E; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return; }
+              - pattern: |
+                  if (!$X.matches("$RE")) { ... return $R; }
+              - pattern: if (!$X.matches("$RE")) throw $E;
+              - pattern: if (!$X.matches("$RE")) return;
+              - pattern: if (!$X.matches("$RE")) return $R;
+          - metavariable-regex:
+              metavariable: $RE
+              regex: '^(?:\(\?i\))?\^?(?:\(\?:|[A-Za-z0-9_@()|+*?-]|\{\d+(?:,\d*)?\}|\\\\[dw.-]|\\\\p\{(?:Alnum|Alpha|Digit|Lower|Upper|L|N)\}|\[-?(?:a-[a-z]|A-[A-Z]|0-[0-9]|[A-Za-z0-9_.@]|\\\\[dw.-])+-?\])*\$?$'
+          - focus-metavariable: $X
       # conversão para tipo numérico ou lógico (parse*, valueOf) descarta aspas, metacaracteres e `../` (L-077)
       - patterns:
           - pattern: $T.$F(...)

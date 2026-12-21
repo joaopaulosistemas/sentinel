@@ -741,3 +741,166 @@ class ConversaoNumericaLimpaODado {
         xp.evaluate("//usuario[@id=" + idTexto + "]", doc);
     }
 }
+
+// L-078: lista permitida ou regex restritiva que interrompe o fluxo (throw/return) limpa o dado nas regras de injeção.
+// Os avisos sintáticos (sql-concatenado-executado, command-injection, command-injection-variable) continuam marcando.
+class ListaPermitidaInterrompeOFluxo {
+    static final java.util.Set<String> COLUNAS = java.util.Set.of("nome", "email");
+
+    void sqlLista(Statement st, javax.servlet.http.HttpServletRequest request) throws Exception {
+        String o = request.getParameter("o");
+        if (!java.util.Set.of("a", "b").contains(o)) throw new IllegalArgumentException();
+        // só a regra de qualidade da concatenação marca; a de injeção não (dado na lista permitida)
+        // ruleid: sentinel-sql-concatenado-executado
+        st.executeQuery("SELECT * FROM usuario ORDER BY " + o);
+        // ok: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlListaComBloco(Statement st, String o) throws Exception {
+        if (!COLUNAS.contains(o)) {
+            throw new IllegalArgumentException("coluna");
+        }
+        // ok: sentinel-sql-injection
+        st.executeUpdate(String.format("DELETE FROM usuario ORDER BY %s", o));
+    }
+
+    String sqlRegexRetorna(Statement st, String o) throws Exception {
+        if (!o.matches("[a-z]+")) return null;
+        // ok: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+        return o;
+    }
+
+    void sqlRegexEscapes(Statement st, String o) throws Exception {
+        if (!o.matches("^(?:asc|desc)|\\d{1,3}\\.[A-Z_-]*$")) {
+            return;
+        }
+        // ok: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlListaSemInterrupcao(Statement st, String o) throws Exception {
+        if (!COLUNAS.contains(o)) {
+            System.out.println("coluna desconhecida");
+        }
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlRegexSemInterrupcao(Statement st, String o) throws Exception {
+        if (!o.matches("[a-z]+")) {
+            System.out.println("fora do padrão");
+        }
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlRegexAceitaTudo(Statement st, String o) throws Exception {
+        if (!o.matches(".*")) throw new IllegalArgumentException();
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlRegexAceitaAspas(Statement st, String o) throws Exception {
+        if (!o.matches("[^0-9]+")) throw new IllegalArgumentException();
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlRegexIntervaloAberto(Statement st, String o) throws Exception {
+        if (!o.matches("[.-z]+")) return;
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void sqlRegexAlternativaAberta(Statement st, String o) throws Exception {
+        if (!o.matches("[a-z]+|.+")) return;
+        // ruleid: sentinel-sql-injection
+        st.executeQuery(String.format("SELECT * FROM %s", o));
+    }
+
+    void cmdiLista(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String o = request.getParameter("o");
+        if (!java.util.Set.of("ls", "df").contains(o)) throw new IllegalArgumentException();
+        // só o aviso sintático de variável marca; a regra da requisição não (dado validado)
+        // ruleid: sentinel-command-injection-variable
+        Runtime.getRuntime().exec(o);
+    }
+
+    void cmdiRegex(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String o = request.getParameter("o");
+        if (!o.matches("[a-z]+")) return;
+        // só o aviso sintático de variável marca; a regra da requisição não (dado validado)
+        // ruleid: sentinel-command-injection-variable
+        Runtime.getRuntime().exec(o);
+    }
+
+    void cmdiSemInterrupcao(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String o = request.getParameter("o");
+        if (!o.matches("[a-z]+")) {
+            System.out.println("fora do padrão");
+        }
+        // ruleid: sentinel-command-injection-requisicao, sentinel-command-injection-variable
+        Runtime.getRuntime().exec(o);
+    }
+
+    void cmdiRegexAceitaTudo(javax.servlet.http.HttpServletRequest request) throws Exception {
+        String o = request.getParameter("o");
+        if (!o.matches(".*")) return;
+        // ruleid: sentinel-command-injection-requisicao, sentinel-command-injection-variable
+        Runtime.getRuntime().exec(o);
+    }
+
+    void ldapLista(javax.naming.directory.DirContext ctx, String o) throws Exception {
+        if (!java.util.Set.of("a", "b").contains(o)) throw new IllegalArgumentException();
+        // ok: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uid=" + o + ")", null);
+    }
+
+    void ldapRegex(javax.naming.directory.DirContext ctx, String o) throws Exception {
+        if (!o.matches("[a-z]+")) return;
+        // ok: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uid=" + o + ")", null);
+    }
+
+    void ldapSemInterrupcao(javax.naming.directory.DirContext ctx, String o) throws Exception {
+        if (!java.util.Set.of("a", "b").contains(o)) {
+            System.out.println("fora da lista");
+        }
+        // ruleid: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uid=" + o + ")", null);
+    }
+
+    void ldapRegexAceitaTudo(javax.naming.directory.DirContext ctx, String o) throws Exception {
+        if (!o.matches(".*")) return;
+        // ruleid: sentinel-ldap-injection
+        ctx.search("dc=empresa", "(uid=" + o + ")", null);
+    }
+
+    void xpathLista(javax.xml.xpath.XPath xp, String o, org.w3c.dom.Document doc) throws Exception {
+        if (!java.util.Set.of("a", "b").contains(o)) throw new IllegalArgumentException();
+        // ok: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id='" + o + "']", doc);
+    }
+
+    void xpathRegex(javax.xml.xpath.XPath xp, String o, org.w3c.dom.Document doc) throws Exception {
+        if (!o.matches("[a-z]+")) return;
+        // ok: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id='" + o + "']", doc);
+    }
+
+    void xpathSemInterrupcao(javax.xml.xpath.XPath xp, String o, org.w3c.dom.Document doc) throws Exception {
+        if (!o.matches("[a-z]+")) {
+            System.out.println("fora do padrão");
+        }
+        // ruleid: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id='" + o + "']", doc);
+    }
+
+    void xpathRegexAceitaTudo(javax.xml.xpath.XPath xp, String o, org.w3c.dom.Document doc) throws Exception {
+        if (!o.matches(".*")) throw new IllegalArgumentException();
+        // ruleid: sentinel-xpath-injection
+        xp.evaluate("//usuario[@id='" + o + "']", doc);
+    }
+}
