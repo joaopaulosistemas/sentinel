@@ -210,6 +210,11 @@ def executa(cfg, testes):
     return executadas, falhas
 
 
+def ids_sql(pacote):
+    """Ids das regras `*-sql.yml`, que têm verificador próprio e não entram na conta de `ids`."""
+    return {i for f in glob.glob(os.path.join(pacote, "rules", "*-sql.yml")) for i in ids_do_arquivo(f)}
+
+
 def verifica(pacote):
     """Devolve a lista de problemas do pacote (vazia = ok)."""
     problemas = []
@@ -226,6 +231,8 @@ def verifica(pacote):
         return [f"{pacote}: o motor não devolveu JSON"]
     for cid, arquivo, detalhe in falhas:
         problemas.append(f"{pacote}: teste falhou: {cid} em {os.path.basename(arquivo)} {detalhe}")
+    for i in sorted((anotados | com_ok) - set(ids) - ids_sql(pacote)):
+        problemas.append(f"{pacote}: um teste cita a regra {i}, que não existe no pacote (renomeada, removida ou digitada errado)")
     for i in sorted(set(ids) - executadas):
         problemas.append(f"{pacote}: a regra {i} não foi executada por nenhum teste")
     for i in sorted(set(ids) - anotados):

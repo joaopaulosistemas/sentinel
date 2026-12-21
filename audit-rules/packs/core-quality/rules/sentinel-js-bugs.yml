@@ -1,0 +1,25 @@
+# Defeitos clássicos de JavaScript/TypeScript. Casos de teste: tests/sentinel-js-bugs.ts
+rules:
+  - id: sentinel-js-typeof-invalido
+    patterns:
+      - pattern-either:
+          - pattern: typeof $X === $V
+          - pattern: typeof $X !== $V
+          - pattern: typeof $X == $V
+          - pattern: typeof $X != $V
+      - metavariable-regex:
+          metavariable: $V
+          # `undefined` e `null` sem aspas, ou texto que `typeof` nunca devolve
+          regex: '^(?:undefined|null|(?!["''](?:undefined|object|boolean|number|bigint|string|symbol|function)["'']$)["''].*)$'
+    message: >
+      `typeof` devolve sempre um texto ("undefined", "object", "function"...). Comparar com `undefined` ou `null` sem
+      aspas, ou com um texto que ele não devolve, dá sempre o mesmo resultado e a guarda nunca protege nada.
+      Use `typeof x !== 'undefined'` ou compare direto com `undefined`.
+    severity: WARNING
+    languages: [javascript, typescript]
+    paths:
+      exclude: ["**/node_modules/**", "**/dist/**", "**/test/**", "*.spec.*", "*.test.*", "*.min.js"]
+    metadata:
+      category: quality
+      sonar: "S4125"
+      cwe: "CWE-570: Expression is Always False"

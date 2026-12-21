@@ -17,6 +17,14 @@ final class VendoredCode {
     /** "bootstrap.js" também é o nome do arquivo de partida de aplicações Angular/Webpack: só vale como biblioteca em pasta de ativos. */
     private static final java.util.regex.Pattern VENDORED_ASSET_NAME = java.util.regex.Pattern.compile(
             "^bootstrap[\\w.-]*\\.(js|css)$");
+    /**
+     * Bibliotecas muito copiadas para dentro de projetos, pelo nome exato (com versão opcional): run_prettify.js (Google
+     * code-prettify, cujo cabeçalho de licença não traz endereço de origem), angular.js, modernizr, handlebars etc.
+     * Como "bootstrap.js", só valem em pasta de ativos: {@code src/app/angular.js} continua sendo do projeto.
+     */
+    private static final java.util.regex.Pattern KNOWN_LIBRARY_NAME = java.util.regex.Pattern.compile(
+            "^(run_prettify|prettify|modernizr|angular(-[a-z]+)?|handlebars|highlight|popper|moment|lodash|underscore|backbone|d3|select2|chart|vue|react|react-dom)"
+                    + "([.-]\\d[\\w.]*)?\\.(js|css)$");
     private static final java.util.Set<String> ASSET_DIRS = java.util.Set.of("js", "css", "lib", "assets", "static", "public", "webapp");
     /** Pastas onde se guardam bibliotecas de terceiros dentro dos ativos web (ex.: static/plugins, static/js/libs). */
     private static final java.util.Set<String> THIRD_PARTY_DIRS = java.util.Set.of("plugins", "libs", "lib", "vendor", "vendors", "third_party", "third-party", "thirdparty");
@@ -39,7 +47,7 @@ final class VendoredCode {
         if (VENDORED_NAME.matcher(name).matches()) {
             return true;
         }
-        if (VENDORED_ASSET_NAME.matcher(name).matches()) {
+        if (VENDORED_ASSET_NAME.matcher(name).matches() || KNOWN_LIBRARY_NAME.matcher(name).matches()) {
             for (int i = 0; i < parts.length - 1; i++) {
                 if (ASSET_DIRS.contains(parts[i])) {
                     return true;

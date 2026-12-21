@@ -554,3 +554,19 @@
   after: "catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }"
   effort: S
   regression-risk: LOW
+
+- key: "sentinel-js-typeof-invalido"
+  summary: "Compare `typeof` com um texto válido entre aspas, ou compare a variável direto com `undefined`."
+  before: "if (typeof grafico !== undefined && grafico !== null) { ... }"
+  after: "if (typeof grafico !== 'undefined' && grafico !== null) { ... }"
+  effort: S
+  regression-risk: LOW
+
+- key: "sentinel-java-ano-da-semana"
+  summary: "Troque `Y` (ano da semana) por `y` (ano) ou `u` (java.time); deixe `Y` só junto de `w`."
+  before: "new SimpleDateFormat(\"YYYY-MM-dd\")"
+  after: "new SimpleDateFormat(\"yyyy-MM-dd\")"
+  refs:
+    - "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html"
+  effort: S
+  regression-risk: LOW

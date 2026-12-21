@@ -92,3 +92,19 @@ rules:
       category: security
       cwe: "CWE-200: Exposure of Sensitive Information to an Unauthorized Actor"
       owasp: A05:2021 - Security Misconfiguration
+
+  - id: sentinel-docker-modo-depuracao
+    pattern-regex: '(?im)^[ \t]*(?:ENV[ \t]+NODE_ENV(?:[ \t]*=[ \t]*|[ \t]+)["'']?(?:development|dev)\b|(?:ENV|CMD|ENTRYPOINT|RUN)\b[^\n]*(?:-agentlib:jdwp|--inspect(?:-brk)?\b))'
+    message: >
+      A imagem liga recursos de depuração: `NODE_ENV=development` troca o comportamento do Express e de outras
+      bibliotecas (mensagens de erro detalhadas, sem cache) e `--inspect` ou `jdwp` abrem uma porta que executa código
+      remoto. Use `NODE_ENV=production` e deixe a depuração só em um perfil de desenvolvimento, nunca na imagem publicada.
+    severity: WARNING
+    languages: [regex]
+    paths:
+      include: ["*Dockerfile*", "*.dockerfile"]
+    metadata:
+      category: security
+      sonar: "S4507"
+      cwe: "CWE-489: Active Debug Code"
+      owasp: A05:2021 - Security Misconfiguration
