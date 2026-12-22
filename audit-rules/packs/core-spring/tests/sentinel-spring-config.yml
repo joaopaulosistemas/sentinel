@@ -4,3 +4,10 @@ management:
       # ruleid: sentinel-spring-actuator-exposto-yaml
       exposure:
         include: "*"
+server:
+  servlet:
+    session:
+      # ruleid: sentinel-spring-cookie-httponly-desligado
+      cookie:
+        http-only: false
+        secure: true

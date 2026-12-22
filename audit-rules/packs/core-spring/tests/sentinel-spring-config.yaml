@@ -4,3 +4,9 @@ management:
       # ok: sentinel-spring-actuator-exposto-yaml
       exposure:
         include: health,info
+server:
+  servlet:
+    session:
+      # ok: sentinel-spring-cookie-httponly-desligado
+      cookie:
+        http-only: true

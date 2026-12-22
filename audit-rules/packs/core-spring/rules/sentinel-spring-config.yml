@@ -45,6 +45,24 @@ rules:
       cwe: "CWE-489: Active Debug Code"
       owasp: A05:2021 - Security Misconfiguration
 
+  # chave plana (`...cookie.http-only=false` ou `: false`) ou YAML aninhado (`cookie:` com `http-only: false` no mesmo nível)
+  - id: sentinel-spring-cookie-httponly-desligado
+    pattern-regex: '(?im)^[ \t]*(?:[\w.\-]*\.)?cookie\.http[-_]?only[ \t]*[=:][ \t]*false\b|^[ \t]*cookie:[ \t]*\n([ \t]+)(?:[\w\-]+:[^\n]*\n\1)*?http[-_]?only:[ \t]*false\b'
+    message: >
+      Cookie de sessão sem HttpOnly na configuração do Spring (cookie.http-only=false): um XSS lê o identificador de
+      sessão com document.cookie e sequestra a conta. Deixe HttpOnly ligado (o padrão do Spring Boot) e use também
+      Secure e SameSite.
+    severity: WARNING
+    languages: [regex]
+    paths:
+      include: ["*.properties", "*.yml", "*.yaml"]
+      exclude: ["**/node_modules/**", "**/target/**"]
+    metadata:
+      side: back
+      category: security
+      cwe: "CWE-1004: Sensitive Cookie Without 'HttpOnly' Flag"
+      owasp: A05:2021 - Security Misconfiguration
+
   # valor de uma palavra só até o fim da linha: `show-password=Toon wachtwoord` é rótulo de tela, não credencial
   - id: sentinel-spring-senha-em-properties
     pattern-regex: '(?m)^[ \t]*(?:spring\.datasource\.password|spring\.security\.user\.password|[\w.\-]*(?:password|secret|api-key|apikey))[ \t]*=[ \t]*(?!\$\{)(?![ \t]*$)[^\s$#]{3,}[ \t]*$'
