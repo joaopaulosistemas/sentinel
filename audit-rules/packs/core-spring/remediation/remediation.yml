@@ -26,6 +26,13 @@
   effort: S
   regression-risk: LOW
 
+- key: "sentinel-spring-cookie-httponly-desligado"
+  summary: "Remova a linha ou volte o HttpOnly para true no cookie de sessão."
+  before: "server.servlet.session.cookie.http-only=false"
+  after: "server.servlet.session.cookie.http-only=true"
+  effort: S
+  regression-risk: LOW
+
 - key: "sentinel-spring-senha-em-properties"
   summary: "Leia a credencial de variável de ambiente ou cofre de segredos e troque a que já foi versionada."
   before: "spring.datasource.password=minhaSenha"
