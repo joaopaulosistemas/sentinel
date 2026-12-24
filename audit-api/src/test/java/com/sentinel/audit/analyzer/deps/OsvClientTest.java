@@ -172,6 +172,98 @@ class OsvClientTest {
         }
     }
 
+    /** Uma entrada {@code affected} do jackson-databind com os eventos dados (pares chave/valor já em JSON). */
+    private static String jacksonAffected(String rangeType, String events) {
+        return "{\"package\":{\"name\":\"com.fasterxml.jackson.core:jackson-databind\",\"ecosystem\":\"Maven\"},"
+                + "\"ranges\":[{\"type\":\"" + rangeType + "\",\"events\":[" + events + "]}]}";
+    }
+
+    private static String fixedInFor(String version, String... affected) throws IOException {
+        Dependency jackson = new Dependency("Maven", "com.fasterxml.jackson.core:jackson-databind", version, "pom.xml");
+        String json = "{\"id\":\"GHSA-x\",\"affected\":[" + String.join(",", affected) + "]}";
+        return OsvClient.parse(OsvClient.readJson(json), jackson).fixedVersion();
+    }
+
+    private static final String LINE_2_12 = "{\"introduced\":\"0\"},{\"fixed\":\"2.12.6.1\"}";
+    private static final String LINE_2_13 = "{\"introduced\":\"2.13.0\"},{\"fixed\":\"2.13.2.1\"}";
+
+    @Test
+    void versaoCorrigidaVemDaFaixaQueContemAVersaoInstalada() throws Exception {
+        String a = jacksonAffected("ECOSYSTEM", LINE_2_12);
+        String b = jacksonAffected("ECOSYSTEM", LINE_2_13);
+
+        assertEquals("2.13.2.1", fixedInFor("2.13.1", a, b));
+        assertEquals("2.13.2.1", fixedInFor("2.13.0", a, b));   // introduced é inclusivo
+        assertEquals("2.12.6.1", fixedInFor("2.12.1", a, b));
+    }
+
+    @Test
+    void variosIntervalosNaMesmaFaixaForaDeOrdem() throws Exception {
+        String range = jacksonAffected("ECOSYSTEM", LINE_2_13 + "," + LINE_2_12);
+
+        assertEquals("2.13.2.1", fixedInFor("2.13.1", range));
+        assertEquals("2.12.6.1", fixedInFor("2.9.10.8", range));
+    }
+
+    @Test
+    void semFaixaQueContenhaAVersaoNaoInventaCorrecao() throws Exception {
+        String a = jacksonAffected("ECOSYSTEM", LINE_2_12);
+        String b = jacksonAffected("ECOSYSTEM", LINE_2_13);
+
+        assertNull(fixedInFor("2.14.0", a, b));
+        assertNull(fixedInFor("2.13.2.1", a, b));               // fixed é exclusivo
+        assertNull(fixedInFor("2.12.7", a, b));                 // entre as duas faixas
+        assertNull(fixedInFor("latest", a, b));
+        assertNull(fixedInFor("2.13.1", jacksonAffected("ECOSYSTEM",
+                "{\"introduced\":\"2.13.0\"},{\"last_affected\":\"2.13.3\"}")));
+    }
+
+    @Test
+    void faixaDeCommitsNaoViraVersao() throws Exception {
+        String git = jacksonAffected("GIT", "{\"introduced\":\"0\"},{\"fixed\":\"9f3b1c2d\"}");
+
+        assertEquals("2.13.2.1", fixedInFor("2.13.1", git, jacksonAffected("ECOSYSTEM", LINE_2_13)));
+        assertNull(fixedInFor("2.13.1", git));
+    }
+
+    @Test
+    void preVersaoVemAntesDaVersaoFinal() throws Exception {
+        String a = jacksonAffected("ECOSYSTEM", "{\"introduced\":\"2.0.0-rc2\"},{\"fixed\":\"2.13.0\"}");
+
+        assertEquals("2.13.0", fixedInFor("2.13.0-rc1", a));
+        assertEquals("2.13.0", fixedInFor("2.0.0", a));
+        assertEquals("2.13.0", fixedInFor("2.0.0-rc10", a));
+        assertNull(fixedInFor("2.0.0-rc1", a));
+        assertNull(fixedInFor("2.0.0-beta9", a));
+        assertNull(fixedInFor("2.13.0.RELEASE", a));
+    }
+
+    @Test
+    void analisadorNaoRecomendaRebaixarAVersao() throws Exception {
+        Files.writeString(dir.resolve("pom.xml"), "<project><dependencies><dependency>"
+                + "<groupId>com.fasterxml.jackson.core</groupId><artifactId>jackson-databind</artifactId>"
+                + "<version>2.13.1</version></dependency></dependencies></project>");
+        OsvClient duasLinhas = new OsvClient() {
+            @Override
+            protected String post(String path, String json) {
+                return "{\"results\":[{\"vulns\":[{\"id\":\"GHSA-57j2\"}]}]}";
+            }
+
+            @Override
+            protected String get(String path) {
+                return "{\"id\":\"GHSA-57j2\",\"affected\":[" + jacksonAffected("ECOSYSTEM", LINE_2_12) + ","
+                        + jacksonAffected("ECOSYSTEM", LINE_2_13) + "]}";
+            }
+        };
+        duasLinhas.enabled = true;
+        OWASPDependencyAnalyzer analyzer = new OWASPDependencyAnalyzer();
+        setOsv(analyzer, duasLinhas);
+
+        String description = analyzer.analyze(dir, new AuditRun()).findings().get(0).getDescription();
+
+        assertTrue(description.contains("Atualize para 2.13.2.1 "), description);
+    }
+
     private static void setOsv(OWASPDependencyAnalyzer analyzer, OsvClient osv) throws Exception {
         var f = OWASPDependencyAnalyzer.class.getDeclaredField("osv");
         f.setAccessible(true);

@@ -18,6 +18,7 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -195,21 +196,77 @@ public class OsvClient {
         return best >= CVSS_CRITICAL_FROM ? Severity.CRITICAL : best >= CVSS_HIGH_FROM ? Severity.HIGH : best >= CVSS_MEDIUM_FROM ? Severity.MEDIUM : Severity.LOW;
     }
 
+    /**
+     * Versão corrigida da faixa que contém a versão instalada; havendo mais de uma faixa assim, a maior.
+     * Sem faixa que a contenha (ou sem {@code fixed} nela), {@code null}: a correção de outra linha de
+     * release poderia ser um rebaixamento.
+     */
     static String fixedIn(JsonNode v, Dependency dep) {
+        ReleaseVersion installed = ReleaseVersion.parse(dep.version()).orElse(null);
+        if (installed == null) {
+            return null;
+        }
+        RangeEvent best = null;
         for (JsonNode affected : v.path("affected")) {
-            JsonNode pkg = affected.path("package");
-            if (!dep.name().equalsIgnoreCase(pkg.path("name").asString(""))) {
+            if (!dep.name().equalsIgnoreCase(affected.path("package").path("name").asString(""))) {
                 continue;
             }
             for (JsonNode range : affected.path("ranges")) {
-                for (JsonNode event : range.path("events")) {
-                    if (event.has("fixed")) {
-                        return event.path("fixed").asString("");
-                    }
+                RangeEvent fix = fixFor(range, installed);
+                if (fix != null && (best == null || fix.version().compareTo(best.version()) > 0)) {
+                    best = fix;
                 }
             }
         }
+        return best == null ? null : best.text();
+    }
+
+    /** Um evento de faixa do OSV ({@code introduced}, {@code fixed}, {@code last_affected}). */
+    private record RangeEvent(String type, String text, ReleaseVersion version) {}
+
+    /** O {@code fixed} que fecha o intervalo {@code [introduced, fixed)} onde a versão está, ou {@code null}. */
+    private static RangeEvent fixFor(JsonNode range, ReleaseVersion installed) {
+        boolean inside = false;
+        for (RangeEvent event : sortedEvents(range)) {
+            boolean reached = event.version().compareTo(installed) <= 0;
+            if ("introduced".equals(event.type())) {
+                inside |= reached;
+            } else if ("fixed".equals(event.type())) {
+                if (inside && !reached) {
+                    return event;
+                }
+                inside &= !reached;
+            } else {
+                inside &= event.version().compareTo(installed) >= 0;
+            }
+        }
         return null;
+    }
+
+    /**
+     * Eventos em ordem de versão (o OSV não garante a ordem). Faixa de commits ({@code GIT}) ou com
+     * versão ilegível não é avaliada: lista vazia.
+     */
+    private static List<RangeEvent> sortedEvents(JsonNode range) {
+        List<RangeEvent> events = new ArrayList<>();
+        if ("GIT".equals(range.path("type").asString(""))) {
+            return events;
+        }
+        for (JsonNode node : range.path("events")) {
+            for (String type : List.of("introduced", "fixed", "last_affected")) {
+                if (!node.has(type)) {
+                    continue;
+                }
+                String text = node.path(type).asString("");
+                ReleaseVersion version = ReleaseVersion.parse(text).orElse(null);
+                if (version == null) {
+                    return List.of();
+                }
+                events.add(new RangeEvent(type, text, version));
+            }
+        }
+        events.sort(Comparator.comparing(RangeEvent::version));
+        return events;
     }
 
     // ------------------------------------------------------------------ HTTP (sobrescrevível em testes)
