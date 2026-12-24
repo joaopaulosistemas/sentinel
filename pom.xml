@@ -26,7 +26,7 @@
         <!-- Quarkus 4: Jackson 3 (tools.jackson) no audit-api, Vert.x 5, Hibernate ORM 8. Ver docs/evolucao/LOG.md, versão 12.130.0 -->
         <quarkus.platform.version>4.0.2.1</quarkus.platform.version>
         <!-- Jackson 2 (com.fasterxml): usado só pelo audit-cli e pelas anotações; 2.22.4+ corrige as CVEs do jackson-databind da auditoria #73 -->
-        <jackson.version>2.23.0</jackson.version>
+        <jackson.version>2.23.1</jackson.version>
     </properties>
 
     <dependencyManagement>
