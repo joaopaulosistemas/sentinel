@@ -2806,3 +2806,10 @@ NÃO verificado: Maven (a JDK da sessão é anterior à 25); a página do README
 
 Verificado: dashboard com npm 11 (`npm ci`, `npm audit` sem vulnerabilidades, `tsc`, ESLint, 661 testes com cobertura e build); `npm ci` e `npm audit` de `audit-rules/lint/{eslint,stylelint,extras}`; `verificar-eslint-plugins.sh`; `conferir-numeros.py`.
 Não verificado localmente: Maven, imagens Docker e testes ponta a ponta; o resultado da CI está no PR.
+
+## Dependabot ignora majors incompatíveis no painel — 2026-12-28 (branch `chore/dependabot-majors-painel`; não é volta do ciclo)
+
+- **Mudou:** `.github/dependabot.yml` deixa de propor major de `sass` (o `@carbon/react` 1.123 só aceita `^1.33.0`) e de `typescript` (o `typescript-eslint` 8.79 só aceita `<6.1.0`) no `audit-dashboard`. Os PRs #541 e #535 foram fechados por esse motivo. Tirar cada item quando a dependência aceitar a versão nova.
+
+Verificado: o YAML carrega e os dois itens estão no bloco npm do painel; `conferir-numeros.py`.
+Não verificado: o comportamento do Dependabot, que só aparece na próxima execução semanal.

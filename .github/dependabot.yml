@@ -19,6 +19,13 @@ updates:
     directory: /audit-dashboard
     schedule: { interval: weekly, day: monday }
     open-pull-requests-limit: 5
+    ignore:
+      # O @carbon/react 1.123 só aceita sass ^1.33; tirar quando o Carbon aceitar o sass 2.
+      - dependency-name: sass
+        update-types: ["version-update:semver-major"]
+      # O typescript-eslint 8.79 só aceita typescript <6.1; tirar quando ele aceitar o TypeScript 7.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
     groups:
       minor-patch: { update-types: [minor, patch] }
   - package-ecosystem: npm
