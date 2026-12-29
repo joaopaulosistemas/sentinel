@@ -2797,3 +2797,12 @@ Não verificado localmente: Maven (a JDK da sessão é anterior à 25); o result
 
 Verificado: `testar-pacote.py` do `core-spring` (Opengrep 1.30.0 e Semgrep), `paridade-motores.py` (1383 achados nos dois motores), `verificar-regras.py` (371), `conferir-numeros.py`, `verificar-separacao.py` (treino 88, validação 8); regra rodada nos 88 repositórios de treino; execuções de `auditoria-completa` na branch (verademo, alvo, validação). O "antes" de cada medição é o mesmo run sem os achados da regra nova (só ela mudou).
 NÃO verificado: Maven (a JDK da sessão é anterior à 25); a página do README do alvo e a descrição pública de `java:S2142` (a leitura de páginas foi bloqueada por permissão nesta sessão); a regra no `.yml` aninhado com outros níveis de indentação além do testado; o resultado da CI está no PR.
+
+## Consolidação dos PRs do Dependabot — 2026-12-28 (branch `chore/consolida-dependencias-2026-12-28`; não é volta do ciclo)
+
+- **Entrou:** #526 (imagem de build Maven 3.10.0 → 3.10.2), #537 (Stylelint 18.2.0 → 18.3.0), #538 (squawk-cli 2.75.0 → 2.77.0), #539 (5 atualizações menores do dashboard) e #540 (ESLint 10.16.0 → 10.17.0 e 5 plugins/parsers).
+- **Corrigido junto:** o job Dashboard já reprovava na `main` no `npm audit` (`es-toolkit`, alta, GHSA-mc5p-3gj7-h877; `minimatch`, baixa, GHSA-3924-r96c-gp9w). `npm audit fix` atualizou só o lockfile (`es-toolkit` 1.54.0, `minimatch` 11.0.30 e transitivas).
+- **Ficou de fora:** #541 (sass 2.3.0), porque o `@carbon/react` 1.123.0 só aceita `sass ^1.33.0`; #535 (TypeScript 7.1.2), porque o `typescript-eslint` mais novo (8.79.0) só aceita `typescript <6.1.0`.
+
+Verificado: dashboard com npm 11 (`npm ci`, `npm audit` sem vulnerabilidades, `tsc`, ESLint, 661 testes com cobertura e build); `npm ci` e `npm audit` de `audit-rules/lint/{eslint,stylelint,extras}`; `verificar-eslint-plugins.sh`; `conferir-numeros.py`.
+Não verificado localmente: Maven, imagens Docker e testes ponta a ponta; o resultado da CI está no PR.
