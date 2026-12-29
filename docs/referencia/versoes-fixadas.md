@@ -8,16 +8,16 @@ As ferramentas externas rodam em versões **fixadas** (com SHA-256 quando são b
 - **Como atualizar:** subir a versão e o SHA-256 no `Dockerfile` (ou no `package.json` e `package-lock.json`), rodar a calibração e o OWASP Benchmark, e registrar no `docs/evolucao/LOG.md` o que mudou nos achados.
 - **Quem decide:** quem abre o PR de atualização; mudança de licença ou de mantenedor vira decisão em aberto abaixo, com dono.
 
-## Estado em 2026-11-10 (depois da atualização; ESLint e Stylelint conferidos com os `package.json` em 2026-12-03)
+## Estado em 2026-11-10 (depois da atualização; ESLint e Stylelint conferidos com os `package.json` em 2026-12-28)
 
 | Ferramenta | Versão fixada | Situação | Ação |
 |---|---|---|---|
-| ESLint | 10.15.0 | Linha atual (a 9.x saiu de suporte em 2026-08-06). `eslint-plugin-react` e `eslint-plugin-jsx-a11y` não declaram suporte ao 10 e rodam com `fixupPluginRules` (`@eslint/compat`) | Acompanhar versões novas desses dois plugins e tirar o adaptador quando declararem suporte |
+| ESLint | 10.17.0 | Linha atual (a 9.x saiu de suporte em 2026-08-06). `eslint-plugin-react` e `eslint-plugin-jsx-a11y` não declaram suporte ao 10 e rodam com `fixupPluginRules` (`@eslint/compat`) | Acompanhar versões novas desses dois plugins e tirar o adaptador quando declararem suporte |
 | Gitleaks | 8.30.1 | Última 8.x (2026-03-21); o autor lançou o Betterleaks como sucessor e a manutenção do Gitleaks tende a só correções | Segue como padrão; só correções de segurança upstream |
 | Betterleaks | 1.10.0 | Sucessor do Gitleaks (MIT), pelo mesmo autor. A série 1.x mantém a linha de comando e o relatório do Gitleaks; a **2.x ainda só tem versões candidatas** (rc.7) e muda comandos, flags e o JSON | Opt-in (`BETTERLEAKS_ENABLED=true`). Migrar para a 2.x quando sair a versão final; medir contra o Gitleaks antes de torná-lo padrão |
 | Node (imagem da API e CI) | 24 | LTS ativo (fim de vida em 2028-04-30); o 22 sai de suporte em 2027-04-30 e o ESLint 10 pede 20.19+ | Avaliar o 26 quando virar LTS ativo e o ecossistema acompanhar |
 | Hadolint | 2.12.0 | Licença GPL-3.0; **fora da imagem publicada**, opt-in com `WITH_HADOLINT=true` | Decidido (abaixo) |
-| Stylelint | 18.1.0 | Com `stylelint-config-standard-scss` 18.0.0 e `-standard` 41.1.0 (as configs acompanharam o 18) | Sem pendência |
+| Stylelint | 18.3.0 | Com `stylelint-config-standard-scss` 18.0.0 e `-standard` 41.1.0 (as configs acompanharam o 18) | Sem pendência |
 | Opengrep | 1.30.0 | LGPL-2.1 | Sem pendência |
 | Checkov | 3.4.3 | Roda só em Dockerfile, Kubernetes e GitHub Actions; Terraform fica fora (ver LOG) | Sem pendência |
 
